@@ -8,7 +8,7 @@ muted = "#7fb9c4"
 
 background = "#020508"
 dark_background = "#010305"
-darker_background = "#000102"
+darker_background = "#06212b"
 lighter_background = "#0a141b"
 
 foreground = "#e9fdff"

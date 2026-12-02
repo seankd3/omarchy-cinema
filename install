@@ -250,6 +250,7 @@ fi
 # following the theme). Voxtype reads them when it starts, and keeps its own
 # config.toml.bak of each change.
 [[ -z $remove ]] && made ~/.config/omarchy/themed/voxtype-osd.toml.tpl <"$here/osd/voxtype-osd.toml.tpl"
+[[ -z $remove ]] && made ~/.config/omarchy/themed/t3code.css.tpl <"$here/t3code/t3code.css.tpl"
 if [[ -z $remove ]] && command -v voxtype >/dev/null; then
   if [[ -d ${XDG_DATA_HOME:-$HOME/.local/share}/voxtype/quickshell || -d /usr/share/voxtype/quickshell ]]; then
     changed=""
