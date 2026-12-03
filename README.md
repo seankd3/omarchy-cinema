@@ -48,7 +48,33 @@ Log out, and from the console (step 2):
 and only that, keeps what you changed since, and puts back the Voxtype
 settings it changed; a film still applied gives way to Tokyo Night.
 
-## Make your own
+## Make your own theme or add app support
+
+Creating a new theme or wiring an open-source app into Omarchy Live Themes takes
+minutes:
+
+- **One CLI (`tools/live-theme`):**
+  - `tools/live-theme new my-theme --light` (or `--dark`) scaffolds a working
+    live theme with material tokens and a contract-16 starter shader.
+  - `tools/live-theme check themes/my-theme` compiles the shader and verifies
+    all four guarantees (glass gap >= 10/255, WCAG text >= 4.5:1, control
+    contrast >= 3:1, zero-blur elevation).
+  - `tools/live-theme build themes/my-theme` generates `theme.json`,
+    `theme.css`, `gtk.css`, `btop.theme`, `t3code.json`, `t3code.css`,
+    `shell.toml`, `shell.bar.toml`, and `icons/` from `colors.toml` alone.
+  - `tools/live-theme check-app path/to/app.css` audits any third-party app's
+    stylesheet against light (`wii`) and dark (`tron-legacy`) contracts.
+- **Universal app protocol:** [docs/theme-protocol.md](docs/theme-protocol.md)
+  documents `~/.local/state/omarchy/current/theme/theme.css` and `theme.json`
+  with 10-line integration recipes for Electron/Web/Tailwind, GTK4, Qt/QML, and
+  TUIs.
+- **Drop-in coding agent prompts:**
+  - [prompts/adopt-app.md](prompts/adopt-app.md): wire any open-source app to
+    inherit every Omarchy theme automatically.
+  - [prompts/create-theme.md](prompts/create-theme.md): design, build, verify,
+    and publish a new live theme.
+- **Upstream Omarchy plan:** [UPSTREAM.md](UPSTREAM.md) details how this
+  integrates cleanly into Omarchy core and `omarchy-pkgs`.
 
 The [playground](https://seankd3.github.io/omarchy-live-themes/play/) draws a
 live theme in the browser around windows you drag, with nothing installed: pick
@@ -57,14 +83,10 @@ GitHub URL, and give it the topic `omarchy-live-theme` (or `omarchy-cinema`) to
 list it there. The second line of `backdrop.frag` names the theme, up to its
 first colon or full stop: `// Tron Legacy: the Grid. ...`.
 
-Copy a theme's directory into `~/.config/omarchy/themes/<name>`, change
-`colors.toml`, and write `backdrop.frag`: one GLSL function, `backdrop(px)`,
-against [the contract](https://seankd3.github.io/omarchy-live-themes/play/contract.html)
-(`plugin/contract.glsl`, which says everything a film can read and what its
-`colors.toml` sets).
-`uv run tools/preview.py <theme-dir>` draws it off screen, once you lock
+`tools/live-theme preview <theme-dir>` draws a theme off screen, once you lock
 the screen or it sleeps: benches yield to the person at the screen
-(`tools/yield`). SPEC.md is the design.
+(`tools/yield`). [SPEC.md](SPEC.md) is the design and [the shader contract](https://seankd3.github.io/omarchy-live-themes/play/contract.html)
+(`plugin/contract.glsl`) lists everything a shader can read.
 
 ## Credits
 
