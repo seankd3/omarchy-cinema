@@ -1,10 +1,11 @@
-# Omarchy Cinema
+# Omarchy Live Themes
 
-Seven live themes for [Omarchy](https://omarchy.org) whose background is alive
-and drawn around your windows, in the same frame as the windows. Windows turn
-to glass with their text kept solid, and Files, its folders, the bar and the
-dictation popup take the film's look. The film keeps moving while you can
-see it, and holds still with *No animations*.
+A live-theming toolkit and seven showcase themes for [Omarchy](https://omarchy.org)
+whose background is alive and drawn around your windows, in the same frame as
+the windows. Windows turn to glass with their text kept solid, and Files, its
+folders, btop, T3 Code, the shell bar, and the dictation popup take the theme's
+full material look. The world keeps moving while you can see it, and holds still
+with *No animations*.
 
 | | |
 |---|---|
@@ -22,12 +23,12 @@ x86_64 and aarch64 against Omarchy edge's Hyprland every day, and
 it is untested on other GPUs. The backdrop is a Hyprland plugin, which
 starts only at a login:
 
-1. `git clone https://github.com/seankd3/omarchy-cinema ~/omarchy-cinema`
-2. `~/omarchy-cinema/install` (it builds the plugin, about a minute).
+1. `git clone https://github.com/seankd3/omarchy-live-themes ~/omarchy-live-themes`
+2. `~/omarchy-live-themes/install` (it builds the plugin, about a minute).
 3. Log out and in.
-4. Pick a film in the theme menu (Super+Ctrl+T), or `omarchy theme set jarvis`.
+4. Pick a theme in the theme menu (Super+Ctrl+T), or `omarchy theme set wii`.
 
-After a Hyprland update, run `~/omarchy-cinema/install` again, then log out
+After a Hyprland update, run `~/omarchy-live-themes/install` again, then log out
 and in: the plugin loads only into the Hyprland it was built for.
 
 Omarchy's own toggles tune it: *Glassy windows* or *Opaque windows*, and
@@ -43,22 +44,22 @@ it off).
 ## Uninstall
 
 Log out, and from the console (step 2):
-`~/omarchy-cinema/install --uninstall`. It takes away what the install added
+`~/omarchy-live-themes/install --uninstall`. It takes away what the install added
 and only that, keeps what you changed since, and puts back the Voxtype
 settings it changed; a film still applied gives way to Tokyo Night.
 
 ## Make your own
 
-The [playground](https://seankd3.github.io/omarchy-cinema/play/) draws a film
-in the browser around windows you drag, with nothing installed: pick one of
-a film, edit its `backdrop.frag` and watch it change. Load your own repo by
-its GitHub URL, and give it the topic `omarchy-cinema` to list it there. The
-second line of `backdrop.frag` names the film, up to its first colon or full
-stop: `// Tron Legacy: the Grid. ...`.
+The [playground](https://seankd3.github.io/omarchy-live-themes/play/) draws a
+live theme in the browser around windows you drag, with nothing installed: pick
+one, edit its `backdrop.frag` and watch it change. Load your own repo by its
+GitHub URL, and give it the topic `omarchy-live-theme` (or `omarchy-cinema`) to
+list it there. The second line of `backdrop.frag` names the theme, up to its
+first colon or full stop: `// Tron Legacy: the Grid. ...`.
 
-Copy a film's directory into `~/.config/omarchy/themes/<name>`, change
+Copy a theme's directory into `~/.config/omarchy/themes/<name>`, change
 `colors.toml`, and write `backdrop.frag`: one GLSL function, `backdrop(px)`,
-against [the contract](https://seankd3.github.io/omarchy-cinema/play/contract.html)
+against [the contract](https://seankd3.github.io/omarchy-live-themes/play/contract.html)
 (`plugin/contract.glsl`, which says everything a film can read and what its
 `colors.toml` sets).
 `uv run tools/preview.py <theme-dir>` draws it off screen, once you lock
