@@ -521,8 +521,12 @@ def merge_toml_text(base_text, override_text):
 
 def generate_files(theme_dir, contract_only=False):
     theme_dir = Path(theme_dir).resolve()
+    slug = theme_dir.name
+    name_file = theme_dir.parent / "theme.name"
+    if slug == "theme" and name_file.is_file():
+        slug = name_file.read_text().strip() or slug
     raw = parse_colors_toml(theme_dir / "colors.toml")
-    contract, flat = resolve_material(raw, theme_dir.name)
+    contract, flat = resolve_material(raw, slug)
     files = {
         "theme.json": json.dumps(contract, indent=2) + "\n",
         "theme.css": render_template("theme.css.tpl", flat),

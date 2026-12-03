@@ -1,0 +1,225 @@
+#!/bin/bash
+# Unified developer CLI for Omarchy Live Themes: scaffold, build, verify,
+# audit third-party apps, preview, and publish live themes.
+#
+#   tools/live-theme new <slug-or-dir> [--light|--dark]
+#   tools/live-theme build [theme-dir...]
+#   tools/live-theme check [theme-dir...]
+#   tools/live-theme check-app <css-file> [theme-dir]
+#   tools/live-theme preview <theme-dir> [seconds|--answers]
+#   tools/live-theme osd <theme-dir>
+#   tools/live-theme publish <slug> <out-dir>
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+cmd=${1:-help}
+shift || true
+
+default_themes() {
+  local list=()
+  for t in "$here"/themes/*/; do
+    [[ -f ${t}colors.toml ]] && list+=("${t%/}")
+  done
+  printf '%s\n' "${list[@]}"
+}
+
+scaffold() {
+  local target=${1:?usage: live-theme new <slug-or-dir> [--light|--dark]}
+  local mode="dark"
+  [[ ${2:-} == --light ]] && mode="light"
+  [[ ${2:-} == --dark ]] && mode="dark"
+  local dir=$target
+  [[ $target != */* ]] && dir="$here/themes/$target"
+  local slug=$(basename "$dir")
+  local title=$(python3 -c 'import sys; print(sys.argv[1].replace("-", " ").title())' "$slug")
+  local version=$(sed -n '2s:^// omarchy-cinema contract \([1-9][0-9]*\)$:\1:p' "$here/plugin/contract.glsl")
+  mkdir -p "$dir/backgrounds" "$dir/overrides"
+
+  if [[ $mode == light ]]; then
+    cat >"$dir/colors.toml" <<EOF
+mode = "light"
+
+accent = "#0c7eb3"
+selection = "#c8e6f5"
+muted = "#4c5461"
+
+background = "#f4f5f7"
+dark_background = "#dce0e7"
+darker_background = "#cdd3dc"
+lighter_background = "#eaedf1"
+
+foreground = "#12161c"
+dark_foreground = "#3b424d"
+light_foreground = "#252b34"
+bright_foreground = "#07090d"
+
+active_border_color = "#0c7eb3"
+active_tab_background = "#0c7eb3"
+hyprland_active_border = "rgba(1aaae0ee) rgba(0c7eb3ee) 90deg"
+hyprland_inactive_border = "rgba(8a93a0cc)"
+
+red = "#b52828"
+yellow = "#7a5600"
+orange = "#9e4400"
+green = "#0f6e40"
+cyan = "#00698c"
+blue = "#165ba6"
+magenta = "#7240ad"
+brown = "#6e4a2b"
+
+bright_red = "#c23232"
+bright_yellow = "#855e00"
+bright_green = "#117a48"
+bright_cyan = "#007399"
+bright_blue = "#1e66b5"
+bright_magenta = "#7c4ab8"
+
+glass = "0.78"
+reach = "600"
+
+radius = "12"
+control_shape = "pill"
+line = "foreground"
+line_width = "1"
+elevation = "bevel"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.02"
+label_weight = "500"
+alert = "red"
+EOF
+  else
+    cat >"$dir/colors.toml" <<EOF
+mode = "dark"
+
+accent = "#39c8ff"
+selection = "#123049"
+muted = "#7ea6bf"
+
+background = "#050b14"
+dark_background = "#03070d"
+darker_background = "#020409"
+lighter_background = "#0c1a2b"
+
+foreground = "#eaf8ff"
+dark_foreground = "#9cc9e0"
+light_foreground = "#eaf8ff"
+bright_foreground = "#ffffff"
+
+active_border_color = "#7fe3ff"
+active_tab_background = "#39c8ff"
+hyprland_active_border = "rgba(5fd8ffee) rgba(39c8ffee) 90deg"
+hyprland_inactive_border = "rgba(1d4566aa)"
+
+red = "#ff6a57"
+yellow = "#ffb347"
+orange = "#ff9a3c"
+green = "#5ff2c2"
+cyan = "#7fe3ff"
+blue = "#39a0ff"
+magenta = "#a98bff"
+brown = "#a8743c"
+
+bright_red = "#ff9585"
+bright_yellow = "#ffd08a"
+bright_green = "#a2f8dc"
+bright_cyan = "#b8f1ff"
+bright_blue = "#80c4ff"
+bright_magenta = "#c9b6ff"
+
+glass = "0.55"
+reach = "600"
+
+radius = "0"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "glow"
+label_font = "mono"
+label_case = "upper"
+label_tracking = "0.08"
+label_weight = "400"
+alert = "red"
+EOF
+  fi
+
+  cat >"$dir/backdrop.frag" <<EOF
+// omarchy-cinema contract $version
+// $title: live backdrop starter. Calm ambient gradient with real window
+// shadows, focus aura, and frosted glass sheen. No fake UI elements.
+
+vec4 backdrop(vec2 px) {
+    vec2 uv = px / resolution;
+    Seen seen = UNSEEN;
+    float shadow = 0.0, near = 0.0, focusRounding = 0.0;
+    uint left = windowsAt(px);
+    for (int i = -1; next(left, i);) {
+        Window w = window(px, i);
+        see(seen, w);
+        near += exp(-max(w.d, 0.0) / 80.0);
+        shadow = max(shadow, windowShadow(px, w, vec2(0.0, 1.0), 12.0 + 20.0 * w.lift, 16.0 + 26.0 * w.lift));
+        if (w.i == focusedIndex) focusRounding = w.rounding;
+    }
+
+    float wave = 0.5 + 0.5 * sin(uv.x * 3.0 + cycle(30.0) * TAU);
+    vec3 col = mix(background, mix(background, accent, 0.14), wave * 0.4 + (1.0 - uv.y) * 0.25);
+    col = mix(col, vec3(0.0), shadow * 0.35);
+
+    if (focusAlpha > 0.0) {
+        float fd = rectDistance(px, focused, focusRounding);
+        if (fd > -1.0 && fd < 40.0) {
+            col = mix(col, accent, exp(-max(fd, 0.0) / 14.0) * 0.28 * focusAlpha);
+        }
+    }
+
+    float inside = 1.0 - smoothstep(-1.0, 1.0, seen.nearest);
+    if (seen.over >= 0) {
+        Window o = window(px, seen.over);
+        col = mix(col, mix(col, vec3(1.0), 0.12), glassStreak(px, o.rect) * o.alpha * inside);
+    }
+
+    float below;
+    if (atBar(px, below)) {
+        col = mix(col, accent, (1.0 - smoothstep(0.3, 1.2, abs(below))) * 0.55);
+    }
+    return vec4(col, 1.0);
+}
+EOF
+  echo "Created starter live theme at $dir ($mode)"
+  echo "Next: tools/live-theme check $dir && tools/live-theme build $dir"
+}
+
+case "$cmd" in
+  new)
+    scaffold "$@" ;;
+  build)
+    if (($#)); then targets=("$@"); else mapfile -t targets < <(default_themes); fi
+    python3 "$here/tools/theme-build.py" "${targets[@]}"
+    for t in "${targets[@]}"; do
+      python3 "$here/tools/folders.py" "$t" >/dev/null
+    done ;;
+  check)
+    if (($#)); then targets=("$@"); else mapfile -t targets < <(default_themes); fi
+    "$here/tools/check-film" "${targets[@]}"
+    python3 "$here/tools/theme-build.py" --check "${targets[@]}" ;;
+  check-app)
+    css=${1:?usage: live-theme check-app <css-file> [theme-dir]}
+    if [[ -n ${2:-} ]]; then
+      python3 "$here/tools/theme-build.py" --check --app "$css" --theme "$2"
+    else
+      python3 "$here/tools/theme-build.py" --check --app "$css" --theme "$here/themes/wii"
+      python3 "$here/tools/theme-build.py" --check --app "$css" --theme "$here/themes/tron-legacy"
+    fi
+    echo "$css: OK" ;;
+  preview)
+    exec uv run "$here/tools/preview.py" "$@" ;;
+  osd)
+    exec "$here/tools/osd-preview" "$@" ;;
+  publish)
+    exec "$here/tools/theme-repo" "$@" ;;
+  help | -h | --help)
+    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)
+    echo "live-theme: unknown command '$cmd' (try 'live-theme help')" >&2
+    exit 2 ;;
+esac

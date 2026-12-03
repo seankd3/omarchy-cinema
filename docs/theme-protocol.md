@@ -1,0 +1,147 @@
+# Omarchy Theme Material Protocol (v1)
+
+One tiny runtime contract so any desktop, Electron, web, GTK, Qt, or TUI app
+automatically inherits every Omarchy theme's full look (colors, glass-safe
+solid surfaces, radii, borders, elevation, and label typography) without
+per-theme code.
+
+## 1. Where the files live and when to reload
+
+Omarchy writes two generated files on every theme switch (for live themes and
+stock themes alike):
+
+- `~/.local/state/omarchy/current/theme/theme.css` (CSS custom properties + `color-scheme`)
+- `~/.local/state/omarchy/current/theme/theme.json` (identical values as JSON)
+
+Watch `~/.local/state/omarchy/current/theme.generation` (or the directory's
+atomic swap) and re-read when it changes. If the file does not exist, keep your
+app's built-in default theme.
+
+## 2. Schema
+
+CSS custom property names follow the JSON path (`--omarchy-<section>-<key>`).
+
+| JSON path | CSS property | Role |
+| --- | --- | --- |
+| `mode` | `color-scheme` | `"light"` or `"dark"` |
+| `glass.base` | `--omarchy-glass-base` | Main window background (turns to compositor glass) |
+| `glass.raised` | `--omarchy-glass-raised` | Secondary glass plane |
+| `glass.sunken` | `--omarchy-glass-sunken` | Sidebar / recessed glass plane (deeper frost) |
+| `glass.deep` | `--omarchy-glass-deep` | Deepest glass plane |
+| `glass.amount` | `--omarchy-glass-amount` | Theme glass opacity (`0` clear to `1` solid) |
+| `surface.base` | `--omarchy-surface-base` | Solid cards, inputs, code blocks, controls |
+| `surface.hover` | `--omarchy-surface-hover` | Solid hover fill |
+| `surface.selected` | `--omarchy-surface-selected` | Solid selected row/item fill |
+| `surface.muted` | `--omarchy-surface-muted` | Solid secondary badge/chip fill |
+| `surface.overlay` | `--omarchy-surface-overlay` | Solid popovers, menus, dialogs, tooltips |
+| `text.base` | `--omarchy-text-base` | Primary body text |
+| `text.muted` | `--omarchy-text-muted` | Secondary / caption text |
+| `text.accent` | `--omarchy-text-accent` | Accent-colored text and links |
+| `text.onAccent` | `--omarchy-text-on-accent` | Text placed on `accent.fill` |
+| `accent.fill` | `--omarchy-accent-fill` | Primary action button fill |
+| `accent.soft` | `--omarchy-accent-soft` | Tinted callout / message bubble fill |
+| `focus` | `--omarchy-focus` | Focus ring and active selection outline |
+| `line.base` | `--omarchy-line-base` | Subtle hairline dividers |
+| `line.control` | `--omarchy-line-control` | Interactive control and overlay borders |
+| `line.width` | `--omarchy-line-width` | Border stroke width (`1px` or `2px`) |
+| `status.{error,warning,success}` | `--omarchy-status-{error,warning,success}` | Semantic status text/icons (plus `*-surface`) |
+| `ansi[0..15]` | — | 16 terminal colors |
+| `shape.radius` | `--omarchy-radius` | Card/panel corner radius (`0px` to `24px`) |
+| `shape.control` | `--omarchy-radius-control` | Control radius (`9999px` for pill, else matched) |
+| `elevation.raised` | `--omarchy-elev-raised` | Inset/zero-blur card edge highlight |
+| `elevation.overlay` | `--omarchy-elev-overlay` | Inset/zero-blur overlay ring |
+| `label.{font,case,tracking,weight}` | `--omarchy-label-{font,transform,tracking,weight}` | Pathbar, header, and UI label style |
+
+## 3. Four rules for apps
+
+1. **Paint window planes with exact `glass.*` colors.** The Hyprland glass
+   shader turns pixels within `2.5/255` of `glass.*` into frosted glass while
+   keeping text opaque.
+2. **Paint interactive things with `surface.*` colors.** Cards, inputs,
+   buttons, popovers, tooltips, and code blocks stay solid and readable.
+3. **Never add `backdrop-filter`, noise grain, or blurred outer `box-shadow`
+   over a glass plane.** The compositor owns the blur and outer window shadow;
+   CSS blur or drop shadow over color-keyed glass creates patchy halos.
+4. **Take shape, borders, elevation, and labels from the contract.** Never
+   hardcode per-theme branches or override `--omarchy-radius` with `!important`
+   (Omarchy's *Corners* toggle updates `--omarchy-radius`).
+
+## 4. Four guarantees held by every theme
+
+Every theme passing `tools/theme-build.py --check` guarantees:
+
+1. **Glass safety:** every `surface.*`, `line.*`, `accent.soft`, and `status.*`
+   color is at least `10/255` (max RGB channel) away from all four `glass.*`
+   shades.
+2. **Text readability:** `text.base`, `text.muted`, and `text.accent` meet
+   WCAG 4.5:1 on every `glass.*` and `surface.*` plane; `text.onAccent` meets
+   4.5:1 on `accent.fill`.
+3. **Control visibility:** `line.control` and `focus` meet 3:1 on `glass.base`
+   and `surface.base`.
+4. **Clean elevation:** every `elevation.*` value is strictly inset or a
+   zero-blur ring.
+
+## 5. Ten-line integration recipes
+
+### Web, Electron, Tailwind
+
+```css
+@import url("file:///home/USER/.local/state/omarchy/current/theme/theme.css");
+
+:root {
+  --background: var(--omarchy-glass-base, #ffffff);
+  --sidebar: var(--omarchy-glass-sunken, #f4f4f5);
+  --card: var(--omarchy-surface-base, #ffffff);
+  --popover: var(--omarchy-surface-overlay, #ffffff);
+  --foreground: var(--omarchy-text-base, #111827);
+  --muted-foreground: var(--omarchy-text-muted, #4b5563);
+  --primary: var(--omarchy-accent-fill, #2563eb);
+  --primary-foreground: var(--omarchy-text-on-accent, #ffffff);
+  --border: var(--omarchy-line-base, #e5e7eb);
+  --ring: var(--omarchy-focus, #2563eb);
+  --radius: var(--omarchy-radius, 8px);
+}
+```
+
+### GTK4 / libadwaita
+
+```css
+@import url("file:///home/USER/.local/state/omarchy/current/theme/theme.css");
+
+:root {
+  --window-bg-color: var(--omarchy-glass-base);
+  --sidebar-bg-color: var(--omarchy-glass-sunken);
+  --card-bg-color: var(--omarchy-surface-base);
+  --popover-bg-color: var(--omarchy-surface-overlay);
+  --window-fg-color: var(--omarchy-text-base);
+  --accent-bg-color: var(--omarchy-accent-fill);
+  --accent-fg-color: var(--omarchy-text-on-accent);
+  --border-color: var(--omarchy-line-base);
+}
+```
+
+### Qt / QML
+
+```qml
+property var theme: ({})
+function loadTheme() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "file://" + home + "/.local/state/omarchy/current/theme/theme.json", false);
+    xhr.send();
+    if (xhr.status === 200 || xhr.status === 0) theme = JSON.parse(xhr.responseText);
+}
+```
+
+### TUI (Rust, Go, Python)
+
+Read `theme.json`'s `ansi[0..15]`, `text.*`, `accent.*`, and `line.*`. Leave
+the root background unset (`Reset` / default terminal cell) so the terminal's
+compositor glass shows through seamlessly.
+
+## 6. Authoring a theme
+
+A theme states its material once in `colors.toml` (10 optional flat quoted
+keys: `radius`, `control_shape`, `line`, `line_width`, `elevation`,
+`label_font`, `label_case`, `label_tracking`, `label_weight`, `alert`) plus an
+optional `backdrop.frag`. Run `tools/live-theme check <dir>` to verify all four
+guarantees before publishing.
