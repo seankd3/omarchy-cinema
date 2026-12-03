@@ -155,7 +155,8 @@ def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=Non
             program[name].value = colors.get(name, (1, 1, 1))
     # Each window whole and still unless dragged, the first focused, on top
     # of the ones after it.
-    shapes = [dict(rect=rect, alpha=1.0, rounding=0.0, lift=1.0 if i == focused else 0.0, depth=float(len(windows) - 1 - i),
+    radius = float(setting(theme, "radius", 0.0)) * (LOGICAL[1] / 1440.0)
+    shapes = [dict(rect=rect, alpha=1.0, rounding=radius, lift=1.0 if i == focused else 0.0, depth=float(len(windows) - 1 - i),
                    velocity=velocity[i] if velocity else (0.0, 0.0)) for i, rect in enumerate(windows)]
     told = dict(time=float(t), size=LOGICAL, reserved=(BAR, 0.0, 0.0, 0.0), windows=shapes, focused=focused if windows else -1,
                 focusAlpha=1.0 if windows else 0.0, voice=voice,
