@@ -59,9 +59,9 @@ border-alpha     = 1.0
 border-width     = 2
 
 [tooltip]
-background       = "#12161c"
-background-alpha = 0.96
-text             = "#ffffff"
+background       = "#ffffff"
+background-alpha = 0.98
+text             = "#12161c"
 border           = "#0c7eb3"
 border-alpha     = 1.0
 
