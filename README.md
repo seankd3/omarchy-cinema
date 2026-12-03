@@ -1,6 +1,6 @@
 # Omarchy Cinema
 
-Six film themes for [Omarchy](https://omarchy.org) whose background is alive
+Seven live themes for [Omarchy](https://omarchy.org) whose background is alive
 and drawn around your windows, in the same frame as the windows. Windows turn
 to glass with their text kept solid, and Files, its folders, the bar and the
 dictation popup take the film's look. The film keeps moving while you can
@@ -11,6 +11,7 @@ see it, and holds still with *No animations*.
 | ![Jarvis](themes/jarvis/preview.png) **Jarvis** (Iron Man) | ![Tron Legacy](themes/tron-legacy/preview.png) **Tron Legacy** |
 | ![Oblivion](themes/oblivion/preview.png) **Oblivion** | ![Evangelion](themes/evangelion/preview.png) **Evangelion** |
 | ![The Matrix](themes/the-matrix/preview.png) **The Matrix** | ![Roadster](themes/roadster/preview.png) **Roadster** (the 2026 Tesla Roadster's UI) |
+| ![Wii](themes/wii/preview.png) **Wii** (Nintendo Wii System Menu) | |
 
 ## Install
 
@@ -68,7 +69,7 @@ the screen or it sleeps: benches yield to the person at the screen
 
 These themes are fan homages. Iron Man and J.A.R.V.I.S. (Marvel), Tron:
 Legacy (Disney), Oblivion (Universal Pictures), Neon Genesis Evangelion
-(khara), The Matrix (Warner Bros.) and Tesla Roadster (Tesla) belong to
+(khara), The Matrix (Warner Bros.), Tesla Roadster (Tesla) and Wii (Nintendo) belong to
 their owners. This project is not affiliated with or endorsed by any of
 them, and it ships no film imagery: every wallpaper
 (`themes/*/backgrounds/0-*.png`) is that film's own `backdrop.frag` drawn by

@@ -1,0 +1,11 @@
+# The bar is frosted Wii silver-gray glass over the menu (matching
+# dark_background for the deeper frost layer); its brushed silver lower edge
+# is drawn by the backdrop behind it.
+background       = "#dfe1e5"
+background-alpha = 1.0
+text             = "#20242a"
+# Omarchy shares this token between recording, updates, and other alerts.
+active           = "#0d75a6"
+scale-with-font  = true
+size-horizontal  = 26
+size-vertical    = 28
