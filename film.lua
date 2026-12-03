@@ -12,7 +12,18 @@
 -- /usr/lib/omarchy-cinema, ./install in ~/.local/lib/omarchy-cinema), and
 -- loads it: the Hyprland config's one line for the engine runs this file.
 
-local theme = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/omarchy/current/theme"
+local state = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/omarchy"
+local theme = state .. "/current/theme"
+
+-- Omarchy stores active user toggles as files under state/toggles/hypr/.
+local function toggle_on(name)
+  local f = io.open(state .. "/toggles/hypr/" .. name .. ".lua")
+  if f then
+    f:close()
+    return true
+  end
+  return false
+end
 
 -- The plugin beside this file.
 local plugin = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") .. "/backdrop.so"
@@ -62,11 +73,16 @@ end
 -- visible fade, but blurred behind. Browsers stay solid, as anything at 1
 -- does. Terminals keep their text crisp the same
 -- way; Glassy mode clears their background.
-require("default.hypr.glass")()
-o.transparent_window(".*", "0.999 0.999")
-o.transparent_window({ tag = "terminal" }, "0.999 0.999")
-o.window({ tag = "chromium-based-browser" }, { opacity = "1 1" })
-o.window({ tag = "firefox-based-browser" }, { opacity = "1 1" })
+local opaque = toggle_on("window-opaque")
+local no_anim = toggle_on("no-animations")
+
+if not opaque and not no_anim then
+  require("default.hypr.glass")()
+  o.transparent_window(".*", "0.999 0.999")
+  o.transparent_window({ tag = "terminal" }, "0.999 0.999")
+  o.window({ tag = "chromium-based-browser" }, { opacity = "1 1" })
+  o.window({ tag = "firefox-based-browser" }, { opacity = "1 1" })
+end
 
 -- Room around and between the windows for the backdrop's light to play in,
 -- in proportion to the screen: 64 px for each 1440 of the smallest screen's
@@ -111,11 +127,11 @@ hl.on("monitor.layout_changed", function()
 end)
 
 hl.config({
-  -- The windows glow in the film's light.
+  -- The windows glow in the film's light, unless No animations is on.
   decoration = {
-    shadow = { enabled = true, range = 22, render_power = 3, color = glow("40"), color_inactive = glow("10") },
+    shadow = not no_anim and { enabled = true, range = 22, render_power = 3, color = glow("40"), color_inactive = glow("10") } or nil,
   },
-  render = { use_shader_blur_blend = true },
+  render = { use_shader_blur_blend = not opaque and not no_anim },
 })
 -- A light frost: text on the glass is opaque, so nothing behind it competes,
 -- and the backdrop's lines should read through (the heavier 8 x 3 frost
@@ -128,8 +144,12 @@ hl.config({
 -- (Oblivion); a dark film keeps Omarchy's dimming.
 local frost = { size = tonumber(colors.frost) or 3, passes = 2, brightness = colors.mode == "light" and 1 or nil }
 hl.on("config.reloaded", function()
-  hl.config({ decoration = { blur = frost } })
-  o.window("org\\.gnome\\.Nautilus", { opacity = "0.999 0.999" })
+  if not no_anim then
+    hl.config({ decoration = { blur = frost } })
+  end
+  if not opaque and not no_anim then
+    o.window("org\\.gnome\\.Nautilus", { opacity = "0.999 0.999" })
+  end
   -- A shell surface's card is glass, and its scrim stays a plain dim over
   -- the screen. The shell draws its scrims 0.5 to 0.78 opaque and its cards
   -- 0.95 to 1, and a layer pixel's share of glass and frost rises smoothly
