@@ -16,13 +16,19 @@
 [data-slot="dialog-popup"],
 [data-slot="tooltip-popup"],
 [data-slot="button"],
-[data-slot="input"],
-[data-slot="select-trigger"],
 [data-thread-item],
 [data-thread-details-card],
 [data-user-message-bubble],
 .chat-markdown-codeblock {
   border-radius: var(--omarchy-radius, {{ radius }}px);
+}
+
+/* Compact single-line inputs cap corner radius and keep inline clearance so
+   rounded corners never crowd leading text (such as the sidebar Search box). */
+[data-slot="input"],
+[data-slot="input-control"],
+[data-slot="select-trigger"] {
+  border-radius: min(var(--omarchy-radius, {{ radius }}px), 10px);
 }
 
 [data-slot="menu-popup"],
@@ -41,6 +47,9 @@
   color: {{ text_base }} !important;
   border: {{ line_width }}px solid {{ line_control }} !important;
   box-shadow: none !important;
+}
+[data-slot="input"] {
+  padding-inline: max(10px, min(var(--omarchy-radius, {{ radius }}px), 12px)) !important;
 }
 [data-slot="input"]:focus-within,
 [data-slot="select-trigger"]:focus-visible {
