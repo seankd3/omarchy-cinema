@@ -1,0 +1,47 @@
+mode = "light"
+
+# Wii: the Nintendo Wii System Menu. Clean Wii silver-gray and ceramic white
+# acrylic, neutral charcoal ink, and signature Wii cyan reserved for focus and
+# active highlights. Normal colours sit above 5:1 on the background, bright
+# colours and muted above 4.5:1 across the glass shades.
+accent = "#1692c8"
+selection = "#cfd4dc"
+muted = "#555b65"
+
+background = "#eeeff1"
+dark_background = "#dfe1e5"
+darker_background = "#d1d4da"
+lighter_background = "#e6e8ec"
+
+foreground = "#20242a"
+dark_foreground = "#4a505a"
+light_foreground = "#31363f"
+bright_foreground = "#0d1014"
+
+active_border_color = "#1692c8"
+active_tab_background = "#1692c8"
+hyprland_active_border = "rgba(2eb6e6ee) rgba(cfd5dcee) 90deg"
+hyprland_inactive_border = "rgba(afb5bdaa)"
+
+red = "#b83333"
+yellow = "#7f5d00"
+orange = "#a34a00"
+green = "#147346"
+cyan = "#006d8f"
+blue = "#1d63ad"
+magenta = "#7a4ab3"
+brown = "#755233"
+
+bright_red = "#bf3b3a"
+bright_yellow = "#876300"
+bright_green = "#137a4b"
+bright_cyan = "#007497"
+bright_blue = "#246bb6"
+bright_magenta = "#8252ba"
+
+# Frosted ceramic acrylic glass (film.lua): bright neutral Wii glass keeps
+# charcoal ink crisp while letting the striped menu and channel grid read softly.
+glass = "0.72"
+
+# Reaches furthest (contract.glsl, REACH): its lift's light, exp(-d / 120).
+reach = "600"

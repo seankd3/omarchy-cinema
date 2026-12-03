@@ -1,10 +1,11 @@
 # Omarchy Cinema: spec
 
-**Sentence:** six film themes for Omarchy whose live background is drawn around
+**Sentence:** seven live themes for Omarchy whose live background is drawn around
 the open windows, in the same frame as the windows.
 
-Films: Jarvis (Iron Man), Tron Legacy, Oblivion, Evangelion, The Matrix,
-Roadster (the 2026 Tesla Roadster's red-on-black fighter-jet UI, 80s retro).
+Themes: Jarvis (Iron Man), Tron Legacy, Oblivion, Evangelion, The Matrix,
+Roadster (the 2026 Tesla Roadster's red-on-black fighter-jet UI, 80s retro),
+Wii (the Nintendo Wii System Menu's brushed silver-gray, porcelain tiles and cyan focus glow).
 The brief: windows more transparent; the background reacts to the windows
 and fills in behind and around them; tied to these themes; no HUD, no screen
 shader that makes text harder to read; Files and its icons themed too; and
