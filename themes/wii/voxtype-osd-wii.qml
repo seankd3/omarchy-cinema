@@ -1,7 +1,7 @@
-// Wii's dictation popup: a glossy Wii gray-and-porcelain acrylic capsule with
-// a circular Wii orb button on the left, a smooth liquid Wii cyan voice wave
-// in a recessed gray channel well, and four Wii Remote player LEDs below that
-// light with loudness and chase while transcribing.
+// Wii's dictation popup: a high-contrast brushed Wii silver-gray acrylic
+// capsule with a circular Wii orb button on the left, a smooth liquid Wii
+// cyan voice wave in a recessed silver channel well, and four Wii Remote
+// player LEDs below that light with loudness and chase while transcribing.
 import QtQuick
 
 FilmOsd {
@@ -15,21 +15,21 @@ FilmOsd {
         const w = (box.width - 40) * (0.35 + 0.65 * a);
         const x0 = (box.width - w) / 2;
 
-        // Soft studio drop shadow beneath the floating Wii acrylic capsule.
+        // Crisp studio drop shadow beneath the floating Wii acrylic capsule.
         ctx.globalAlpha = a;
         for (let k = 8; k > 0; k--) {
             const e = k * 2.4;
             ctx.beginPath();
             ctx.roundedRect(x0 - e, y0 - e + 7, w + 2 * e, h + 2 * e, h / 2 + e, h / 2 + e);
-            ctx.fillStyle = tint(foreground, 0.024);
+            ctx.fillStyle = tint(foreground, 0.032);
             ctx.fill();
         }
 
         // Brushed Wii silver-gray body with glossy ceramic top dome sheen.
         let shell = ctx.createLinearGradient(0, y0, 0, y0 + h);
-        shell.addColorStop(0, "#f5f6f8");
-        shell.addColorStop(0.48, "#e6e8ec");
-        shell.addColorStop(1, "#d5d8de");
+        shell.addColorStop(0, "#ffffff");
+        shell.addColorStop(0.48, "#e6e9ef");
+        shell.addColorStop(1, "#cfd5de");
         ctx.beginPath();
         ctx.roundedRect(x0, y0, w, h, h / 2, h / 2);
         ctx.fillStyle = shell;
@@ -41,21 +41,21 @@ FilmOsd {
         ctx.roundedRect(x0 + 2, y0 + 2, w - 4, h - 4, h / 2 - 2, h / 2 - 2);
         ctx.clip();
         let gloss = ctx.createLinearGradient(0, y0, 0, y0 + h * 0.52);
-        gloss.addColorStop(0, "rgba(255,255,255,0.85)");
+        gloss.addColorStop(0, "rgba(255,255,255,0.90)");
         gloss.addColorStop(1, "rgba(255,255,255,0.08)");
         ctx.fillStyle = gloss;
         ctx.fillRect(x0, y0, w, h * 0.48);
         ctx.restore();
 
-        // Crisp brushed Wii gray outer bezel and white inner lip.
+        // Defined brushed silver-slate outer bezel and white inner lip.
         ctx.beginPath();
         ctx.roundedRect(x0, y0, w, h, h / 2, h / 2);
-        ctx.strokeStyle = "#9da4ae";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "#76808f";
+        ctx.lineWidth = 1.8;
         ctx.stroke();
         ctx.beginPath();
-        ctx.roundedRect(x0 + 1.8, y0 + 1.8, w - 3.6, h - 3.6, h / 2 - 1.8, h / 2 - 1.8);
-        ctx.strokeStyle = "rgba(255,255,255,0.8)";
+        ctx.roundedRect(x0 + 2, y0 + 2, w - 4, h - 4, h / 2 - 2, h / 2 - 2);
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -63,13 +63,13 @@ FilmOsd {
         const sx = x0 + h / 2, R = 27;
         let orbFill = ctx.createLinearGradient(sx, cy - R, sx, cy + R);
         orbFill.addColorStop(0, "#ffffff");
-        orbFill.addColorStop(1, "#dadde3");
+        orbFill.addColorStop(1, "#cfd5de");
         ctx.beginPath();
         ctx.arc(sx, cy, R, 0, tau);
         ctx.fillStyle = orbFill;
         ctx.fill();
-        ctx.strokeStyle = "#a5acb6";
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "#7b8494";
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
         // Disc-slot cyan ring around the orb, pulsing with loudness or
@@ -77,22 +77,22 @@ FilmOsd {
         const glowR = R - 5;
         ctx.beginPath();
         ctx.arc(sx, cy, glowR, 0, tau);
-        ctx.strokeStyle = tint(accent, thinking ? 0.28 : 0.35 + 0.55 * v);
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = tint(accent, thinking ? 0.30 : 0.40 + 0.55 * v);
+        ctx.lineWidth = 2.6;
         ctx.stroke();
         if (thinking) {
             const turn = t * 5.2;
             ctx.beginPath();
             ctx.arc(sx, cy, glowR, turn, turn + tau * 0.34);
             ctx.strokeStyle = accent;
-            ctx.lineWidth = 3.2;
+            ctx.lineWidth = 3.4;
             ctx.lineCap = "round";
             ctx.stroke();
             ctx.lineCap = "butt";
         } else {
             ctx.beginPath();
             ctx.arc(sx, cy, 4.5 + 7.5 * v, 0, tau);
-            ctx.fillStyle = tint(accent, 0.22 + 0.55 * v);
+            ctx.fillStyle = tint(accent, 0.25 + 0.55 * v);
             ctx.fill();
             ctx.beginPath();
             ctx.arc(sx, cy, 3 + 3.5 * v, 0, tau);
@@ -104,14 +104,14 @@ FilmOsd {
         const left = sx + R + 18, right = x0 + w - h / 2 + 6;
         const wellW = Math.max(right - left, 20), wellH = 44, wellY = cy - 26;
         let well = ctx.createLinearGradient(0, wellY, 0, wellY + wellH);
-        well.addColorStop(0, "#d7dbe1");
-        well.addColorStop(1, "#eceef1");
+        well.addColorStop(0, "#d2d7e0");
+        well.addColorStop(1, "#eceff4");
         ctx.beginPath();
         ctx.roundedRect(left, wellY, wellW, wellH, 12, 12);
         ctx.fillStyle = well;
         ctx.fill();
-        ctx.strokeStyle = "#b5bcc6";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "#8a94a3";
+        ctx.lineWidth = 1.2;
         ctx.stroke();
 
         // Liquid Wii cyan voice wave inside the recessed silver well.
@@ -133,20 +133,20 @@ FilmOsd {
             ctx.lineTo(wr, wy + sign * amp[n - 1]);
         };
         let waveFade = ctx.createLinearGradient(wl, 0, wr, 0);
-        waveFade.addColorStop(0, tint(accent, 0.95));
-        waveFade.addColorStop(1, tint(accent, 0.32));
+        waveFade.addColorStop(0, tint(accent, 1.0));
+        waveFade.addColorStop(1, tint(accent, 0.38));
         ctx.beginPath();
         trace(-1);
         trace(1);
-        ctx.fillStyle = tint(accent, 0.16);
+        ctx.fillStyle = tint(accent, 0.20);
         ctx.fill();
         ctx.strokeStyle = waveFade;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 2.0;
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(wl, wy);
         ctx.lineTo(wr, wy);
-        ctx.strokeStyle = "rgba(130,138,148,0.4)";
+        ctx.strokeStyle = "rgba(95,105,120,0.45)";
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -166,16 +166,16 @@ FilmOsd {
             }
             ctx.beginPath();
             ctx.roundedRect(lx, ledY, ledSize, ledSize, 1.5, 1.5);
-            ctx.fillStyle = "#c2c7cf";
+            ctx.fillStyle = "#aeb6c2";
             ctx.fill();
             if (lit > 0.02) {
                 ctx.beginPath();
                 ctx.roundedRect(lx - 2, ledY - 2, ledSize + 4, ledSize + 4, 3, 3);
-                ctx.fillStyle = tint(accent, 0.28 * lit);
+                ctx.fillStyle = tint(accent, 0.32 * lit);
                 ctx.fill();
                 ctx.beginPath();
                 ctx.roundedRect(lx, ledY, ledSize, ledSize, 1.5, 1.5);
-                ctx.fillStyle = tint(accent, 0.4 + 0.6 * lit);
+                ctx.fillStyle = tint(accent, 0.45 + 0.55 * lit);
                 ctx.fill();
             }
         }

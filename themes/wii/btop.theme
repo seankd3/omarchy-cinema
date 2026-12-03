@@ -1,0 +1,72 @@
+# Wii System Diagnostics theme for btop: high-contrast porcelain canvas,
+# jet-charcoal text, unified brushed Wii silver-slate box outlines with Wii
+# cyan active highlight, crisp cyan-to-deep-blue meters, and white-on-cyan
+# selected process rows.
+
+theme[main_bg]="#f4f5f7"
+theme[main_fg]="#12161c"
+theme[title]="#12161c"
+theme[hi_fg]="#0a6a99"
+theme[selected_bg]="#0c7eb3"
+theme[selected_fg]="#ffffff"
+theme[inactive_fg]="#4c5461"
+theme[graph_text]="#252b34"
+theme[meter_bg]="#cfd5de"
+theme[proc_misc]="#0a6a99"
+
+# Brushed Wii silver-slate frames with Wii cyan focus on Processes.
+theme[cpu_box]="#65707f"
+theme[mem_box]="#65707f"
+theme[net_box]="#65707f"
+theme[proc_box]="#0c7eb3"
+theme[div_line]="#8590a0"
+
+# Temperature: crisp Wii mint -> amber -> coral red.
+theme[temp_start]="#0f6e40"
+theme[temp_mid]="#9e5a00"
+theme[temp_end]="#b52828"
+
+# CPU: bright Wii aqua -> cerulean -> deep console blue.
+theme[cpu_start]="#169fd4"
+theme[cpu_mid]="#0c7eb3"
+theme[cpu_end]="#094b78"
+
+# Memory free: cool brushed silver-blue.
+theme[free_start]="#6e7c90"
+theme[free_mid]="#4c5d73"
+theme[free_end]="#2f3f54"
+
+# Memory cached: crisp Wii aqua-teal.
+theme[cached_start]="#24a8c8"
+theme[cached_mid]="#0c82a6"
+theme[cached_end]="#085978"
+
+# Memory available: clean Wii emerald.
+theme[available_start]="#198754"
+theme[available_mid]="#0f6e40"
+theme[available_end]="#0a4f2d"
+
+# Memory used: signature Wii cyan -> deep blue.
+theme[used_start]="#169fd4"
+theme[used_mid]="#0c7eb3"
+theme[used_end]="#094b78"
+
+# Network download / upload: distinct Wii cyan vs crisp mint green.
+theme[download_start]="#169fd4"
+theme[download_mid]="#0c7eb3"
+theme[download_end]="#094b78"
+
+theme[upload_start]="#1b9459"
+theme[upload_mid]="#0f6e40"
+theme[upload_end]="#094c2c"
+
+# Process usage gradient: Wii cyan -> deep cobalt.
+theme[process_start]="#169fd4"
+theme[process_mid]="#0c7eb3"
+theme[process_end]="#094b78"
+
+theme[gradient_color_0]="#f4f5f7"
+theme[gradient_color_1]="#dce0e7"
+theme[gradient_color_2]="#9aa4b2"
+theme[gradient_color_3]="#4c5461"
+theme[gradient_color_4]="#12161c"
