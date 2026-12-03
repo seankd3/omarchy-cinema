@@ -1,0 +1,130 @@
+/* {{ display_name }} for T3 Code ({{ mode }}): generated from colors.toml by
+   tools/theme-build.py. Respects Omarchy's live --omarchy-radius (Corners
+   toggle) and keeps every solid surface >= 10/255 off all four glass shades. */
+
+:root, .dark {
+  --font-mono: monospace, monospace;
+  --radius: var(--omarchy-radius, {{ radius }}px);
+  --message-surface: {{ accent_soft }} !important;
+  --sidebar-row-active: {{ surface_selected }} !important;
+  --sidebar-row-selected: {{ surface_selected }} !important;
+}
+
+[data-slot="composer-host"],
+[data-slot="menu-popup"],
+[data-slot="popover-popup"],
+[data-slot="dialog-popup"],
+[data-slot="tooltip-popup"],
+[data-slot="button"],
+[data-slot="input"],
+[data-slot="select-trigger"],
+[data-thread-item],
+[data-thread-details-card],
+[data-user-message-bubble],
+.chat-markdown-codeblock {
+  border-radius: var(--omarchy-radius, {{ radius }}px);
+}
+
+[data-slot="menu-popup"],
+[data-slot="popover-popup"],
+[data-slot="dialog-popup"],
+[data-slot="tooltip-popup"] {
+  background: {{ surface_overlay }} !important;
+  color: {{ text_base }} !important;
+  border: {{ line_width }}px solid {{ line_control }} !important;
+  box-shadow: {{ elev_overlay }} !important;
+}
+
+[data-slot="input"],
+[data-slot="select-trigger"] {
+  background: {{ surface_base }} !important;
+  color: {{ text_base }} !important;
+  border: {{ line_width }}px solid {{ line_control }} !important;
+  box-shadow: none !important;
+}
+[data-slot="input"]:focus-within,
+[data-slot="select-trigger"]:focus-visible {
+  border-color: {{ focus }} !important;
+}
+
+[data-slot="composer-host"] {
+  --chat-composer-glass-surface: {{ surface_base }};
+  background: {{ surface_base }} !important;
+  border: {{ line_width }}px solid {{ line_control }} !important;
+  box-shadow: {{ elev_raised }} !important;
+}
+[data-slot="composer-host"]:focus-within {
+  border-color: {{ focus }} !important;
+  box-shadow: inset 0 0 0 1px {{ focus }} !important;
+}
+
+[data-slot="toggle-group"][data-variant="segmented"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 6px !important;
+}
+[data-slot="toggle-group"][data-variant="segmented"] [data-slot="separator"] {
+  display: none !important;
+}
+[data-slot="toggle-group"][data-variant="segmented"] [data-slot="toggle"] {
+  background: {{ surface_base }} !important;
+  color: {{ text_base }} !important;
+  border: {{ line_width }}px solid {{ line_control }} !important;
+  border-radius: var(--omarchy-radius, {{ control_radius }}px);
+  box-shadow: none !important;
+}
+[data-slot="toggle-group"][data-variant="segmented"] [data-slot="toggle"]::before {
+  box-shadow: none !important;
+}
+[data-slot="toggle-group"][data-variant="segmented"] [data-slot="toggle"]:hover:not([data-pressed]) {
+  background: {{ surface_hover }} !important;
+  border-color: {{ focus }} !important;
+}
+[data-slot="toggle-group"][data-variant="segmented"] [data-slot="toggle"][data-pressed] {
+  background: {{ accent_fill }} !important;
+  border-color: {{ accent_fill }} !important;
+  color: {{ text_on_accent }} !important;
+  font-weight: 700;
+}
+
+[data-user-message-bubble] {
+  background: {{ accent_soft }} !important;
+  color: {{ text_base }} !important;
+  border: {{ line_width }}px solid {{ line_control }} !important;
+}
+
+.bg-sidebar-row-active,
+.bg-sidebar-row-selected {
+  background: {{ surface_selected }} !important;
+  color: {{ text_base }} !important;
+  box-shadow: inset 3px 0 0 {{ focus }} !important;
+}
+
+span.size-6.rounded-full.bg-muted.ring-background {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+[data-subagent-group] span[class*="-space-x-"] {
+  gap: 2px;
+}
+[data-subagent-group] span[class*="-space-x-"] > * {
+  margin-inline: 0 !important;
+}
+
+.chat-markdown-codeblock,
+[data-thread-details-card] {
+  background: {{ surface_base }} !important;
+  border: {{ line_width }}px solid {{ line_base }} !important;
+  box-shadow: none !important;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: {{ line_control }}; border-radius: var(--omarchy-radius, {{ radius }}px); }
+::-webkit-scrollbar-thumb:hover { background: {{ text_muted }}; }
+[data-slot="scroll-area-thumb"] { background: {{ line_control }} !important; }
+
+::selection { background: {{ selection }}; color: {{ text_bright }}; }

@@ -45,3 +45,15 @@ glass = "0.55"
 # Reaches furthest (contract.glsl, REACH): its pooled light, exp(-d / 120); the
 # floor lines are met apart.
 reach = "600"
+
+# Material tokens (tools/theme-build.py)
+radius = "0"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "flat"
+label_font = "sans"
+label_case = "upper"
+label_tracking = "0.14"
+label_weight = "600"
+alert = "accent"

@@ -42,3 +42,15 @@ glass = "0.4"
 
 # Reaches furthest (contract.glsl, REACH): its pooled light, exp(-d / 90).
 reach = "800"
+
+# Material tokens (tools/theme-build.py)
+radius = "0"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "glow"
+label_font = "mono"
+label_case = "upper"
+label_tracking = "0.12"
+label_weight = "400"
+alert = "orange"

@@ -1,0 +1,5 @@
+{
+  "inherits": "Yaru,Adwaita,hicolor",
+  "outline": "M6 15a5 5 0 0 1 5-5h11c2.5 0 3.5 1.2 5 3s2.5 3 5 3h21a5 5 0 0 1 5 5v26a7 7 0 0 1-7 7H13a7 7 0 0 1-7-7z",
+  "accent": "#65707f"
+}
