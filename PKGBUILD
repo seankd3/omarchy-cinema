@@ -11,9 +11,9 @@
 pkgname=omarchy-cinema-git
 pkgver=r0
 pkgrel=1
-pkgdesc="Live film backdrops drawn around the windows for Omarchy (the Hyprland plugin)"
+pkgdesc="Live reactive backdrops and glass for Omarchy themes (the Hyprland plugin)"
 arch=(x86_64 aarch64)
-url="https://github.com/seankd3/omarchy-cinema"
+url="https://github.com/seankd3/omarchy-live-themes"
 license=(MIT)
 makedepends=(git 'hyprland>=0.57' cairo libdrm libinput pixman wayland libxkbcommon)
 provides=(omarchy-cinema)

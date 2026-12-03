@@ -1,10 +1,11 @@
-# Omarchy Cinema: release shape
+# Omarchy Live Themes: release shape
 
-**Sentence:** cinema themes for Omarchy, plus what lets any Omarchy theme come
-alive the same way: a live backdrop drawn around the windows in the same
-frame, glass that keeps text solid, and Files, folders, bar and the Voxtype
-popup in the film's style. Published at github.com/seankd3/omarchy-cinema,
-then to be proposed to Omarchy as a Discussion.
+**Sentence:** live, deep themes for Omarchy, plus the open toolkit that lets any
+Omarchy theme and app come alive the same way: a live backdrop drawn around the
+windows in the same frame, glass that keeps text solid, and Files, folders,
+btop, T3 Code, the shell, and the Voxtype popup unified in the theme's material.
+Published at github.com/seankd3/omarchy-live-themes, then to be proposed to
+Omarchy as a Discussion.
 
 Omarchy's answer to tuning is convention over configuration, so nothing here
 adds a settings file, a menu or a knob that Omarchy does not already have.
@@ -42,8 +43,8 @@ adds a settings file, a menu or a knob that Omarchy does not already have.
    (`omarchy-<slug>-theme`, built from `themes/<slug>` by `tools/theme-repo`)
    and a GitHub template: *Use this template*, change `colors.toml`, write
    one GLSL function `backdrop(px)` against `plugin/contract.glsl`, and watch
-   it in the playground. Giving a repo the topic `omarchy-cinema` lists it
-   in the playground's gallery.
+   it in the playground. Giving a repo the topic `omarchy-live-theme` (or
+   `omarchy-cinema`) lists it in the playground's gallery.
 
 ## Glass
 

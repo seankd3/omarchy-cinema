@@ -1,4 +1,4 @@
-# Omarchy Cinema: spec
+# Omarchy Live Themes: spec
 
 **Sentence:** seven live themes for Omarchy whose live background is drawn around
 the open windows, in the same frame as the windows.

@@ -6,7 +6,7 @@
 
 const $ = id => document.getElementById(id);
 const ENGINE = "../plugin/";
-const REPO = "seankd3/omarchy-cinema";
+const REPO = "seankd3/omarchy-live-themes";
 const BAR = 26, BORDER = 2, BAND = 48;
 const FOCUS_EASE = 0.32, VELOCITY_EASE = 0.08, IMPULSE_LIFE = 3, FADE = 0.2;
 
@@ -637,10 +637,15 @@ async function lists() {
   const ours = [...readme.matchAll(/\]\(themes\/([\w-]+)\/preview\.png\)/g)].map(([, slug]) => ({ slug, repo: `${owner}/omarchy-${slug}-theme` }));
   const shown = ours.map(f => card({ base: `../themes/${f.slug}/`, href: `https://github.com/${f.repo}` }));
   try {
-    const r = await fetch("https://api.github.com/search/repositories?q=topic:omarchy-cinema&sort=updated&per_page=30");
-    for (const repo of (await r.json()).items || [])
-      if (!ours.some(f => f.repo === repo.full_name))
-        shown.push(card({ base: `https://raw.githubusercontent.com/${repo.full_name}/${repo.default_branch}/`, href: repo.html_url }));
+    const seen = new Set(ours.map(f => f.repo));
+    for (const topic of ["omarchy-live-theme", "omarchy-cinema"]) {
+      const r = await fetch(`https://api.github.com/search/repositories?q=topic:${topic}&sort=updated&per_page=30`);
+      for (const repo of (await r.json()).items || [])
+        if (!seen.has(repo.full_name)) {
+          seen.add(repo.full_name);
+          shown.push(card({ base: `https://raw.githubusercontent.com/${repo.full_name}/${repo.default_branch}/`, href: repo.html_url }));
+        }
+    }
   } catch {}
   await Promise.allSettled(shown);
   if (!$("films").children.length) $("films").textContent = "Load a film by its URL.";
