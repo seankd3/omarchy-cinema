@@ -47,3 +47,15 @@ frost = "1"
 
 # Reaches furthest (contract.glsl, REACH): the focus's nearness, exp(-d / 160).
 reach = "600"
+
+# Material tokens (tools/theme-build.py)
+radius = "0"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "glow"
+label_font = "mono"
+label_case = "none"
+label_tracking = "0.04"
+label_weight = "400"
+alert = "red"

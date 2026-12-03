@@ -47,3 +47,15 @@ glass = "0.7"
 
 # Reaches furthest (contract.glsl, REACH): its lift's light, exp(-d / 120).
 reach = "600"
+
+# Material tokens (tools/theme-build.py)
+radius = "14"
+control_shape = "pill"
+line = "accent"
+line_width = "1"
+elevation = "shadow"
+label_font = "sans"
+label_case = "upper"
+label_tracking = "0.16"
+label_weight = "300"
+alert = "orange"

@@ -75,6 +75,11 @@ end
 -- way; Glassy mode clears their background.
 local opaque = toggle_on("window-opaque")
 local no_anim = toggle_on("no-animations")
+local corners_set = toggle_on("corners-rounded") or toggle_on("corners-sharp")
+local elev = colors.elevation or "glow"
+local shadow_color = elev == "glow" and glow("40") or (elev == "flat" and "rgba(12161c22)" or "rgba(12161c36)")
+local shadow_inactive = elev == "glow" and glow("10") or "rgba(12161c16)"
+local theme_radius = tonumber(colors.radius)
 
 if not opaque and not no_anim then
   require("default.hypr.glass")()
@@ -127,9 +132,11 @@ hl.on("monitor.layout_changed", function()
 end)
 
 hl.config({
-  -- The windows glow in the film's light, unless No animations is on.
+  -- Shadow follows the theme's elevation (glow vs bevel/shadow/flat), and
+  -- rounding follows colors.toml's radius unless a Corners toggle is active.
   decoration = {
-    shadow = not no_anim and { enabled = true, range = 22, render_power = 3, color = glow("40"), color_inactive = glow("10") } or nil,
+    rounding = (not corners_set and theme_radius) and theme_radius or nil,
+    shadow = not no_anim and { enabled = true, range = 22, render_power = 3, color = shadow_color, color_inactive = shadow_inactive } or nil,
   },
   render = { use_shader_blur_blend = not opaque and not no_anim },
 })
