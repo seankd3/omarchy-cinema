@@ -39,9 +39,9 @@ bright_cyan = "#cdeefa"
 bright_blue = "#b5d0ea"
 bright_magenta = "#ffb3c1"
 
-# Titanium glass (film.lua): solid enough for a flight deck's calm, clear
-# enough that the launch reads through.
-glass = "0.6"
+# Titanium glass (film.lua): clear enough that the launch reads through.
+# backdrop.frag's UNDER_GLASS is worked out from it: change both together.
+glass = "0.5"
 # Hyprland's usual frost: the plume and the sky read through as light.
 frost = "3"
 
