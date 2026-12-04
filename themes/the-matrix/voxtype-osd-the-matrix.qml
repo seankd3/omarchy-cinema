@@ -18,22 +18,24 @@ FilmOsd {
         return x - Math.floor(x);
     }
 
-    // A glyph: strokes picked by `seed` from the edges and diagonals of a
-    // 3 by 3 lattice in the cell at (x, y), as the backdrop draws them.
+    // A glyph: clean orthogonal and angular katakana-inspired strokes picked
+    // by `seed` on a 3 by 3 lattice in the cell at (x, y).
     readonly property var strokes: [
-        [0, 0, 1, 0], [1, 0, 2, 0], [0, 1, 1, 1], [1, 1, 2, 1], [0, 2, 1, 2], [1, 2, 2, 2],
-        [0, 0, 0, 1], [0, 1, 0, 2], [1, 0, 1, 1], [1, 1, 1, 2], [2, 0, 2, 1], [2, 1, 2, 2],
-        [0, 0, 1, 1], [2, 0, 1, 1], [0, 2, 1, 1], [1, 1, 2, 2]
+        [0, 0, 2, 0], [0, 1, 2, 1], [0, 2, 2, 2],
+        [0, 0, 1, 0], [1, 0, 2, 0], [0, 1, 1, 1], [1, 1, 2, 1], [0, 2, 1, 2],
+        [0, 0, 0, 1], [0, 1, 0, 2], [1, 0, 1, 2], [2, 0, 2, 1], [2, 1, 2, 2],
+        [2, 0, 1, 1], [1, 1, 0, 2]
     ]
     function glyph(ctx, x, y, seed) {
-        const sx = (cellW - 4) / 2, sy = (cellH - 4) / 2;
+        const sx = (cellW - 4.4) / 2, sy = (cellH - 4.4) / 2;
         let drawn = 0;
         for (let k = 0; k < strokes.length; k++) {
-            if (hash(seed * 17.0 + k) < 0.68 && !(drawn < 2 && k > 12)) continue;
+            if (hash(seed * 17.0 + k) < 0.74 && !(drawn < 2 && k > 11)) continue;
             const s = strokes[k];
-            ctx.moveTo(x + 2 + s[0] * sx, y + 2 + s[1] * sy);
-            ctx.lineTo(x + 2 + s[2] * sx, y + 2 + s[3] * sy);
+            ctx.moveTo(x + 2.2 + s[0] * sx, y + 2.2 + s[1] * sy);
+            ctx.lineTo(x + 2.2 + s[2] * sx, y + 2.2 + s[3] * sy);
             drawn++;
+            if (drawn >= 4) break;
         }
     }
 
@@ -42,23 +44,26 @@ FilmOsd {
     readonly property real y0: 22
 
     // A dark pane under the rain, so it reads over any window, fading out at
-    // its ends; on it, a dim wall of code that turns over four times a second.
+    // its ends and bottom; on it, a sparse, quiet wall of code.
     stillKey: Math.floor(time * 4)
     still: function (ctx) {
         const h = rows * cellH;
-        let pane = ctx.createLinearGradient(x0 - 16, 0, x0 + w + 16, 0);
+        let pane = ctx.createLinearGradient(x0 - 20, 0, x0 + w + 20, 0);
         pane.addColorStop(0, tint(background, 0));
-        pane.addColorStop(0.08, tint(background, 0.94));
-        pane.addColorStop(0.92, tint(background, 0.94));
+        pane.addColorStop(0.08, tint(background, 0.92));
+        pane.addColorStop(0.92, tint(background, 0.92));
         pane.addColorStop(1, tint(background, 0));
         ctx.fillStyle = pane;
-        ctx.fillRect(x0 - 16, y0 - 8, w + 32, h + 18);
+        ctx.fillRect(x0 - 20, y0 - 8, w + 40, h + 16);
         ctx.beginPath();
-        for (let c = 0; c < columns; c++)
-            for (let r = 0; r < rows; r++)
+        for (let c = 0; c < columns; c++) {
+            for (let r = 0; r < rows; r++) {
+                if (hash(c * 13.7 + r * 29.3) < 0.36) continue;
                 glyph(ctx, x0 + c * cellW, y0 + r * cellH, c * 31 + r * 7 + Math.floor(stillKey / 4 * 0.7 + hash(c * 5 + r)) * 101);
-        ctx.strokeStyle = tint(accent, 0.1);
-        ctx.lineWidth = 1.1;
+            }
+        }
+        ctx.strokeStyle = tint(accent, 0.055);
+        ctx.lineWidth = 1.0;
         ctx.stroke();
     }
 
@@ -79,9 +84,24 @@ FilmOsd {
             }
         }
 
+        // Subtle emerald phosphor bloom behind each active head cell.
+        ctx.globalCompositeOperation = "lighter";
+        for (let c = 0; c < columns; c++) {
+            const r = Math.floor(reach[c]);
+            if (r < 0 || r >= rows) continue;
+            const hx = x0 + (c + 0.5) * cellW;
+            const hy = y0 + (r + 0.5) * cellH;
+            let bloom = ctx.createRadialGradient(hx, hy, 0, hx, hy, 14);
+            bloom.addColorStop(0, tint(accent, 0.28 * a));
+            bloom.addColorStop(1, tint(accent, 0));
+            ctx.fillStyle = bloom;
+            ctx.fillRect(hx - 14, hy - 14, 28, 28);
+        }
+        ctx.globalCompositeOperation = "source-over";
+
         // The tails, a row at a time so each row fades a step further from
         // its head, as plain strokes (a halo on every glyph costs more than it
-        // shows); then the heads, white and lit.
+        // shows); then the heads, white-hot and lit.
         for (let back = rows - 1; back >= 1; back--) {
             ctx.beginPath();
             for (let c = 0; c < columns; c++) {
@@ -89,7 +109,7 @@ FilmOsd {
                 if (r < 0 || r >= rows || (thinking && back > 4)) continue;
                 glyph(ctx, x0 + c * cellW, y0 + r * cellH, c * 31 + r * 7 + Math.floor(t * 9 + hash(c) * 50) % 6);
             }
-            ctx.strokeStyle = tint(accent, Math.pow(0.78, back) * (thinking ? 0.7 : 1) * a);
+            ctx.strokeStyle = tint(accent, Math.pow(0.76, back) * (thinking ? 0.72 : 1) * a);
             ctx.lineWidth = 1.3;
             ctx.stroke();
         }
@@ -99,18 +119,35 @@ FilmOsd {
             if (r < 0 || r >= rows) continue;
             glyph(ctx, x0 + c * cellW, y0 + r * cellH, c * 31 + r * 7 + Math.floor(t * 14 + c));
         }
-        light(ctx, Qt.tint(foreground, "#a0ffffff"), 1.3, a);
+        light(ctx, Qt.tint(foreground, "#b8ffffff"), 1.35, a);
 
-        // The phosphor line the rain hangs from, a drip of light running
-        // along it.
+        // The phosphor line the rain hangs from, with a sleek tapering drip
+        // of light running along it matching the backdrop's top bar.
+        const lx0 = x0 - 16, lx1 = x0 + w + 16;
         ctx.beginPath();
-        ctx.moveTo(x0 - 16, y0 - 6);
-        ctx.lineTo(x0 + w + 16, y0 - 6);
+        ctx.moveTo(lx0, y0 - 6);
+        ctx.lineTo(lx1, y0 - 6);
         light(ctx, accent, 1, 0.8 * a);
-        const d = x0 - 16 + (w + 32) * ((t * (thinking ? 0.9 : 0.3)) % 1);
-        ctx.beginPath();
-        ctx.moveTo(d - 24, y0 - 6);
-        ctx.lineTo(d, y0 - 6);
-        light(ctx, foreground, 2, a);
+
+        const span = lx1 - lx0;
+        const pos = span * ((t * (thinking ? 0.85 : 0.35)) % 1);
+        const d = lx0 + pos;
+        const edgeFade = Math.min(1, pos / 20) * Math.min(1, (span - pos) / 20);
+        if (edgeFade > 0.02) {
+            ctx.beginPath();
+            ctx.moveTo(Math.max(lx0, d - 54), y0 - 6);
+            ctx.lineTo(d, y0 - 6);
+            light(ctx, accent, 1.3, 0.55 * a * edgeFade);
+
+            ctx.beginPath();
+            ctx.moveTo(Math.max(lx0, d - 24), y0 - 6);
+            ctx.lineTo(d, y0 - 6);
+            light(ctx, accent, 1.6, 0.85 * a * edgeFade);
+
+            ctx.beginPath();
+            ctx.moveTo(Math.max(lx0, d - 8), y0 - 6);
+            ctx.lineTo(d, y0 - 6);
+            light(ctx, Qt.tint(foreground, "#a0ffffff"), 1.8, a * edgeFade);
+        }
     }
 }

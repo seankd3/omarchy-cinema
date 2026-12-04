@@ -5,7 +5,7 @@ mode = "dark"
 # does, but stay apart so code and terminals keep their meaning.
 accent = "#2cf26a"
 selection = "#0d3d1c"
-muted = "#5c9a6c"
+muted = "#6fb27f"
 
 background = "#020804"
 dark_background = "#010503"
