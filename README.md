@@ -87,7 +87,9 @@ minutes:
     contrast >= 3:1, zero-blur elevation).
   - `tools/live-theme build themes/my-theme` generates `theme.json`,
     `theme.css`, `gtk.css`, `btop.theme`, `t3code.json`, `t3code.css`,
-    `shell.toml`, `shell.bar.toml`, and `icons/` from `colors.toml` alone.
+    `shell.toml`, `shell.bar.toml`, `icons/`, and the app themes for
+    Obsidian, VS Code, Qt, Chromium, Helix, and Claude Code from
+    `colors.toml` alone.
   - `tools/live-theme check-app path/to/app.css` audits any third-party app's
     stylesheet against light (`wii`) and dark (`tron-legacy`) contracts.
 - **Universal app protocol:** [docs/theme-protocol.md](docs/theme-protocol.md)
