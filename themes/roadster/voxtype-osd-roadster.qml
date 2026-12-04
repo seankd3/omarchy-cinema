@@ -1,8 +1,9 @@
-// Roadster's dictation popup: the backdrop's lock frame round a bar of red
-// segments, as on an eighties dash. The voice lights the segments out from the
-// middle as a level meter, with a white mark held at the loudest; while the
-// words are worked out a single red light sweeps from end to end and back,
-// trailing, and the frame closes in.
+// Roadster's dictation popup: the backdrop's lock frame round a pane of
+// smoked glass holding a fluorescent display's row of thin red cells, as on
+// an eighties dash, every cell faintly there when unlit. The voice lights the
+// cells out from the middle as a level meter, white-hot at its peak, with a
+// white mark held at the loudest; while the words are worked out a single red
+// light sweeps from end to end and back, trailing, and the frame closes in.
 import QtQuick
 
 FilmOsd {
@@ -14,19 +15,29 @@ FilmOsd {
     draw: function (ctx) {
         const t = time, a = appear;
         const cx = box.width / 2, cy = box.height / 2;
-        const seg = 15, gap = 3;
+        const seg = 11, gap = 5;
         const w = segments * (seg + gap) - gap, x0 = cx - w / 2;
 
-        // The pane and the lock frame: dark smoked cockpit housing with a fine
-        // crimson instrument bezel and four corner brackets that breathe every
-        // two seconds, tighter while thinking.
-        const fw = w + 48, fh = 82;
+        // The pane and the lock frame: smoked cockpit glass, a faint sheen
+        // across its upper third, a fine crimson bezel brighter along its top,
+        // and four corner brackets that breathe every two seconds, tighter
+        // while thinking.
+        const fw = w + 56, fh = 82;
         const px0 = cx - fw / 2, py0 = cy - fh / 2;
-        ctx.fillStyle = tint(background, 0.92 * a);
+        ctx.fillStyle = tint(background, 0.93 * a);
         ctx.fillRect(px0, py0, fw, fh);
-        ctx.strokeStyle = tint(accent, 0.26 * a);
+        const sheen = ctx.createLinearGradient(0, py0, 0, py0 + fh * 0.4);
+        sheen.addColorStop(0, tint(foreground, 0.07 * a));
+        sheen.addColorStop(1, tint(foreground, 0));
+        ctx.fillStyle = sheen;
+        ctx.fillRect(px0, py0, fw, fh * 0.4);
+        ctx.strokeStyle = tint(accent, 0.24 * a);
         ctx.lineWidth = 1;
         ctx.strokeRect(px0 + 0.5, py0 + 0.5, fw - 1, fh - 1);
+        ctx.beginPath();
+        ctx.moveTo(px0 + 1, py0 + 0.5);
+        ctx.lineTo(px0 + fw - 1, py0 + 0.5);
+        light(ctx, accent, 1, 0.5 * a);
 
         // Symmetrical left/right fighter-jet pitch reference ticks on the housing.
         ctx.beginPath();
@@ -86,21 +97,24 @@ FilmOsd {
                 glow.push(Math.max(0, Math.min(1, now - k + 0.6)) * (0.6 + 0.4 * k / mid));
             }
         }
-        const segY = cy - 13, segH = 20;
+        // Each cell: its unlit phosphor faintly there, lit crimson by its
+        // glow, and a white-hot core past three quarters lit.
+        const segY = cy - 14, segH = 22;
         for (let i = 0; i < segments; i++) {
             if (glow[i] < 0) continue;
             const g = glow[i];
             const x = x0 + i * (seg + gap);
+            ctx.fillStyle = tint(accent, (0.09 + 0.86 * g) * a);
+            ctx.fillRect(x, segY, seg, segH);
+            if (g < 0.05) continue;
             ctx.beginPath();
-            ctx.roundedRect(x, segY, seg, segH, 2, 2);
-            let grad = ctx.createLinearGradient(x, segY, x, segY + segH);
-            const hot = thinking ? Math.max(0, (g - 0.72) / 0.28) : Math.max(0, (g - 0.75) / 0.25);
-            grad.addColorStop(0, tint(hot > 0.2 ? foreground : accent, (0.14 + 0.82 * g) * a));
-            grad.addColorStop(0.5, tint(accent, (0.10 + 0.84 * g) * a));
-            grad.addColorStop(1, tint(accent, (0.07 + 0.52 * g) * a));
-            ctx.fillStyle = grad;
-            ctx.fill();
-            if (g > 0.05) light(ctx, hot > 0.35 ? foreground : accent, 1.0, (0.35 + 0.65 * g) * a);
+            ctx.rect(x + 0.5, segY + 0.5, seg - 1, segH - 1);
+            light(ctx, accent, 1.0, (0.3 + 0.7 * g) * a);
+            const hot = Math.max(0, (g - 0.75) / 0.25);
+            if (hot > 0) {
+                ctx.fillStyle = tint(foreground, 0.85 * hot * a);
+                ctx.fillRect(x + 3, segY + 3, seg - 6, segH - 6);
+            }
         }
 
         // The white mark at the voice's reach on each side.
