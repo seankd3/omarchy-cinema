@@ -48,6 +48,7 @@ CSS custom property names follow the JSON path (`--omarchy-<section>-<key>`).
 | `line.control` | `--omarchy-line-control` | Interactive control and overlay borders |
 | `line.width` | `--omarchy-line-width` | Border stroke width (`1px` or `2px`) |
 | `status.{error,warning,success}` | `--omarchy-status-{error,warning,success}` | Semantic status text/icons (plus `*-surface`) |
+| `syntax.{red,orange,yellow,green,cyan,blue,magenta}` | `--omarchy-syntax-{red,orange,…}` | Code and heading inks, each the palette hue moved only as far toward `text.base` as 4.5:1 needs |
 | `ansi[0..15]` | — | 16 terminal colors |
 | `shape.radius` | `--omarchy-radius` | Card/panel corner radius (`0px` to `24px`) |
 | `shape.control` | `--omarchy-radius-control` | Control radius (`9999px` for pill, else matched) |
@@ -81,8 +82,9 @@ Every theme passing `tools/theme-build.py --check` guarantees:
    color is at least `10/255` (max RGB channel) away from all four `glass.*`
    shades.
 2. **Text readability:** `text.base`, `text.muted`, and `text.accent` meet
-   WCAG 4.5:1 on every `glass.*` and `surface.*` plane; `text.onAccent` meets
-   4.5:1 on `accent.fill`.
+   WCAG 4.5:1 on every `glass.*` and `surface.*` plane; `syntax.*` and the
+   `status.*` inks meet 4.5:1 on every `glass.*` plane and `surface.base`;
+   `text.onAccent` meets 4.5:1 on `accent.fill`.
 3. **Control visibility:** `line.control` and `focus` meet 3:1 on `glass.base`
    and `surface.base`.
 4. **Clean elevation:** every `elevation.*` value is strictly inset or a
@@ -164,7 +166,64 @@ Read `theme.json`'s `ansi[0..15]`, `text.*`, `accent.*`, and `line.*`. Leave
 the root background unset (`Reset` / default terminal cell) so the terminal's
 compositor glass shows through seamlessly.
 
-## 6. Authoring a theme
+## 6. App themes every live theme ships
+
+`tools/theme-build.py` renders one file per row of its `TARGETS` table from
+`templates/<file>.tpl`. Omarchy's own `omarchy-theme-set-templates` renders a
+file only when the theme does not ship it, so these replace Omarchy's
+palette-only versions with material-aware ones:
+
+| File | App | Material mapping |
+| --- | --- | --- |
+| `obsidian.css` | Obsidian (every vault) | The whole `theme.css`, then Obsidian's variables as `var(--omarchy-*)`: panes on `glass.*`, fields and menus on `surface.*`, headings and code on `syntax.*` |
+| `vscode-theme.json` | VS Code, VSCodium | Editor and panel `glass.base`, sidebar and tabs `glass.sunken`, activity and status bar `glass.deep`, widgets `surface.*`, tokens `syntax.*`, selection `selection` |
+| `qtengine.colors` | Qt apps via qtengine | KDE color scheme: window, view, and header `glass.base` with `glass.raised` alternate rows, buttons and tooltips `surface.*`, selection `accent.fill` with `text.onAccent` |
+| `chromium.theme` | Chromium, Chrome, Brave, Edge frame | The bar plane as `r,g,b` |
+| `helix.toml` | Helix | Background unset so the terminal's glass shows; statusline, menus, and popups on `surface.*`; tokens `syntax.*` |
+| `claude.json` | Claude Code | Inks `text.*` and `syntax.*`; message, diff, and selection fills on `surface.*` and status surfaces |
+
+Three rules hold for every row:
+
+- **Overrides merge.** A theme's `overrides/<file>` merges into the generated
+  file: JSON deep-merges, CSS appends, TOML and the Qt INI merge key by key
+  inside each `[section]`, `btop.theme` replaces known keys, and anything else
+  (`chromium.theme`) replaces the file.
+- **Stock files win.** When the stock Omarchy theme of the same name ships the
+  file itself (five ship `chromium.theme` today), the build leaves it out, so
+  the hand-made one is what Omarchy stages. A stock `vscode.json` names an
+  extension, and `omarchy-theme-set-vscode` prefers it to `vscode-theme.json`.
+- **Nothing denied.** No row is in `omarchy-theme-set`'s
+  `INSTALLED_THEME_DENIED` list (terminal configs, `vscode.json`, any `.lua`),
+  so a live theme published as a git repo keeps all of them. Terminal configs
+  stay Omarchy's, generated from `colors.toml`.
+
+`tools/theme-build.py --check` parses each file (JSON, TOML, INI, CSS), holds
+every color it paints to `0` or at least `10/255` from all four glass shades,
+and checks every ink against the ground the app draws it on: 4.5:1 for text,
+3:1 for lines and focus rings.
+
+### The shared Electron pattern
+
+Any Electron or web app themes itself the way `obsidian.css` does: put
+`theme.css` first (inject it with `webContents.insertCSS`, or ship it inside
+the app's theme file), then map the app's own variables to
+`var(--omarchy-*)`. Values then come from one place, and the mapping never
+changes between themes:
+
+```css
+/* theme.css here, as generated */
+body.theme-dark,
+body.theme-light {
+  --background-primary: var(--omarchy-glass-base);
+  --background-secondary: var(--omarchy-glass-sunken);
+  --background-modifier-form-field: var(--omarchy-surface-base);
+  --text-normal: var(--omarchy-text-base);
+  --interactive-accent: var(--omarchy-accent-fill);
+  --code-keyword: var(--omarchy-syntax-magenta);
+}
+```
+
+## 7. Authoring a theme
 
 A theme states its material and motion once in `colors.toml` (11 optional flat
 quoted keys: `radius`, `control_shape`, `line`, `line_width`, `elevation`,

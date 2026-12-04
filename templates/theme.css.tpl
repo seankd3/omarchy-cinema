@@ -39,6 +39,14 @@
   --omarchy-alert: {{ alert }};
   --omarchy-selection: {{ selection }};
 
+  --omarchy-syntax-red: {{ syntax_red }};
+  --omarchy-syntax-orange: {{ syntax_orange }};
+  --omarchy-syntax-yellow: {{ syntax_yellow }};
+  --omarchy-syntax-green: {{ syntax_green }};
+  --omarchy-syntax-cyan: {{ syntax_cyan }};
+  --omarchy-syntax-blue: {{ syntax_blue }};
+  --omarchy-syntax-magenta: {{ syntax_magenta }};
+
   --omarchy-radius: {{ radius }}px;
   --omarchy-radius-control: {{ control_radius }}px;
   --omarchy-elev-raised: {{ elev_raised }};

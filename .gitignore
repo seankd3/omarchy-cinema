@@ -12,6 +12,12 @@ themes/*/shell.toml
 themes/*/shell.bar.toml
 themes/*/gtk.css
 themes/*/folders.json
+themes/*/obsidian.css
+themes/*/vscode-theme.json
+themes/*/qtengine.colors
+themes/*/chromium.theme
+themes/*/helix.toml
+themes/*/claude.json
 tools/build/
 adapters/qt/build/
 __pycache__/

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compiles a theme's colors.toml into the universal Omarchy Live Themes
-runtime contract (theme.json, theme.css) and every derived app theme
-(t3code.json, t3code.css, btop.theme, shell.toml, shell.bar.toml, gtk.css,
-folders.json), enforcing contrast, glass-gap, control, and elevation invariants.
+runtime contract (theme.json, theme.css) and every derived app theme (each
+row of TARGETS), enforcing contrast, glass-gap, control, and elevation
+invariants.
 
     tools/theme-build.py <theme-dir>...
     tools/theme-build.py --contract <theme-dir>...
@@ -12,12 +12,14 @@ folders.json), enforcing contrast, glass-gap, control, and elevation invariants.
 
 import argparse
 import colorsys
+import configparser
 import copy
 import json
 import os
 import re
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,6 +54,28 @@ BTOP_FLOORS = {
     **dict.fromkeys(BTOP_BOXES, 3.0), "div_line": 2.5,
     **dict.fromkeys(BTOP_GRAPHS, 3.0),
 }
+SYNTAX_HUES = ("red", "orange", "yellow", "green", "cyan", "blue", "magenta")
+STOCK_THEMES = Path("/usr/share/omarchy/themes")
+# Every app theme the builder emits, rendered from templates/<name>.tpl. A row
+# marked stock-wins is left out when the stock Omarchy theme of the same name
+# ships its own copy: Omarchy stages the stock theme first and a live theme's
+# file would replace a hand-made one. None is in omarchy-theme-set's
+# INSTALLED_THEME_DENIED list, so a live theme published as a repo keeps them.
+TARGETS = (
+    ("t3code.json", False),
+    ("t3code.css", False),
+    ("btop.theme", False),
+    ("shell.bar.toml", False),
+    ("shell.toml", False),
+    ("gtk.css", False),
+    ("folders.json", False),
+    ("obsidian.css", True),
+    ("vscode-theme.json", True),
+    ("qtengine.colors", True),
+    ("chromium.theme", True),
+    ("helix.toml", True),
+    ("claude.json", True),
+)
 GTK_WINDOW_BGS = {
     "--window-bg-color",
     "--view-bg-color",
@@ -211,6 +235,13 @@ def resolve_material(raw, slug):
 
     text_base = step_until(fg, text_pole, lambda c: all(contrast(c, p) >= 7.0 for p in (glass_base, surface_base)) and all(contrast(c, p) >= 4.5 for p in all_planes))
     text_muted = step_until(muted_raw, text_base, lambda c: all(contrast(c, p) >= 4.5 for p in all_planes))
+    # Code and status inks sit on glass and on surface.base (code blocks, the
+    # current line); holding them to every surface would wash the hues out.
+    ink_planes = (*glasses, surface_base)
+    syntax = {
+        h: step_until(palette_map[h], text_base, lambda c: all(contrast(c, p) >= 4.5 for p in ink_planes))
+        for h in SYNTAX_HUES
+    }
 
     # Accent fill & onAccent (>= 4.5:1 and >= 10/255 off glass shades)
     def pick_on_accent(fill):
@@ -226,6 +257,9 @@ def resolve_material(raw, slug):
     if text_on_accent is None:
         accent_fill = step_until(accent_raw, "#000000" if is_light else "#ffffff", lambda c: pick_on_accent(c) is not None)
         text_on_accent = pick_on_accent(accent_fill) or (light_ink if is_light else dark_ink)
+
+    # Hover moves the fill away from the ink on it, so the ink only gains.
+    hover_pole = max(("#000000", "#ffffff"), key=lambda pole: contrast(text_on_accent, pole))
 
     accent_soft = step_until(
         blend(surface_base, accent_raw, 0.16 if is_light else 0.20),
@@ -260,16 +294,19 @@ def resolve_material(raw, slug):
         lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 3.0 and contrast(c, surface_base) >= 3.0,
     )
 
-    def make_status(base_col):
-        surf = step_until(
-            blend(surface_base, base_col, 0.12 if is_light else 0.16),
+    def tinted_fill(hue, t):
+        return step_until(
+            blend(surface_base, hue, t),
             surface_base,
             lambda c: glass_gap(c, glasses) >= 10 and contrast(text_base, c) >= 4.5,
         )
+
+    def make_status(base_col):
+        surf = tinted_fill(base_col, 0.12 if is_light else 0.16)
         col = step_until(
             base_col,
             text_base,
-            lambda c: all(contrast(c, p) >= 4.5 for p in (glass_base, surface_base, surf)),
+            lambda c: all(contrast(c, p) >= 4.5 for p in (*ink_planes, surf)),
         )
         return {"color": col, "surface": surf}
 
@@ -399,6 +436,7 @@ def resolve_material(raw, slug):
             "success": status_success["color"],
             "successSurface": status_success["surface"],
         },
+        "syntax": syntax,
         "ansi": ansi,
         "shape": {
             "radius": radius,
@@ -451,7 +489,7 @@ def resolve_material(raw, slug):
         "ink_dark": dark_ink,
         "accent_fill": accent_fill,
         "accent_soft": accent_soft,
-        "accent_hover": step_until(blend(accent_fill, text_pole, 0.14), text_pole, lambda c: contrast(text_on_accent, c) >= 4.5),
+        "accent_hover": step_until(blend(accent_fill, hover_pole, 0.14), hover_pole, lambda c: contrast(text_on_accent, c) >= 4.5),
         "focus": focus,
         "line_base": line_base,
         "line_control": line_control,
@@ -504,6 +542,12 @@ def resolve_material(raw, slug):
         "btop_g6": btop_grad[6],
         "btop_g7": btop_grad[7],
         **{f"palette_{k}": v for k, v in palette_map.items()},
+        **{f"syntax_{k}": v for k, v in syntax.items()},
+        **{f"ansi_{i}": v for i, v in enumerate(ansi)},
+        "diff_add_dim": tinted_fill(green, 0.07),
+        "diff_add_word": tinted_fill(green, 0.32),
+        "diff_del_dim": tinted_fill(red, 0.07),
+        "diff_del_word": tinted_fill(red, 0.32),
         "palette_muted": muted_raw,
         "folder_stroke": folder_stroke,
         "folder_fill": folder_fill,
@@ -519,9 +563,16 @@ def resolve_material(raw, slug):
     return contract, flat
 
 
+def flat_value(flat, key):
+    # {{ <color>_rgb }} is any hex token as "r,g,b", as Omarchy's templates have it.
+    if key not in flat and key.endswith("_rgb"):
+        return ",".join(map(str, hex_to_rgb(flat[key[:-4]])))
+    return flat[key]
+
+
 def render_template(name, flat):
     text = (TEMPLATES / name).read_text()
-    return re.sub(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}", lambda m: flat[m.group(1)], text)
+    return re.sub(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}", lambda m: flat_value(flat, m.group(1)), text)
 
 
 def deep_merge_json(base, override):
@@ -534,13 +585,14 @@ def deep_merge_json(base, override):
     return out
 
 
-def merge_toml_text(base_text, override_text):
-    # Minimal flat/section TOML override merge: overrides keys inside matching [section]
+def merge_sections_text(base_text, override_text):
+    # Key-by-key merge inside matching [section] headers, for TOML and the KDE
+    # color scheme INI (whose headers nest, as [Colors:View][Inactive]).
     def parse_sections(src):
         sections = {"": []}
         cur = ""
         for line in src.splitlines():
-            sm = re.match(r"^\s*\[([^\]]+)\]\s*$", line)
+            sm = re.match(r"^\s*\[(.+)\]\s*$", line)
             if sm:
                 cur = sm.group(1).strip()
                 sections.setdefault(cur, [])
@@ -560,7 +612,7 @@ def merge_toml_text(base_text, override_text):
     cur = ""
     seen = set()
     for line in base_text.splitlines():
-        sm = re.match(r"^\s*\[([^\]]+)\]\s*$", line)
+        sm = re.match(r"^\s*\[(.+)\]\s*$", line)
         if sm:
             cur = sm.group(1).strip()
             out.append(line)
@@ -601,6 +653,21 @@ def fit_btop(text, flat):
     return BTOP_LINE.sub(lambda m: f'theme[{m.group(1)}]="{colors[m.group(1)]}"', text)
 
 
+def merge_override(name, content, ov_text):
+    # An override merges by its format; one in no mergeable format, such as
+    # chromium.theme's single "r,g,b" line, replaces the file.
+    suffix = Path(name).suffix
+    if name == "btop.theme":
+        return merge_btop_text(content, ov_text)
+    if suffix == ".json":
+        return json.dumps(deep_merge_json(json.loads(content), json.loads(ov_text)), indent=2) + "\n"
+    if suffix == ".css":
+        return content.rstrip() + "\n\n/* Theme override */\n" + ov_text.lstrip()
+    if suffix in (".toml", ".colors"):
+        return merge_sections_text(content, ov_text)
+    return ov_text
+
+
 def generate_files(theme_dir, contract_only=False):
     theme_dir = Path(theme_dir).resolve()
     slug = theme_dir.name
@@ -616,30 +683,15 @@ def generate_files(theme_dir, contract_only=False):
     if contract_only:
         return contract, files
 
-    targets = (
-        ("t3code.json", "t3code.json.tpl"),
-        ("t3code.css", "t3code.css.tpl"),
-        ("btop.theme", "btop.theme.tpl"),
-        ("shell.bar.toml", "shell.bar.toml.tpl"),
-        ("shell.toml", "shell.toml.tpl"),
-        ("gtk.css", "gtk.css.tpl"),
-        ("folders.json", "folders.json.tpl"),
-    )
+    # obsidian.css carries the contract itself, the way any Electron app
+    # injects theme.css, and maps the app's variables onto it.
+    flat = {**flat, "theme_css": files["theme.css"].rstrip()}
     overrides = theme_dir / "overrides"
-    for out_name, tpl_name in targets:
-        content = render_template(tpl_name, flat)
+    for out_name, _ in TARGETS:
+        content = render_template(f"{out_name}.tpl", flat)
         ov = overrides / out_name
         if ov.is_file():
-            ov_text = ov.read_text()
-            if out_name.endswith(".json"):
-                merged = deep_merge_json(json.loads(content), json.loads(ov_text))
-                content = json.dumps(merged, indent=2) + "\n"
-            elif out_name.endswith(".css"):
-                content = content.rstrip() + "\n\n/* Theme override */\n" + ov_text.lstrip()
-            elif out_name.endswith(".toml"):
-                content = merge_toml_text(content, ov_text)
-            elif out_name == "btop.theme":
-                content = merge_btop_text(content, ov_text)
+            content = merge_override(out_name, content, ov.read_text())
         if out_name == "btop.theme":
             content = fit_btop(content, flat)
         files[out_name] = content
@@ -726,6 +778,11 @@ def verify_theme(theme_dir):
     if contrast(contract["text"]["onAccent"], contract["accent"]["fill"]) < 4.5:
         problems.append(f"{theme_dir.name}: text.onAccent on accent.fill = {contrast(contract['text']['onAccent'], contract['accent']['fill']):.2f} < 4.5")
 
+    for hk, hv in (*contract["syntax"].items(), *((k, v) for k, v in contract["status"].items() if "Surface" not in k)):
+        for p in (*glasses, contract["surface"]["base"]):
+            if contrast(hv, p) < 4.5:
+                problems.append(f"{theme_dir.name}: {hk} ({hv}) on {p} = {contrast(hv, p):.2f} < 4.5")
+
     # Guarantee 3: Controls >= 3:1
     for ck, cv in (("line.control", contract["line"]["control"]), ("focus", contract["focus"])):
         for p in (contract["glass"]["base"], contract["surface"]["base"]):
@@ -785,7 +842,163 @@ def verify_theme(theme_dir):
     # Check emitted gtk.css and t3code.css
     problems.extend(check_css_against_contract(files["gtk.css"], contract, f"{theme_dir.name}/gtk.css", allow_window_bg_props=True))
     problems.extend(check_css_against_contract(files["t3code.css"], contract, f"{theme_dir.name}/t3code.css", allow_window_bg_props=False))
+    problems.extend(check_css_against_contract(files["obsidian.css"], contract, f"{theme_dir.name}/obsidian.css"))
+
+    # Every other app file: it parses, every color it paints is a glass shade
+    # or 10/255 clear of all of them, and every ink keeps its floor on its ground.
+    for name, read in APP_READERS.items():
+        label = f"{theme_dir.name}/{name}"
+        try:
+            colors, pairs = read(files[name])
+        except (ValueError, KeyError, configparser.Error) as e:
+            problems.append(f"{label}: does not parse: {e}")
+            continue
+        for c in colors:
+            if 0 < glass_gap(c, glasses) < 10:
+                problems.append(f"{label}: {c} is {glass_gap(c, glasses)}/255 from a glass shade")
+        for what, ink, ground, floor in pairs:
+            if contrast(ink, ground) < floor:
+                problems.append(f"{label}: {what} ({ink} on {ground}) = {contrast(ink, ground):.2f} < {floor}")
     return problems
+
+
+# VS Code keys named foreground that draw lines, not text: 3:1, as line.control.
+VSCODE_LINES = ("editorRuler.foreground", "textSeparator.foreground")
+
+
+def read_vscode(text):
+    doc = json.loads(text)
+    cols = doc["colors"]
+    editor = cols["editor.background"]
+    pairs = []
+    for key, ink in cols.items():
+        area = key.split(".")[0]
+        if key.startswith("terminal.ansi") and key != "terminal.ansiBlack":
+            pairs.append((key, ink, cols["terminal.background"], 4.5))
+        elif key in VSCODE_LINES:
+            pairs.append((key, ink, editor, 3.0))
+        elif key.lower().endswith("foreground"):
+            ground = cols.get(key[:-10] + ("Background" if key.endswith("Foreground") else "background"))
+            pairs.append((key, ink, ground or cols.get(f"{area}.background", editor), 4.5))
+    inks = [v if isinstance(v, str) else v["foreground"] for v in doc["semanticTokenColors"].values()]
+    inks += [t["settings"]["foreground"] for t in doc["tokenColors"] if "foreground" in t["settings"]]
+    for ink in inks:
+        for ground in ("editor.background", "editor.lineHighlightBackground"):
+            pairs.append((f"syntax on {ground}", ink, cols[ground], 4.5))
+    return [*cols.values(), *inks], pairs
+
+
+# Helix scopes drawn as lines rather than text keep 3:1, as line.control does.
+HELIX_LINES = ("ui.window", "ui.virtual.indent-guide", "ui.virtual.whitespace", "ui.menu.scroll")
+
+
+def read_helix(text):
+    doc = tomllib.loads(text)
+    palette = doc.pop("palette")
+    pairs = []
+    for scope, style in doc.items():
+        style = {"fg": style} if isinstance(style, str) else style
+        ground = palette[style.get("bg", "base")]
+        if "fg" in style:
+            pairs.append((scope, palette[style["fg"]], ground, 3.0 if scope in HELIX_LINES else 4.5))
+        elif "bg" in style:
+            pairs.append((scope, palette["text"], ground, 4.5))
+    return list(palette.values()), pairs
+
+
+# Claude Code paints these behind text; rate-limit bars and inverse text hold no
+# body text over the terminal, so they carry only the glass rule, and borders
+# keep 3:1, as line.control does.
+CLAUDE_FILLS = (
+    "diffAdded", "diffRemoved", "diffAddedDimmed", "diffRemovedDimmed", "diffAddedWord", "diffRemovedWord",
+    "userMessageBackground", "userMessageBackgroundHover", "composerSidebarBackground",
+    "bashMessageBackgroundColor", "memoryBackgroundColor", "selectionBg",
+)
+CLAUDE_UNTEXTED = ("rate_limit_fill", "rate_limit_empty", "inverseText")
+CLAUDE_LINES = ("promptBorder", "promptBorderShimmer", "bashBorder")
+
+
+def read_claude(text):
+    cols = json.loads(text)["overrides"]
+    pairs = [(k, cols["text"], cols[k], 4.5) for k in CLAUDE_FILLS]
+    for k, ink in cols.items():
+        if k not in CLAUDE_FILLS and k not in CLAUDE_UNTEXTED:
+            floor = 3.0 if k in CLAUDE_LINES else 4.5
+            pairs += [(k, ink, cols[g], floor) for g in ("inverseText", "userMessageBackground")]
+    pairs.append(("inverseText", cols["inverseText"], cols["text"], 4.5))
+    return list(cols.values()), pairs
+
+
+def read_qtengine(text):
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.optionxform = str
+    ini.read_string(text)
+    hex_of = lambda v: rgb_to_hex(map(int, v.split(",")))
+    colors, pairs = [], []
+    for name in ini.sections():
+        sec = {k: hex_of(v) for k, v in ini[name].items() if re.fullmatch(r"\d+,\d+,\d+", v)}
+        colors += sec.values()
+        for k, ink in sec.items():
+            if name == "WM" and k.endswith("Foreground"):
+                pairs.append((f"[WM] {k}", ink, sec[k.replace("Foreground", "Background")], 4.5))
+            elif name.startswith("Colors:"):
+                if k.startswith("Foreground"):
+                    pairs += [(f"[{name}] {k} on {g}", ink, sec[g], 4.5) for g in ("BackgroundNormal", "BackgroundAlternate")]
+                elif k.startswith("Decoration"):
+                    pairs.append((f"[{name}] {k}", ink, sec["BackgroundNormal"], 3.0))
+    return colors, pairs
+
+
+def read_chromium(text):
+    if not re.fullmatch(r"\d{1,3},\d{1,3},\d{1,3}\n", text):
+        raise ValueError(f"not one r,g,b line: {text!r}")
+    return [rgb_to_hex(map(int, text.split(",")))], []
+
+
+# Obsidian's inks over its planes, through the --omarchy-* variables the file
+# itself declares.
+OBSIDIAN_INKS = (
+    "text-normal", "text-muted", "text-faint", "text-accent", "text-error", "text-warning", "text-success",
+    "link-color", "icon-color", "h1-color", "h2-color", "h3-color", "h4-color", "h5-color", "h6-color",
+)
+OBSIDIAN_PLANES = (
+    "background-primary", "background-primary-alt", "background-secondary", "background-secondary-alt",
+    "background-modifier-form-field", "modal-background", "menu-background",
+)
+OBSIDIAN_CODE = ("code-normal", "code-comment", "code-keyword", "code-function", "code-string", "code-value",
+                 "code-property", "code-tag", "code-important", "code-operator", "code-punctuation")
+OBSIDIAN_PAIRS = (
+    *((ink, plane, 4.5) for ink in OBSIDIAN_INKS for plane in OBSIDIAN_PLANES),
+    *((ink, plane, 4.5) for ink in OBSIDIAN_CODE for plane in ("code-background", "background-primary")),
+    *(("text-normal", g, 4.5) for g in ("background-modifier-hover", "background-modifier-active-hover",
+                                       "text-selection", "text-highlight-bg", "background-modifier-error",
+                                       "background-modifier-success")),
+    ("text-on-accent", "interactive-accent", 4.5),
+    ("text-on-accent", "interactive-accent-hover", 4.5),
+    ("tag-color", "tag-background", 4.5),
+    ("checkbox-marker-color", "checkbox-color", 4.5),
+    ("background-modifier-border-focus", "background-primary", 3.0),
+    ("checkbox-border-color", "background-primary", 3.0),
+)
+
+
+def read_obsidian(text):
+    if text.count("{") != text.count("}"):
+        raise ValueError("unbalanced braces")
+    omarchy = dict(re.findall(r"(--omarchy-[\w-]+):\s*(#[0-9a-f]{6});", text))
+    mapped = {k: omarchy[v] for k, v in re.findall(r"--([\w-]+):\s*var\((--omarchy-[\w-]+)\);", text) if v in omarchy}
+    pairs = [(f"--{ink} on --{ground}", mapped[ink], mapped[ground], floor) for ink, ground, floor in OBSIDIAN_PAIRS]
+    return list(mapped.values()), pairs
+
+
+APP_READERS = {
+    "vscode-theme.json": read_vscode,
+    "helix.toml": read_helix,
+    "claude.json": read_claude,
+    "qtengine.colors": read_qtengine,
+    "chromium.theme": read_chromium,
+    "obsidian.css": read_obsidian,
+}
 
 
 def write_atomic(path, content):
@@ -842,6 +1055,11 @@ def main():
                 print(f"{tdir.name}: OK")
         else:
             _, files = generate_files(tdir, contract_only=args.contract)
+            stock = STOCK_THEMES / tdir.resolve().name
+            for name, stock_wins in TARGETS:
+                if stock_wins and (stock / name).is_file():
+                    files.pop(name, None)
+                    (tdir / name).unlink(missing_ok=True)
             for name, content in files.items():
                 write_atomic(tdir / name, content)
             print(f"{tdir.name}: wrote {', '.join(files)}")
