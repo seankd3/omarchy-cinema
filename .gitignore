@@ -13,4 +13,5 @@ themes/*/shell.bar.toml
 themes/*/gtk.css
 themes/*/folders.json
 tools/build/
+adapters/qt/build/
 __pycache__/
