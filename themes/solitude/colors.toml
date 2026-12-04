@@ -1,7 +1,7 @@
 mode = "dark"
 
-# Solitude: quiet architectural concrete-slate under an overcast sky, its
-# light the mist-silver of stock Solitude's border gradient. Stock palette,
+# Solitude: Omarchy's own overcast monochrome photographs under drifting
+# mist, the light the mist-silver of stock Solitude's border gradient. Stock palette,
 # with muted lifted to a mist grey that reads 4.5:1, and the raised shade a
 # step off the background so it is its own pane of glass.
 accent = "#798186"
@@ -39,7 +39,7 @@ bright_cyan = "#707070"
 bright_blue = "#5d6367"
 bright_magenta = "#9a9a9a"
 
-# Overcast glass: misted, half the slate behind it.
+# Overcast glass: misted, half the picture behind it.
 glass = "0.62"
 
 # A wide mist (film.lua): the rain behind the glass dissolves to light.

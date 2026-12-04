@@ -1,7 +1,8 @@
 mode = "dark"
 
-# Vantablack: a near-absolute void. Light exists only where windows cast it,
-# as razor-clean silver-graphite rims. Stock Vantablack's greys, muted
+# Vantablack: Omarchy's own stark monochrome wallpapers, lit only where
+# windows cast razor-clean silver-graphite caustics and a silver light
+# circles the window in hand. Stock Vantablack's greys, muted
 # lifted a step so secondary text reads 4.5:1 on the lighter shade too.
 accent = "#8d8d8d"
 selection = "#1a1a1a"
@@ -38,8 +39,8 @@ bright_cyan = "#b0b0b0"
 bright_blue = "#8d8d8d"
 bright_magenta = "#9b9b9b"
 
-# Clear black glass: the void behind is already black, so the rims read
-# through it.
+# Clear black glass: the pictures behind are near black already, so their
+# relief and the rims read through it.
 glass = "0.5"
 
 # A light frost (film.lua): the caustic lines stay razor thin behind it.

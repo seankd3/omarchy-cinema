@@ -1,7 +1,8 @@
 mode = "dark"
 
-# Last Horizon: deep volcanic basalt at the last light, a rose-ash and dusty
-# bronze rim along the horizon, embers drifting up behind smoked glass.
+# Last Horizon: Omarchy's own rose-ash wallpapers at the last light, a
+# twilight rim of rose-ash and dusty bronze along each window's top, dust
+# and embers drifting up behind smoked glass.
 # Stock palette, with muted lifted to a rose-ash grey that reads 4.5:1 and
 # the raised shade a step off the background.
 accent = "#b59790"
@@ -39,14 +40,14 @@ bright_cyan = "#a5a0b6"
 bright_blue = "#b59790"
 bright_magenta = "#c4d8e2"
 
-# Smoked glass: dark, but the horizon and the embers glow through it.
+# Smoked glass: dark, but the picture and the embers glow through it.
 glass = "0.56"
 
 # A smoky frost (film.lua): embers behind the glass bloom into warmth.
 frost = "4"
 
-# Reaches furthest (contract.glsl, REACH): the windows' cast shadow on the
-# basalt, 110 px forward, and their stirring of the embers.
+# Reaches furthest (contract.glsl, REACH): the windows' cast shadow, 130 px
+# down, and their stirring of the embers, exp(-d / 110).
 reach = "620"
 
 # Material tokens (tools/theme-build.py)
