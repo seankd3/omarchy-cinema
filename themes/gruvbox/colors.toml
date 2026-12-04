@@ -2,11 +2,11 @@ mode = "dark"
 
 # Gruvbox: a warm analog studio at night. Gruvbox Material's warm greys for
 # the glass, its cream for text, and amber for focus and selection, over
-# classical paintings in golden-hour sun. Muted text is the Gruvbox grey,
-# 4.5:1 on the glass.
+# classical paintings in golden-hour sun. Muted text is Gruvbox's fg3, so the
+# glass can hold it at 4.5:1 and still let the painting through.
 accent = "#d8a657"
 selection = "#504945"
-muted = "#b0a18b"
+muted = "#bdae93"
 
 background = "#282828"
 dark_background = "#1f1e1d"
@@ -39,8 +39,9 @@ bright_cyan = "#9cc295"
 bright_blue = "#93bdb3"
 bright_magenta = "#dc9caf"
 
-# Warm smoked glass (film.lua).
-glass = "0.64"
+# Warm smoked glass (film.lua): the painting behind rolls off under the
+# glass's 4.5:1 limit in its own colours (backdrop.frag), so it can be clear.
+glass = "0.52"
 frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the dust a dragged window stirs,
