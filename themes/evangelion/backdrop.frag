@@ -1,12 +1,16 @@
 // omarchy-cinema contract 17
 // Evangelion: NERV's displays. A honeycomb wakes like an AT field round the
 // windows, rings ripple out from the focused one, and far behind lies
-// Unit-01's purple lattice. The windows stand in the field, lit from above
+// Unit-01's purple lattice, where MAGI's readouts blink green and which glows
+// on through every pane. The windows stand in the field, lit from above
 // (specs/depth.md), and it holds them.
 
 const vec3 RED = vec3(1.0, 0.16, 0.08);
 const vec3 PURPLE = vec3(0.40, 0.20, 0.85);
 const vec3 WARM_LIGHT = vec3(1.0, 0.86, 0.62);
+// Unit-01's acid green: the sync readouts in the far lattice and the
+// synchronisation pulse that runs round the focused window.
+const vec3 EVA_GREEN = vec3(0.45, 0.96, 0.28);
 const float CELL = 28.0; // honeycomb spacing in pixels: two cells span a gap
 // Where NERV's light comes from: above, a little to the left. Shadows fall
 // away from it and the frames are brightest facing it.
@@ -136,11 +140,13 @@ vec4 backdrop(vec2 px) {
     float holdLen = length(held.xy);
     if (holdLen > 0.001) held.xy *= 26.0 / (26.0 + holdLen);
     float inside = 1.0 - smoothstep(-1.0, 1.0, seen.nearest);
-    // Behind a window's glass, and the bar's, only a trace of the field at
-    // rest shows; its answers carry through.
+    // Behind a window's glass, and the bar's, the near field at rest is
+    // veiled; the far layer and the answers carry through.
     float glass = max(inside, step(px.y, reserved.x));
-    float veil = mix(1.0, 0.14, glass);
-    float shade = 1.0 - 0.85 * shadow;
+    float veil = mix(1.0, 0.6, glass);
+    // Seen through a window's own glass its shadow is lighter: the field
+    // glows on behind the pane.
+    float shade = 1.0 - 0.85 * shadow * (1.0 - 0.55 * inside);
     vec2 centre = focused.xy + focused.zw * 0.5;
     vec3 light = vec3(0.0);
 
@@ -151,15 +157,22 @@ vec4 backdrop(vec2 px) {
     // Far behind: slow purple haze, 0 to 0.5 (three broad waves crossing, as
     // faint as a value noise at a fraction of its cost), and a lattice three
     // times the size, offset against the focused window so it reads deeper.
+    // It lies so far back that a window's shadow barely reaches it, so
+    // Unit-01's violet shows through every pane.
     vec2 h = px * 0.0016 + orbit(180.0, 1.5);
     float haze = 0.25 + (sin(h.x * 2.1 + h.y * 0.7) + sin(h.y * 2.3 - h.x * 0.9) + sin((h.x + h.y) * 1.3 + 1.7)) / 12.0;
     vec3 far = hexCell(px + (centre - resolution * 0.5) * 0.05 + view * 0.35, CELL * 3.0);
     float farRim = glowLine(far.z, 1.15);
-    light += PURPLE * (0.14 * haze * haze + farRim * (0.032 + 0.30 * haze) * veil);
+    vec3 deep = PURPLE * (0.5 * haze * haze + farRim * (0.032 + 0.30 * haze) * veil);
+    // MAGI's readouts: now and then a far cell's rim lights Unit-01 green
+    // and goes, each on its own slow clock.
+    float id = hash(floor(far.xy / CELL + 0.37) + 7.0);
+    float blink = pow(max(sin((cycle(9.0) + id * 7.0) * TAU), 0.0), 16.0) * step(0.93, id);
+    deep += EVA_GREEN * blink * farRim * 0.55 * veil;
     // Calm central MAGI-core ambient depth behind the far lattice.
     float coreDist = octagon(px - centre);
     float coreBreath = 0.85 + 0.15 * sin(cycle(12.0) * TAU);
-    light += mix(PURPLE, orange, 0.22) * exp(-coreDist / 520.0) * 0.065 * coreBreath * veil;
+    deep += mix(PURPLE, orange, 0.22) * exp(-coreDist / 560.0) * 0.11 * coreBreath;
 
     // The honeycomb cell holding px, found in the held, shifted honeycomb and
     // judged where it lies on the screen, so whole cells light.
@@ -215,7 +228,7 @@ vec4 backdrop(vec2 px) {
         rings += mix(orange, RED, f) * (glowLine(abs(behind), 1.4) + 0.2 * exp(-behind / 40.0) * step(0.0, behind)) * fade;
     }
     light += rings * 1.3 * veil;
-    light *= shade;
+    light = light * shade + deep * (1.0 - 0.3 * shadow);
 
     // Each cell is a tile with a bright rim and a dark seam to its
     // neighbours. Awake cells glow steadily, so the field never glitters
@@ -264,7 +277,8 @@ vec4 backdrop(vec2 px) {
 // Each window's edge (specs/depth.md, part 2): its own AT field. A wall of
 // orange light hugs the glass a few pixels out, corners cut at 45 degrees,
 // brightest facing the light, at its corners and as focus lifts it; Unit-01's
-// purple round unfocused windows. The glass's outer pixels show the field
+// purple round unfocused windows, and a synchronisation pulse running round
+// the focused one. The glass's outer pixels show the field
 // bent from behind, and light passing there catches on the wall. It flares
 // on a landing and brightens softly on opening or focus, and stays within a
 // dozen pixels of the wall, never over a window beneath.
@@ -293,13 +307,22 @@ vec4 frame(vec2 px, Window w) {
     float wash = 0.13 * exp(-max(f, 0.0) / 5.5) * (1.0 + flare + 0.55 * breath) * (focus ? 1.0 : 0.48);
 
     // Subtle Unit-01 emerald glint on focused voice breath or unfocused corners.
-    const vec3 EVA_GREEN = vec3(0.45, 0.96, 0.28);
     vec3 rimTint = focus ? mix(tint, WARM_LIGHT, 0.25 * corner + 0.2 * min(flare, 1.0)) : mix(tint, EVA_GREEN, 0.16 * corner * (0.3 + 0.7 * toward));
 
     // The field just behind the glass's edge, seen bent through its outer
     // pixels and caught by the wall.
     float edge = glassSide(d, 6.0);
     vec3 behind = d < 12.0 ? worldAt(px - n * (max(d, 0.0) + 12.0)).rgb - background : vec3(0.0);
+    // Synchronisation: round the focused window's wall a pulse runs every
+    // six seconds, its head Unit-01 green, its tail the wall's own orange
+    // burning brighter, all of it brighter while you speak.
+    if (focus) {
+        float trail = fract(cycle(6.0) - around(px, r));
+        float sync = exp(-trail * 14.0) * smoothstep(0.0, 0.004, trail) * (1.0 - smoothstep(0.9, 1.0, trail)) * (1.0 + 0.8 * breath);
+        rimTint = mix(rimTint, EVA_GREEN * 1.25, (1.0 - smoothstep(0.015, 0.09, trail)) * min(sync, 1.0));
+        wall *= 1.0 + 1.4 * sync;
+        hairline *= 1.0 + 1.4 * sync;
+    }
     vec3 glow = rimTint * (wall + hairline) + tint * wash + behind * 3.0 * (wall + hairline) / max(strength, 0.3);
     float a = clamp(max(edge * 0.9, max(wall, hairline)), 0.0, 1.0);
     return vec4((background + behind) * 1.12 * edge * 0.9 + glow, a);
