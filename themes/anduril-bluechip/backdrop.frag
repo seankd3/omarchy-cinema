@@ -1,4 +1,4 @@
-// omarchy-cinema contract 16
+// omarchy-cinema contract 17
 // Anduril Bluechip: precision defense hardware. A face of matte carbon
 // twill, and in it a disciplined micro-grid of points 24 px apart that holds
 // almost dark while nothing happens. It wakes only where something does:

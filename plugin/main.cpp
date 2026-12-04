@@ -34,6 +34,7 @@
 #include <hyprland/src/output/MonitorResources.hpp>
 #include <GLES3/gl32.h>
 #include <cairo/cairo.h>
+#include <hyprgraphics/image/Image.hpp>
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/socket.h>
@@ -109,6 +110,9 @@ namespace {
     // The lettering is 16 by 6 cells; anything larger than this is not an
     // atlas, and is refused from its header before it is decoded.
     constexpr uint32_t GLYPHS_MAX_WIDTH = 1024, GLYPHS_MAX_HEIGHT = 512;
+    // How often the wallpaper's link is looked at, at most, so another
+    // wallpaper (Super+Ctrl+Space) reaches the world without a theme switch.
+    constexpr auto WALLPAPER_EVERY = std::chrono::milliseconds(200);
 
     const char* CONTRACT =
 #include "contract.inc"
@@ -241,7 +245,7 @@ void main() {
 #define UNIFORMS(X)                                                                                                                                               \
     X(proj) X(area) X(resolution) X(time) X(accent) X(background) X(focused) X(reserved) X(windowCount) X(focusedIndex) X(focusAlpha) X(feed)     \
         X(feedCount) X(feedPos) X(glyphs) X(impulses) X(impulseKinds) X(impulseWindows) X(impulseCount) X(voice) X(frameWindow) X(frameAlpha) X(frameBorder) \
-            X(drawnWorld) X(worldProj) X(spread) X(source) X(kernel) X(along) X(sigma)
+            X(drawnWorld) X(worldProj) X(spread) X(source) X(kernel) X(along) X(sigma) X(wallpaper) X(wallpaperSize)
     struct SProgram {
         GLuint id = 0;
 #define DECLARE(name) GLint name = -1;
@@ -332,11 +336,11 @@ void main() {
     // program or texture unit it believes is still current, so a pass holds
     // one of these from its first GL call to its last, uploads included, and
     // leaves all it changes as it found it: the program, the vertex array,
-    // the textures on the films' units 4 to 6, the active unit and the
+    // the textures on the films' units 4 to 7, the active unit and the
     // uniform buffer bindings.
     struct SGuest {
         GLint                program = 0, vao = 0, unit = 0, uniforms = 0, block = 0;
-        std::array<GLint, 3> textures{};
+        std::array<GLint, 4> textures{};
         SGuest() {
             glGetIntegerv(GL_CURRENT_PROGRAM, &program);
             if (program) {
@@ -355,7 +359,7 @@ void main() {
             glGetIntegerv(GL_ACTIVE_TEXTURE, &unit);
             glGetIntegerv(GL_UNIFORM_BUFFER_BINDING, &uniforms);
             glGetIntegeri_v(GL_UNIFORM_BUFFER_BINDING, 0, &block);
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < int(textures.size()); i++) {
                 glActiveTexture(GL_TEXTURE4 + i);
                 glGetIntegerv(GL_TEXTURE_BINDING_2D, &textures[i]);
             }
@@ -365,7 +369,7 @@ void main() {
             glUseProgram(program);
             glBindBufferBase(GL_UNIFORM_BUFFER, 0, block);
             glBindBuffer(GL_UNIFORM_BUFFER, uniforms);
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < int(textures.size()); i++) {
                 glActiveTexture(GL_TEXTURE4 + i);
                 glBindTexture(GL_TEXTURE_2D, textures[i]);
             }
@@ -501,6 +505,15 @@ void main() {
         std::vector<uint8_t>                    glyphPixels;
         int                                     glyphWidth = 0, glyphHeight = 0;
         std::string                             glyphStamp;
+        // The wallpaper (contract.glsl, `wallpaper`), readWallpaper()'s: its
+        // size, 0 by 0 for none; its pixels as RGBA until they are uploaded
+        // to its texture, which outlives the film's programs; the file it was
+        // decoded from, and the link and theme as last looked at.
+        int                                     wallpaperWidth = 0, wallpaperHeight = 0;
+        std::vector<uint8_t>                    wallpaperPixels;
+        GLuint                                  wallpaper = 0;
+        std::string                             wallpaperStamp, wallpaperSeen;
+        Clock::time_point                       wallpaperChecked;
     };
 
     UP<SState> g;
@@ -514,10 +527,14 @@ void main() {
         HyprlandAPI::addNotification(g->handle, "[backdrop] " + text, CHyprColor{1.0, 0.2, 0.2, 1.0}, 15000);
     }
 
-    std::string themeDir() {
+    std::string stateDir() {
         const char* state = getenv("XDG_STATE_HOME");
         const char* home  = getenv("HOME");
-        return (state && *state ? std::string(state) : std::string(home ? home : "") + "/.local/state") + "/omarchy/current/theme";
+        return (state && *state ? std::string(state) : std::string(home ? home : "") + "/.local/state") + "/omarchy";
+    }
+
+    std::string themeDir() {
+        return stateDir() + "/current/theme";
     }
 
     std::string readFile(const std::string& path) {
@@ -574,6 +591,64 @@ void main() {
             g->glyphHeight = height;
         }
         cairo_surface_destroy(image);
+    }
+
+    // The wallpaper Omarchy shows (current/background), or, while that is
+    // no still image (a video loop), the theme's first still one by name
+    // (omarchy.webp is Omarchy's own, no theme's). Looked at again only when
+    // the link's file or the theme changed, and decoded only when the file
+    // it settles on did; a new one draws the world again everywhere. Cairo
+    // hands it over as premultiplied ARGB, the texture takes straight RGBA.
+    void readWallpaper() {
+        std::error_code error;
+        auto            path  = std::filesystem::canonical(stateDir() + "/current/background", error).string();
+        const auto      mtime = error ? std::filesystem::file_time_type{} : std::filesystem::last_write_time(path, error);
+        const auto      seen  = std::format("{}:{}:{}", g->generation, path, mtime.time_since_epoch().count());
+        if (seen == g->wallpaperSeen)
+            return;
+        g->wallpaperSeen = seen;
+        if (path.empty() || !Hyprgraphics::CImage::isImageFile(path)) {
+            path.clear();
+            for (auto file = std::filesystem::directory_iterator(themeDir() + "/backgrounds", error); !error && file != std::filesystem::directory_iterator{};
+                 file.increment(error))
+                if (const auto name = file->path().string(); file->path().filename() != "omarchy.webp" && (path.empty() || name < path) &&
+                    Hyprgraphics::CImage::isImageFile(name))
+                    path = name;
+        }
+        const auto size  = path.empty() ? 0 : std::filesystem::file_size(path, error);
+        const auto stamp = path.empty() || error ? std::string() : std::format("{}:{}:{}", path, size, std::filesystem::last_write_time(path, error).time_since_epoch().count());
+        if (stamp == g->wallpaperStamp)
+            return;
+        g->wallpaperStamp = stamp;
+        g->wallpaperPixels.clear();
+        g->wallpaperWidth = g->wallpaperHeight = 0;
+        if (!stamp.empty()) {
+            Hyprgraphics::CImage image(path);
+            const auto           surface = image.success() ? image.cairoSurface() : nullptr;
+            const auto           format  = surface ? cairo_image_surface_get_format(surface->cairo()) : CAIRO_FORMAT_INVALID;
+            if (format == CAIRO_FORMAT_ARGB32 || format == CAIRO_FORMAT_RGB24) {
+                cairo_surface_flush(surface->cairo());
+                const int  width = cairo_image_surface_get_width(surface->cairo()), height = cairo_image_surface_get_height(surface->cairo());
+                const int  stride = cairo_image_surface_get_stride(surface->cairo());
+                const auto pixels = cairo_image_surface_get_data(surface->cairo());
+                g->wallpaperPixels.resize(size_t(width) * height * 4);
+                for (int y = 0; y < height; y++)
+                    for (int x = 0; x < width; x++) {
+                        const uint32_t p = reinterpret_cast<const uint32_t*>(pixels + size_t(y) * stride)[x];
+                        const uint32_t a = format == CAIRO_FORMAT_ARGB32 ? p >> 24 : 255;
+                        uint8_t*       o = &g->wallpaperPixels[(size_t(y) * width + x) * 4];
+                        for (int c = 0; c < 3; c++) {
+                            const uint32_t v = (p >> (16 - 8 * c)) & 0xff;
+                            o[c]             = a == 0 || a == 255 ? v : std::min<uint32_t>(v * 255 / a, 255);
+                        }
+                        o[3] = a;
+                    }
+                g->wallpaperWidth  = width;
+                g->wallpaperHeight = height;
+            }
+        }
+        for (const auto& monitor : State::monitorState()->monitors())
+            redraw(monitor);
     }
 
     // The contract version a line says, as digits, empty when it says none:
@@ -683,6 +758,8 @@ void main() {
         if (!g->agents)
             ownWords();
         g->generation++;
+        if (!g->source.empty())
+            readWallpaper();
         settle();
     }
 
@@ -1518,8 +1595,8 @@ const vec3  CINEMA_BACKGROUND = {}, CINEMA_MUTED = {};
 
     // Everything else the contract gives a film (uploadShapes()), for program
     // `p`, drawing `area` (logical px) placed by `proj` on `monitor`, at the
-    // screen's size. The textures are on units 4 to 6: the coarse world, the
-    // lettering and the feed.
+    // screen's size. The textures are on units 4 to 7: the coarse world, the
+    // lettering, the feed and the wallpaper.
     void setUniforms(const SProgram& p, const PHLMONITOR& monitor, const SScene& scene, const SAnswer& answer, const Mat3x3& proj, const CBox& area) {
         const auto& gpu  = g->gpu;
         const auto& kept = g->gpu.coarse[monitor->m_id];
@@ -1539,6 +1616,8 @@ const vec3  CINEMA_BACKGROUND = {}, CINEMA_MUTED = {};
         glUniform1f(p.focusAlpha, scene.focusAlpha);
         glUniform1i(p.glyphs, 5);
         glUniform1i(p.feed, 6);
+        glUniform1i(p.wallpaper, 7);
+        glUniform2f(p.wallpaperSize, g->wallpaperWidth, g->wallpaperHeight);
         glUniform1i(p.feedCount, gpu.glyphsUploaded && kept.feedUploaded ? int(kept.feedCount) : 0);
         glUniform1i(p.feedPos, int(kept.feedPos));
         glUniform1f(p.voice, answer.voice);
@@ -1550,9 +1629,10 @@ const vec3  CINEMA_BACKGROUND = {}, CINEMA_MUTED = {};
     // program's state with `set` and binds the square.
     void prepare(const SCoarse& kept, bool drawing, const std::function<void()>& set) {
         auto& gpu = g->gpu;
-        for (int unit = 0; unit < 3; unit++) {
+        const std::array textures{drawing ? 0 : kept.world(), gpu.glyphs, kept.feed, g->wallpaper};
+        for (size_t unit = 0; unit < textures.size(); unit++) {
             glActiveTexture(GL_TEXTURE4 + unit);
-            glBindTexture(GL_TEXTURE_2D, std::array{drawing ? 0 : kept.world(), gpu.glyphs, kept.feed}[unit]);
+            glBindTexture(GL_TEXTURE_2D, textures[unit]);
         }
         glBindBufferBase(GL_UNIFORM_BUFFER, 0, gpu.windows);
         set();
@@ -1692,6 +1772,14 @@ const vec3  CINEMA_BACKGROUND = {}, CINEMA_MUTED = {};
                     coarse.feedCount    = g->feedCount;
                     coarse.feedPos      = g->feedPos;
                 }
+            }
+            if (!g->wallpaperPixels.empty()) {
+                if (!g->wallpaper)
+                    glGenTextures(1, &g->wallpaper);
+                glActiveTexture(GL_TEXTURE7);
+                glBindTexture(GL_TEXTURE_2D, g->wallpaper);
+                const auto pixels = std::exchange(g->wallpaperPixels, {});
+                upload(GL_RGBA8, g->wallpaperWidth, g->wallpaperHeight, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data(), GL_LINEAR);
             }
             const auto proj = g_pHyprRenderer->projectBoxToTarget(ctx, CBox{0, 0, monitor->m_transformedSize.x, monitor->m_transformedSize.y});
             const auto set  = [&] { setUniforms(gpu.backdrop, monitor, state.drawn, state.answered, proj, CBox{0, 0, monitor->m_size.x, monitor->m_size.y}); };
@@ -2065,6 +2153,10 @@ const vec3  CINEMA_BACKGROUND = {}, CINEMA_MUTED = {};
             return;
         auto&      state = g->monitors[monitor->m_id];
         const auto now   = Clock::now();
+        if (now - g->wallpaperChecked >= WALLPAPER_EVERY) {
+            g->wallpaperChecked = now;
+            readWallpaper();
+        }
         readScene(monitor, state);
         if (state.pending != state.drawn)
             g->changed = now;
@@ -2196,5 +2288,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
         g_pHyprRenderer->reloadShaders("");
     g_pHyprRenderer->context().m_pass.removeAllOfType("CBackdropPass");
     deleteProgram();
+    if (g->wallpaper)
+        glDeleteTextures(1, &g->wallpaper);
     g.reset();
 }

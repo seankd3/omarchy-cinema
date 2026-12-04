@@ -122,6 +122,9 @@ gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 const ubo = gl.createBuffer();
 const ring = compile(RING);
 const frost = compile(engine.frost);
+// The playground has no wallpaper: wallpaperSize stays (0, 0), and its
+// sampler reads a texel of black.
+const wallpaperTex = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
 
 function texture(width, height, internal, format, type, data, filter = gl.LINEAR) {
   const t = gl.createTexture();
@@ -465,10 +468,11 @@ function filmProgram(prog, u, area, spread) {
   set(prog, {
     ...u.values, area, spread, feedCount, feedPos: feedCount % 16384,
     accent: film.palette.accent || [1, 1, 1], background: film.palette.background || [1, 1, 1],
-    glyphs: 0, feed: 1, drawnWorld: 2, worldProj: [2, 0, 0, 0, -2, 0, -1, 1, 1],
+    glyphs: 0, feed: 1, drawnWorld: 2, worldProj: [2, 0, 0, 0, -2, 0, -1, 1, 1], wallpaper: 3, wallpaperSize: [0, 0],
   });
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glyphTex);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, feedTex);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wallpaperTex);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, coarse.texture);
 }
 

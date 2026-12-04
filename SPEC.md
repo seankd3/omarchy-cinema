@@ -92,6 +92,14 @@ the theme) and the backdrop draws nothing, so a theme switch after a contract
 change never draws a film against a contract it was not written for. A shader
 that does not compile is reported once and draws nothing.
 
+**The wallpaper.** A film can draw the wallpaper Omarchy shows
+(contract.glsl, `wallpaperAt()`). The plugin reads `current/background`, or
+the theme's first still background while that is a video, at every theme
+read and at most every 200 ms, and decodes it only when its file changed, so
+another wallpaper (Super+Ctrl+Space) reaches the world and its frost at once.
+A stock theme's overlay ships no backgrounds of its own, so Omarchy's
+wallpapers for that theme show through it.
+
 **Loaded once a session.** `~/.config/hypr/hyprland.lua` runs the engine's
 `film.lua`, which loads the plugin beside it only while Hyprland starts (its
 first config loads come before it knows any screen) and keeps it loaded on
