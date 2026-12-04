@@ -40,10 +40,11 @@ bright_cyan = "#007a9b"
 bright_blue = "#3172bb"
 bright_magenta = "#875abc"
 
-# Frosted white glass (film.lua): the backdrop under the windows is near white
-# and film.lua keeps a light film's frost bright, so the glass never greys the
-# pane below the white the apps chose their dimmer text against.
-glass = "0.7"
+# Frosted ceramic glass (film.lua): clear enough that the sky, the moon and the
+# cloud deck read through every pane. The backdrop lifts what lies under the
+# panes toward white, the darker sky most, so muted text keeps 4.5:1 on all
+# four glass shades without the glass's hold (plugin/glass.glsl) stepping in.
+glass = "0.55"
 
 # Reaches furthest (contract.glsl, REACH): its lift's light, exp(-d / 120).
 reach = "600"
