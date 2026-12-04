@@ -1,0 +1,16 @@
+# The CPU graph climbs as btop's own Nord does: glacier blue, ice cyan, then
+# Snow Storm at full load. tools/theme-build.py lays it on the glass and holds
+# each color to its contrast floor.
+theme[cpu_start]="#81a1c1"
+theme[cpu_mid]="#88c0d0"
+theme[cpu_end]="#eceff4"
+# Load climbs Nord's own ramp, from Polar Night through the comment grey to
+# Snow Storm.
+theme[gradient_color_0]="#3b4252"
+theme[gradient_color_1]="#434c5e"
+theme[gradient_color_2]="#4c566a"
+theme[gradient_color_3]="#616e88"
+theme[gradient_color_4]="#8d99ae"
+theme[gradient_color_5]="#d8dee9"
+theme[gradient_color_6]="#e5e9f0"
+theme[gradient_color_7]="#eceff4"
