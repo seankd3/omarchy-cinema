@@ -2,8 +2,9 @@
 # Captures each film theme's preview for Omarchy's theme picker from a real
 # desktop that is never on screen (tools/hidden-desktop --fresh: a new Omarchy
 # user's, so it shows what anyone gets, logged in with the film applied): the
-# stock previews' four windows (nvim, btop, a file listing
-# and Files, two by two) at their 2560x1440, under the bar.
+# stock previews' four windows (nvim, btop, a file listing and Files: Folio,
+# or Nautilus where Folio is not installed, two by two) at their 2560x1440,
+# under the bar.
 #
 #   tools/theme-previews [slug ...]
 #
@@ -26,15 +27,32 @@ if [[ ${1:-} == --inside ]]; then
     until hyprctl -j clients | jq -e --arg class "$1" 'any(.class == $class)' >/dev/null; do sleep 0.1; done
   }
   focus() {
-    hyprctl dispatch "hl.dsp.focus({ window = 'class:^$1\$' })" >/dev/null
+    hyprctl eval "hl.dispatch(hl.dsp.focus({ window = 'class:^$1\$' }))" >/dev/null
   }
 
   # A home with Files' own folders, and only them.
   mkdir -p ~/{Documents,Downloads,Music,Pictures,Videos}
-  # In the sandbox btop reads its battery's time left as 106751991167300d,
-  # so the previews show no battery.
+  # Files is Omarchy's Folio, or Nautilus on a system without it: its window
+  # class, then how it opens the home.
+  if command -v folio >/dev/null; then
+    files=(folio "folio '$HOME'")
+  else
+    files=(org.gnome.Nautilus "nautilus --new-window '$HOME'")
+  fi
+  # btop in the theme's own colors, whatever the user's config says. In the
+  # sandbox it reads its battery's time left as 106751991167300d, and its
+  # process list is the hidden desktop's own, so neither is shown.
   conf=~/.config/btop/btop.conf
-  mkdir -p "${conf%/*}" && touch "$conf" && sed -i '/^show_battery *=/d' "$conf" && echo 'show_battery = false' >>"$conf"
+  mkdir -p "${conf%/*}" && touch "$conf"
+  while read -r key value; do
+    sed -i "/^$key *=/d" "$conf" && echo "$key = $value" >>"$conf"
+  done <<'BTOP'
+color_theme "current"
+theme_background true
+truecolor true
+show_battery false
+shown_boxes "cpu mem net"
+BTOP
 
   # The stock previews tile, whatever layout the hidden screen's workspace has
   # saved (Omarchy gives each screen its own block of ten). Each new window
@@ -49,7 +67,7 @@ if [[ ${1:-} == --inside ]]; then
   focus cinema-nvim
   open cinema-ls "foot --app-id=cinema-ls -D '$here' bash -ic 'eza -lh --group-directories-first --icons=auto; exec bash -i'"
   focus cinema-btop
-  open org.gnome.Nautilus "nautilus --new-window '$HOME'"
+  open "${files[@]}"
   focus cinema-nvim
 
   # Long enough for btop to graph a few seconds, then until Files has drawn
@@ -61,10 +79,14 @@ if [[ ${1:-} == --inside ]]; then
   # A new user's first login greets them (Omarchy's first-run notices), and
   # with no network in the sandbox nvim's plugins keep saying they cannot
   # download (noice's message split): neither is the theme, and the notices
-  # cover btop.
-  omarchy-shell -q notifications dismissAll
-  nvim --server "$XDG_RUNTIME_DIR/cinema-nvim" --remote-send "<Cmd>lua for _, w in ipairs(vim.api.nvim_list_wins()) do if vim.api.nvim_win_is_valid(w) and vim.bo[vim.api.nvim_win_get_buf(w)].filetype == 'noice' then pcall(vim.api.nvim_win_close, w, true) end end<CR>" || true
-  box=$(hyprctl -j clients | jq -r '.[] | select(.class == "org.gnome.Nautilus") | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
+  # cover btop. They can come at any time, so they go before each capture.
+  quiet() {
+    omarchy-shell -q notifications dismissAll
+    hyprctl dismissnotify >/dev/null
+    nvim --server "$XDG_RUNTIME_DIR/cinema-nvim" --remote-send "<Cmd>lua for _, w in ipairs(vim.api.nvim_list_wins()) do if vim.api.nvim_win_is_valid(w) and vim.bo[vim.api.nvim_win_get_buf(w)].filetype == 'noice' then pcall(vim.api.nvim_win_close, w, true) end end<CR>" || true
+  }
+  quiet
+  box=$(hyprctl -j clients | jq -r --arg class "${files[0]}" '.[] | select(.class == $class) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
   grim -g "$box" "$out/a.png"
   until sleep 1; grim -g "$box" "$out/b.png"; cmp -s "$out/a.png" "$out/b.png"; do mv "$out/b.png" "$out/a.png"; done
 
@@ -72,10 +94,11 @@ if [[ ${1:-} == --inside ]]; then
   # would read as the theme's cost. A still is kept only when every 2 s
   # since btop started, the capture's included, was idle: at most 10% busy
   # in all and 30% on each core, and the 1 and 5 minute loads under 3. Any
-  # other 2 s starts btop's graph afresh. A machine still busy after 10
-  # minutes of this leaves the still to a later run (75: it waits in
-  # tools/yield's queue); the run's other 10 minutes are for the desktop's
-  # setup and end, which take about a minute and a half.
+  # other 2 s starts btop's graph afresh. Notices are put away 2 s before the
+  # still, so they have gone from the screen when it is taken. A machine
+  # still busy after 10 minutes of this leaves the still to a later run (75:
+  # it waits in tools/yield's queue); the run's other 10 minutes are for the
+  # desktop's setup and end, which take about a minute and a half.
   sample() {
     local name rest s
     while read -r name rest && [[ $name == cpu* ]]; do
@@ -101,6 +124,7 @@ if [[ ${1:-} == --inside ]]; then
   idle || true
   for ((n = 0, waited = SECONDS + 600; n <= 20;)); do
     ((SECONDS < waited)) || { echo "theme-previews: the machine stayed busy; $slug waits for a later run" >&2; exit 75; }
+    ((n == 19)) && quiet
     ((n == 20)) && grim "$out/$slug.png"
     sleep 2
     if idle; then n=$((n + 1)); else n=0 && fresh; fi
