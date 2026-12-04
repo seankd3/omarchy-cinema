@@ -13,6 +13,10 @@ const vec3 CELADON = vec3(0.545, 0.796, 0.694);
 const vec3 PALE = vec3(0.780, 0.900, 0.840);
 const vec3 INNER = vec3(0.300, 0.620, 0.500);
 const vec3 MIST = vec3(0.720, 0.820, 0.780);
+// The brightest the picture is under glass: at glass 0.50 over the
+// background, muted text (#94b5a7) keeps 4.5:1 on jade up to 0.38, and the
+// rest is room for the dither.
+const float CEILING = 0.36;
 // The studio light falls from the upper left.
 const vec2 LIGHT = vec2(-0.45, -0.89);
 
@@ -49,10 +53,14 @@ vec2 lens(vec2 px, vec2 sway) {
     return mid + (px - mid) / zoom + lean + sway;
 }
 
-// What the glass shows of the picture: its colour kept, its light held near
-// the background's depth so text over it reads.
-vec3 underGlass(vec3 photo, float hold) {
-    return mix(photo, background, clamp(hold + luma(photo) * 0.9 - 0.2, hold, 0.9));
+// What the glass shows of the picture: its darks as they are and its light
+// folded smoothly toward CEILING, so it never reaches glass.glsl's 4.5:1
+// hold and goes flat. The further a pale mist folds, the more it takes the
+// stone's own jade instead of reading grey, as light through jade does.
+vec3 underGlass(vec3 photo) {
+    float l = luma(photo), fold = l / (l + CEILING / (1.0 - CEILING));
+    vec3 held = photo * (1.0 - fold);
+    return mix(held, INNER * (luma(held) / luma(INNER)), 0.6 * fold);
 }
 
 // The stone's breath: slow, deeper while dictating.
@@ -137,8 +145,7 @@ vec4 backdrop(vec2 px) {
     vec3 a = answers(px, bend);
     vec3 photo = wallpaperAt(lens(px, bend));
 
-    // Under the jade glass the picture shows held low, so text reads.
-    vec3 col = underGlass(photo, 0.35);
+    vec3 col = photo;
     if (nearest > -1.0) {
         vec2 uv = px / resolution;
         float l = luma(photo);
@@ -170,6 +177,10 @@ vec4 backdrop(vec2 px) {
         world = mix(world, PALE, min(a.z, 1.0) * 0.35 * clear);
         col = mix(world, col, inside);
     }
+    // Under the jade glass the picture shows folded, so text reads, and as
+    // far past each pane as its frost reaches, 20 px, so the frost never
+    // reads unfolded light at the pane's rim.
+    col = mix(col, underGlass(col), 1.0 - smoothstep(-1.0, 20.0, nearest));
     int over = seen.over;
     if (over >= 0) {
         Window o = window(px, over);
