@@ -117,6 +117,25 @@ FilmOsd {
         ctx.arc(cx, cy, ro, m, m + 0.16);
         light(ctx, amber, 2.4, a);
 
+        // Reticle corners framing the rings, as the workshop frames each
+        // window, closing in as the popup opens; amber while thinking.
+        const k = 88 * grow, arm = 13;
+        ctx.beginPath();
+        for (const sx of [-1, 1]) {
+            for (const sy of [-1, 1]) {
+                ctx.moveTo(cx + sx * k, cy + sy * (k - arm));
+                ctx.lineTo(cx + sx * k, cy + sy * k);
+                ctx.lineTo(cx + sx * (k - arm), cy + sy * k);
+            }
+        }
+        light(ctx, thinking ? amber : accent, 1.3, 0.7 * a);
+
+        // A white-hot pin at the very centre of the core.
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.2 + 1.4 * v, 0, tau);
+        ctx.fillStyle = tint("#ffffff", 0.9 * a);
+        ctx.fill();
+
         // The waveform either side: bars, newest at the rings, running out
         // as the popup opens, on an axis that fades to nothing at the ends.
         // Thinking, the bars settle and amber light runs in to the core.
