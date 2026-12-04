@@ -1,109 +1,195 @@
-// Jade Horse's dictation popup: a tablet of deep carved jade with a bi disc
-// set in it, the jade ring glowing from within as the voice rises, and the
-// voice itself carved as a row of grooves lit jade green from inside the
-// stone. While the words are worked out, light travels round the ring and
-// ripples along the grooves.
+// Jade Horse's dictation popup: a capsule of polished deep jade, lit from
+// inside, two mineral veins in it and a bronze-gold hairline round it. A bi
+// disc is set at its left, the ring glowing from within as the voice rises.
+// The voice is one ink stroke mirrored about a gold thread, the newest sound
+// in the middle, pale celadon at its crest. While the words are worked out,
+// light travels round the ring, the stroke settles into a slow swell and a
+// gold sheen passes through the stone.
 import QtQuick
 
 FilmOsd {
     id: osd
-    box: Qt.size(560, 140)
+    box: Qt.size(560, 130)
 
-    readonly property color stone: "#0f1e19"
-    readonly property color celadon: "#8bcbb1"
-    readonly property color pale: "#c7e6d6"
-    readonly property color vein: "#64887b"
+    readonly property color deep: "#0a1713"     // darker_background
+    readonly property color stone: "#203b31"    // lighter_background
+    readonly property color celadon: "#8bcbb1"  // accent
+    readonly property color pale: "#a7dfc5"     // bright_green
+    readonly property color vein: "#64887b"     // stock muted
+    readonly property color bronze: "#d2ab8d"   // orange
+    readonly property color gold: "#dce1ac"     // bright_yellow
 
-    draw: function (ctx) {
-        const t = time, a = appear, v = level;
-        const tau = Math.PI * 2;
-        const h = 92, y0 = (box.height - h) / 2, cy = y0 + h / 2;
-        const x0 = 20, w = box.width - 40;
+    readonly property real x0: 20
+    readonly property real y0: 22
+    readonly property real pw: box.width - 40
+    readonly property real ph: box.height - 44
+    readonly property real r: ph / 2
+    readonly property real cy: y0 + r
+    readonly property real bx: x0 + r
+    readonly property real ring: r * 0.58
 
-        // The tablet: deep jade, paler toward its lit top edge, its carved
-        // bevel catching the light above and falling into shade below.
-        ctx.globalAlpha = a;
-        const body = ctx.createLinearGradient(0, y0, 0, y0 + h);
-        body.addColorStop(0, tint("#1f3a30", 0.97));
-        body.addColorStop(1, tint(stone, 0.97));
+    function capsule(ctx, inset) {
         ctx.beginPath();
-        ctx.roundedRect(x0, y0, w, h, 12, 12);
+        ctx.roundedRect(x0 + inset, y0 + inset, pw - 2 * inset, ph - 2 * inset, r - inset, r - inset);
+    }
+
+    // The stone, its veins, its rims and the bi disc's carving hold still,
+    // so they are painted once.
+    still: function (ctx) {
+        capsule(ctx, 0);
+        const body = ctx.createLinearGradient(0, y0, 0, y0 + ph);
+        body.addColorStop(0, tint(stone, 0.95));
+        body.addColorStop(1, tint(deep, 0.95));
         ctx.fillStyle = body;
         ctx.fill();
-        ctx.beginPath();
-        ctx.roundedRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3, 11, 11);
-        const bevel = ctx.createLinearGradient(0, y0, 0, y0 + h);
-        bevel.addColorStop(0, tint(pale, 0.45));
-        bevel.addColorStop(0.5, tint(celadon, 0.12));
-        bevel.addColorStop(1, tint("#000000", 0.35));
-        ctx.strokeStyle = bevel;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        // Two mineral veins wandering through the stone.
+
         ctx.save();
-        ctx.beginPath();
-        ctx.roundedRect(x0, y0, w, h, 12, 12);
+        capsule(ctx, 0);
         ctx.clip();
-        const veins = [[0.05, 0.2, 0.35, 0.9, 0.6, 0.1, 0.95, 0.7], [0.2, 1.0, 0.45, 0.4, 0.7, 0.9, 0.9, 0.0]];
+        // Light from inside the stone, low in the middle.
+        const inner = ctx.createRadialGradient(x0 + pw * 0.55, y0 + ph, 0, x0 + pw * 0.55, y0 + ph, pw * 0.5);
+        inner.addColorStop(0, tint(celadon, 0.16));
+        inner.addColorStop(1, tint(celadon, 0));
+        ctx.fillStyle = inner;
+        ctx.fillRect(x0, y0, pw, ph);
+        const veins = [[0.08, 0.15, 0.32, 0.95, 0.58, 0.05, 0.96, 0.75], [0.22, 1.0, 0.44, 0.35, 0.72, 0.95, 0.92, 0.0]];
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = tint(vein, 0.28);
         for (const l of veins) {
             ctx.beginPath();
-            ctx.moveTo(x0 + l[0] * w, y0 + l[1] * h);
-            ctx.bezierCurveTo(x0 + l[2] * w, y0 + l[3] * h, x0 + l[4] * w, y0 + l[5] * h, x0 + l[6] * w, y0 + l[7] * h);
-            ctx.strokeStyle = tint(vein, 0.30);
-            ctx.lineWidth = 1;
+            ctx.moveTo(x0 + l[0] * pw, y0 + l[1] * ph);
+            ctx.bezierCurveTo(x0 + l[2] * pw, y0 + l[3] * ph, x0 + l[4] * pw, y0 + l[5] * ph, x0 + l[6] * pw, y0 + l[7] * ph);
             ctx.stroke();
         }
         ctx.restore();
-        ctx.globalAlpha = 1;
 
-        // The bi disc: a jade ring glowing from within with the voice.
-        const bx = x0 + 52, R = 28;
-        const glow = ctx.createRadialGradient(bx, cy, R * 0.3, bx, cy, R * 1.6);
-        glow.addColorStop(0, tint(celadon, (0.15 + 0.45 * v) * a));
-        glow.addColorStop(1, tint(celadon, 0));
-        ctx.beginPath();
-        ctx.arc(bx, cy, R * 1.6, 0, tau);
-        ctx.fillStyle = glow;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(bx, cy, R * 0.71, 0, tau);
-        const ring = ctx.createLinearGradient(bx - R, cy - R, bx + R, cy + R);
-        ring.addColorStop(0, tint(pale, (0.55 + 0.35 * v) * a));
-        ring.addColorStop(1, tint(celadon, (0.35 + 0.35 * v) * a));
-        ctx.strokeStyle = ring;
-        ctx.lineWidth = R * 0.58;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(bx, cy, R * 0.42, 0, tau);
-        ctx.strokeStyle = tint("#000000", 0.35 * a);
+        // A bronze-gold hairline, and the polished top catching the light.
+        capsule(ctx, 0.5);
+        ctx.strokeStyle = tint(bronze, 0.5);
         ctx.lineWidth = 1;
         ctx.stroke();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0, y0, pw, r * 0.7);
+        ctx.clip();
+        capsule(ctx, 1.5);
+        const rim = ctx.createLinearGradient(0, y0, 0, y0 + r * 0.7);
+        rim.addColorStop(0, tint(pale, 0.35));
+        rim.addColorStop(1, tint(pale, 0));
+        ctx.strokeStyle = rim;
+        ctx.stroke();
+        ctx.restore();
+
+        // The bi disc: a ring of jade, its hole sunk into the stone.
+        ctx.beginPath();
+        ctx.arc(bx, cy, ring, 0, Math.PI * 2);
+        const disc = ctx.createLinearGradient(bx - ring, cy - ring, bx + ring, cy + ring);
+        disc.addColorStop(0, tint(pale, 0.9));
+        disc.addColorStop(0.55, tint(celadon, 0.75));
+        disc.addColorStop(1, tint("#3f7a64", 0.85));
+        ctx.strokeStyle = disc;
+        ctx.lineWidth = ring * 0.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bx, cy, ring * 0.74, 0, Math.PI * 2);
+        ctx.strokeStyle = tint(deep, 0.7);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bx, cy, ring * 1.33, 0, Math.PI * 2);
+        ctx.strokeStyle = tint(bronze, 0.35);
+        ctx.stroke();
+    }
+
+    draw: function (ctx) {
+        const t = time, a = appear, tau = Math.PI * 2;
+        const swell = thinking ? 0.5 + 0.5 * Math.sin(t * 2.4) : level;
+
+        // Thinking: a gold sheen passes slowly through the stone.
         if (thinking) {
-            const s0 = t * 2.4;
-            ctx.beginPath();
-            ctx.arc(bx, cy, R * 0.71, s0, s0 + 1.2);
-            light(ctx, pale, 3, a);
+            const at = x0 + pw * (0.5 + 0.5 * Math.sin(t * 0.8));
+            const sheen = ctx.createLinearGradient(at - 130, 0, at + 130, 0);
+            sheen.addColorStop(0, tint(gold, 0));
+            sheen.addColorStop(0.5, tint(gold, 0.10 * a));
+            sheen.addColorStop(1, tint(gold, 0));
+            ctx.save();
+            capsule(ctx, 1);
+            ctx.clip();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.fillStyle = sheen;
+            ctx.fillRect(x0, y0, pw, ph);
+            ctx.restore();
         }
 
-        // The grooves: the voice's last second, oldest at the left, each a
-        // slot carved into the jade and lit from inside it.
-        const gx0 = bx + R + 26, gx1 = x0 + w - 22;
-        const n = 30;
-        const pitch = (gx1 - gx0) / n;
-        for (let i = 0; i < n; i++) {
-            const k = samples - 1 - Math.floor((n - 1 - i) * (samples - 1) / (n - 1));
-            const s = thinking ? 0.18 + 0.14 * Math.max(0, Math.sin(t * 5 - i * 0.4)) : Math.max(voice(k), voice(Math.max(k - 1, 0)));
-            const gh = (8 + 54 * s) * a;
-            const x = gx0 + i * pitch + pitch * 0.2;
-            const gw = pitch * 0.6;
+        // The ring glows from within with the voice; light travels round it
+        // while the words are worked out.
+        const glow = ctx.createRadialGradient(bx, cy, ring * 0.4, bx, cy, ring * 1.8);
+        glow.addColorStop(0, tint(celadon, (0.12 + 0.4 * swell) * a));
+        glow.addColorStop(1, tint(celadon, 0));
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(bx, cy, ring * 1.8, 0, tau);
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+        if (thinking) {
             ctx.beginPath();
-            ctx.roundedRect(x, cy - gh / 2, gw, gh, gw / 2, gw / 2);
-            ctx.fillStyle = tint("#000000", 0.35 * a);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.roundedRect(x + 1, cy - gh / 2 + 1, gw - 2, gh - 2, gw / 2 - 1, gw / 2 - 1);
-            ctx.fillStyle = tint(celadon, (0.35 + 0.6 * s) * a);
-            ctx.fill();
+            ctx.arc(bx, cy, ring, t * 2.4, t * 2.4 + 1.1);
+            light(ctx, gold, 2.5, 0.8 * a);
         }
+
+        // The stroke: n points either side of its middle, each the loudest of
+        // the frames it covers, smoothed with its neighbours and tapered to
+        // nothing at the ends, so it always closes.
+        const left = bx + ring * 1.33 + 16, right = x0 + pw - r * 0.6;
+        const cx = (left + right) / 2;
+        const n = 36, step = (right - left) / 2 / n * (0.4 + 0.6 * a), per = Math.floor(samples / n);
+        let raw = [];
+        for (let j = 0; j <= n; j++) {
+            let s = 0;
+            if (thinking)
+                s = 0.14 + 0.08 * Math.sin(j * 0.35 - t * 2.0);
+            else
+                for (let k = 0; k < per; k++) s = Math.max(s, voice(samples - 1 - j * per - k));
+            raw.push(s);
+        }
+        let amp = [];
+        for (let j = 0; j <= n; j++) {
+            const s = (raw[Math.max(j - 1, 0)] + 2 * raw[j] + raw[Math.min(j + 1, n)]) / 4;
+            amp.push((1 + (r - 12) * Math.min(1, s * 1.3)) * (1 - Math.pow(j / n, 2.5)));
+        }
+        const at = i => cx + i * step;
+        const hi = i => amp[Math.abs(i)];
+        const half = sign => {
+            ctx.moveTo(at(-n), cy);
+            for (let i = -n + 1; i <= n; i++)
+                ctx.quadraticCurveTo(at(i - 1), cy - sign * hi(i - 1), (at(i - 1) + at(i)) / 2, cy - sign * (hi(i - 1) + hi(i)) / 2);
+            ctx.lineTo(at(n), cy);
+        };
+        ctx.beginPath();
+        half(1);
+        half(-1);
+        const ink = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+        ink.addColorStop(0, tint(pale, 0.85 * a));
+        ink.addColorStop(0.5, tint(stone, 0.4 * a));
+        ink.addColorStop(1, tint(pale, 0.85 * a));
+        ctx.fillStyle = ink;
+        ctx.fill();
+        ctx.beginPath();
+        half(1);
+        half(-1);
+        light(ctx, celadon, 1, 0.6 * a);
+
+        // The gold thread the stroke is mirrored about, fading to either end.
+        const thread = ctx.createLinearGradient(at(-n), 0, at(n), 0);
+        thread.addColorStop(0, tint(bronze, 0));
+        thread.addColorStop(0.5, tint(bronze, (0.55 + 0.35 * swell) * a));
+        thread.addColorStop(1, tint(bronze, 0));
+        ctx.beginPath();
+        ctx.moveTo(at(-n), cy);
+        ctx.lineTo(at(n), cy);
+        ctx.strokeStyle = thread;
+        ctx.lineWidth = 1;
+        ctx.stroke();
     }
 }

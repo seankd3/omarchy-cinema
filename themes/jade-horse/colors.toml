@@ -7,7 +7,7 @@ mode = "dark"
 # background shade.
 accent = "#8bcbb1"
 selection = "#2b5147"
-muted = "#8fb0a2"
+muted = "#94b5a7"
 
 background = "#142620"
 dark_background = "#0f1e19"
@@ -40,8 +40,9 @@ bright_cyan = "#a2dcda"
 bright_blue = "#b0cde3"
 bright_magenta = "#cfbce0"
 
-# Translucent jade (film.lua): the stone's inner light shows through.
-glass = "0.56"
+# Translucent jade (film.lua): the wallpaper reads through it. The glass holds
+# muted text at 4.5:1, so muted and backdrop.frag's CEILING set how clear.
+glass = "0.50"
 frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the jade's inner glow, exp(-d / 120).

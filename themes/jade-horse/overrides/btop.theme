@@ -1,0 +1,16 @@
+# The CPU graph climbs through the stone: celadon, pale jade, then the pale
+# gold of bright_yellow at full load, as gold is set in carved jade.
+# tools/theme-build.py lays it on the glass and holds each color to its
+# contrast floor.
+theme[cpu_start]="#9dd4b0"
+theme[cpu_mid]="#b8d9a8"
+theme[cpu_end]="#dce1ac"
+# Load climbs the palette's own jade, from deep stone to pale celadon.
+theme[gradient_color_0]="#203b31"
+theme[gradient_color_1]="#2b5147"
+theme[gradient_color_2]="#3f6b5c"
+theme[gradient_color_3]="#64887b"
+theme[gradient_color_4]="#91ad9f"
+theme[gradient_color_5]="#bed6c9"
+theme[gradient_color_6]="#dfede5"
+theme[gradient_color_7]="#f0faf4"
