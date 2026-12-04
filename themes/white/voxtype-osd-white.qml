@@ -1,91 +1,142 @@
-// White's dictation popup: a matte white plate floating on a soft paper
-// shadow, edged in a pale hairline. On the left, paper arcs that spread
-// outward with the voice, pale to graphite; on the right, the voice as one
-// graphite hairline, mirrored about a pale rule, and while transcribing, a
-// graphite hairline drawing itself along that rule. No colour.
+// White's dictation popup: a capsule of frosted crystal-white glass hung on
+// a soft paper shadow, edged in a pale graphite hairline with daylight caught
+// along its top. Inside, the voice is one ink envelope mirrored about a
+// hairline rule, the newest sound in the middle and older sound out to either
+// side. An ink dot at the left breathes with the voice. While the words are worked out the envelope
+// settles into a slow swell, and a graphite hairline circles the dot. No
+// colour, and no glow: ink on white.
 import QtQuick
 
 FilmOsd {
     id: osd
-    box: Qt.size(540, 128)
+    box: Qt.size(540, 130)
 
-    draw: function (ctx) {
-        const t = time, a = appear, v = level;
-        const tau = Math.PI * 2;
-        const h = 76, y0 = (box.height - h) / 2, cy = y0 + h / 2;
-        const w = (box.width - 40) * (0.5 + 0.5 * a);
-        const x0 = (box.width - w) / 2;
-        ctx.globalAlpha = a;
+    readonly property color hairline: "#c8c8c8"
 
-        // The plate floats: a contact shadow and a long soft one.
-        for (let k = 9; k > 0; k--) {
-            const e = k * 2.4;
+    readonly property real x0: 22
+    readonly property real y0: 22
+    readonly property real pw: box.width - 44
+    readonly property real ph: box.height - 52
+    readonly property real r: ph / 2
+    readonly property real cx: box.width / 2
+    readonly property real cy: y0 + r
+
+    function capsule(ctx, inset) {
+        ctx.beginPath();
+        ctx.roundedRect(x0 + inset, y0 + inset, pw - 2 * inset, ph - 2 * inset, r - inset, r - inset);
+    }
+
+    // The shadow, the glass, its hairline and the daylight along its top hold
+    // still, so they are painted once.
+    still: function (ctx) {
+        // A long soft paper shadow and a tight contact one under it.
+        for (let k = 8; k > 0; k--) {
+            const e = k * 1.6;
             ctx.beginPath();
-            ctx.roundedRect(x0 - e * 0.6, y0 - e * 0.4 + 9, w + e * 1.2, h + e, 10 + e, 10 + e);
-            ctx.fillStyle = "rgba(0,0,0,0.016)";
+            ctx.roundedRect(x0 - e * 0.5, y0 + 6 + e * 0.3, pw + e, ph + e * 0.6, r + e * 0.5, r + e * 0.5);
+            ctx.fillStyle = tint(foreground, 0.012);
             ctx.fill();
         }
         ctx.beginPath();
-        ctx.roundedRect(x0, y0 + 1.5, w, h, 10, 10);
-        ctx.fillStyle = "rgba(0,0,0,0.08)";
+        ctx.roundedRect(x0, y0 + 1.5, pw, ph, r, r);
+        ctx.fillStyle = tint(foreground, 0.07);
         ctx.fill();
-        ctx.beginPath();
-        ctx.roundedRect(x0, y0, w, h, 10, 10);
-        ctx.fillStyle = "#ffffff";
+
+        capsule(ctx, 0);
+        let glass = ctx.createLinearGradient(0, y0, 0, y0 + ph);
+        glass.addColorStop(0, tint(background, 0.97));
+        glass.addColorStop(1, tint("#f4f4f4", 0.95));
+        ctx.fillStyle = glass;
         ctx.fill();
-        ctx.strokeStyle = "#d4d4d4";
+
+        capsule(ctx, 0.5);
+        ctx.strokeStyle = hairline;
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Paper arcs spreading from the plate's left edge.
-        const ax = x0 + 14, R = 50;
         ctx.save();
         ctx.beginPath();
-        ctx.roundedRect(x0 + 1, y0 + 1, R + 10, h - 2, 9, 9);
+        ctx.rect(x0, y0, pw, r * 0.6);
         ctx.clip();
-        const greys = ["#3a3a3a", "#6e6e6e", "#a0a0a0", "#c8c8c8"];
-        for (let r = 0; r < 4; r++) {
-            const phase = ((thinking ? t * 0.6 : t * 0.35) + r / 4) % 1;
-            const rr = 8 + phase * (R - 8) * (0.55 + 0.45 * (thinking ? 1 : Math.min(1, v * 1.8 + 0.2)));
-            ctx.beginPath();
-            ctx.arc(ax, cy, rr, -Math.PI / 2, Math.PI / 2);
-            ctx.strokeStyle = greys[Math.min(3, Math.floor(phase * 4))];
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
-        }
-        ctx.restore();
-
-        // The graphite hairline.
-        const left = ax + R + 16, right = x0 + w - 24;
-        ctx.beginPath();
-        ctx.moveTo(left, cy + 0.5);
-        ctx.lineTo(right, cy + 0.5);
-        ctx.strokeStyle = "#dcdcdc";
-        ctx.lineWidth = 1;
+        capsule(ctx, 1.5);
+        let rim = ctx.createLinearGradient(0, y0, 0, y0 + r * 0.6);
+        rim.addColorStop(0, tint(background, 1));
+        rim.addColorStop(1, tint(background, 0));
+        ctx.strokeStyle = rim;
         ctx.stroke();
-        const n = 100, dx = (right - left) / (n - 1);
-        for (const sign of [-1, 1]) {
+        ctx.restore();
+    }
+
+    draw: function (ctx) {
+        const t = time, a = appear;
+
+        // The ink dot at the left, breathing with the voice; while it
+        // thinks, a graphite hairline circles it.
+        const dot = x0 + r * 0.8;
+        const dr = 3.6 + 1.8 * (thinking ? 0.5 + 0.5 * Math.sin(t * 2.4) : level);
+        ctx.fillStyle = tint(foreground, 0.9 * a);
+        ctx.beginPath();
+        ctx.arc(dot, cy, dr, 0, Math.PI * 2);
+        ctx.fill();
+        if (thinking) {
+            const turn = t * 3.2;
             ctx.beginPath();
-            for (let j = 0; j < n; j++) {
-                const at = samples - 1 - Math.floor(j * 1.1);
-                const s = thinking ? 0 : (voice(at) + voice(at - 1)) / 2;
-                const y = cy + sign * (0.5 + 24 * s * Math.sin(Math.PI * j / (n - 1)));
-                if (j === 0) ctx.moveTo(left, y);
-                else ctx.lineTo(left + j * dx, y);
-            }
-            ctx.strokeStyle = "#1f1f1f";
+            ctx.arc(dot, cy, 10, turn, turn + Math.PI * 1.2);
+            ctx.strokeStyle = tint(accent, a);
             ctx.lineWidth = 1.2;
             ctx.stroke();
         }
-        if (thinking) {
-            const drawn = (t * 0.5) % 1;
-            ctx.beginPath();
-            ctx.moveTo(left, cy + 0.5);
-            ctx.lineTo(left + drawn * (right - left), cy + 0.5);
-            ctx.strokeStyle = "#1f1f1f";
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
+
+        // The envelope: n points either side of the middle, each the loudest
+        // of the frames it covers, smoothed with its neighbours and tapered to
+        // nothing at the ends, so it always closes.
+        const span = (pw / 2 - r * 1.45) * (0.4 + 0.6 * a);
+        const n = 40, step = span / n, per = Math.floor(samples / n);
+        let raw = [];
+        for (let j = 0; j <= n; j++) {
+            let s = 0;
+            if (thinking)
+                s = 0.08 + 0.05 * Math.sin(j * 0.35 - t * 2.0);
+            else
+                for (let k = 0; k < per; k++) s = Math.max(s, voice(samples - 1 - j * per - k));
+            raw.push(s);
         }
-        ctx.globalAlpha = 1;
+        let amp = [];
+        for (let j = 0; j <= n; j++) {
+            const s = (raw[Math.max(j - 1, 0)] + 2 * raw[j] + raw[Math.min(j + 1, n)]) / 4;
+            const taper = 1 - Math.pow(j / n, 2.5);
+            amp.push((0.6 + (r - 12) * Math.min(1, s * 1.3)) * taper);
+        }
+        const at = i => cx + i * step;
+        const hi = i => amp[Math.abs(i)];
+        const half = sign => {
+            ctx.moveTo(at(-n), cy);
+            for (let i = -n + 1; i <= n; i++) {
+                const xm = (at(i - 1) + at(i)) / 2, ym = cy - sign * (hi(i - 1) + hi(i)) / 2;
+                ctx.quadraticCurveTo(at(i - 1), cy - sign * hi(i - 1), xm, ym);
+            }
+            ctx.lineTo(at(n), cy);
+        };
+
+        // The hairline rule, fading out to either end, under the ink.
+        let line = ctx.createLinearGradient(at(-n), 0, at(n), 0);
+        line.addColorStop(0, tint(hairline, 0));
+        line.addColorStop(0.5, tint(hairline, a));
+        line.addColorStop(1, tint(hairline, 0));
+        ctx.beginPath();
+        ctx.moveTo(at(-n), cy + 0.5);
+        ctx.lineTo(at(n), cy + 0.5);
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        half(1);
+        half(-1);
+        ctx.fillStyle = tint(foreground, 0.88 * a);
+        ctx.fill();
+        ctx.strokeStyle = tint(foreground, 0.88 * a);
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
     }
 }

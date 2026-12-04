@@ -1,0 +1,6 @@
+# The CPU graph climbs one graphite ramp to ink: White's grey, its graphite
+# accent, then black at full load. tools/theme-build.py lays it on the glass
+# and holds each color to its contrast floor.
+theme[cpu_start]="#a0a0a0"
+theme[cpu_mid]="#6e6e6e"
+theme[cpu_end]="#000000"
