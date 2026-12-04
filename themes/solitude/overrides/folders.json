@@ -1,0 +1,5 @@
+{
+  "inherits": "Yaru-sage-dark,Yaru-dark,Yaru,hicolor",
+  "outline": "M8 12a4 4 0 0 1 4-4h9a4 4 0 0 1 3 1.5l2.5 3a2 2 0 0 0 1.5 0.5H52a4 4 0 0 1 4 4v30a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z",
+  "accent": "#cacccc"
+}

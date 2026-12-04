@@ -1,0 +1,62 @@
+mode = "dark"
+
+# Matte Black: anodized stealth charcoal, bead-blasted, with one warm
+# industrial safety-amber reserved for what is in hand. Stock Matte Black's
+# palette, with muted lifted to the stock light_foreground grey so secondary
+# text reads 4.5:1 on every shade of the glass.
+accent = "#e68e0d"
+selection = "#2a2a2a"
+muted = "#8a8a8d"
+
+background = "#121212"
+dark_background = "#0d0d0d"
+darker_background = "#090909"
+lighter_background = "#1e1e1e"
+
+foreground = "#bebebe"
+dark_foreground = "#555555"
+light_foreground = "#8a8a8d"
+bright_foreground = "#bebebe"
+
+active_border_color = "#e68e0d"
+active_tab_background = "#e68e0d"
+hyprland_active_border = "rgba(e68e0dee)"
+hyprland_inactive_border = "rgba(2c2c2caa)"
+
+red = "#D35F5F"
+yellow = "#b91c1c"
+orange = "#c63d3d"
+green = "#FFC107"
+cyan = "#bebebe"
+blue = "#e68e0d"
+magenta = "#D35F5F"
+brown = "#631e1e"
+
+bright_red = "#B91C1C"
+bright_yellow = "#b90a0a"
+bright_green = "#FFC107"
+bright_cyan = "#eaeaea"
+bright_blue = "#f59e0b"
+bright_magenta = "#B91C1C"
+
+# Satin glass over a matte world: more of the window's charcoal stays.
+glass = "0.66"
+
+# A heavy bead-blasted frost (film.lua): the grain never reads through.
+frost = "4"
+
+# Reaches furthest (contract.glsl, REACH): the sheen pooled round lifted
+# windows, exp(-d / 110).
+reach = "640"
+
+# Material tokens (tools/theme-build.py)
+radius = "0"
+control_shape = "match"
+line = "foreground"
+line_width = "1"
+elevation = "bevel"
+label_font = "sans"
+label_case = "upper"
+label_tracking = "0.1"
+label_weight = "600"
+alert = "accent"

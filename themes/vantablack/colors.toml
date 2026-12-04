@@ -1,0 +1,62 @@
+mode = "dark"
+
+# Vantablack: a near-absolute void. Light exists only where windows cast it,
+# as razor-clean silver-graphite rims. Stock Vantablack's greys, muted
+# lifted a step so secondary text reads 4.5:1 on the lighter shade too.
+accent = "#8d8d8d"
+selection = "#1a1a1a"
+muted = "#8a8a8a"
+
+background = "#000000"
+dark_background = "#090909"
+darker_background = "#070707"
+lighter_background = "#1a1a1a"
+
+foreground = "#ffffff"
+dark_foreground = "#505050"
+light_foreground = "#ececec"
+bright_foreground = "#ffffff"
+
+active_border_color = "#d8d8d8"
+active_tab_background = "#8d8d8d"
+hyprland_active_border = "rgba(d8d8d8ee)"
+hyprland_inactive_border = "rgba(262626aa)"
+
+red = "#a4a4a4"
+yellow = "#cecece"
+orange = "#b9b9b9"
+green = "#b6b6b6"
+cyan = "#b0b0b0"
+blue = "#8d8d8d"
+magenta = "#9b9b9b"
+brown = "#5c5c5c"
+
+bright_red = "#a4a4a4"
+bright_yellow = "#cecece"
+bright_green = "#b6b6b6"
+bright_cyan = "#b0b0b0"
+bright_blue = "#8d8d8d"
+bright_magenta = "#9b9b9b"
+
+# Clear black glass: the void behind is already black, so the rims read
+# through it.
+glass = "0.5"
+
+# A light frost (film.lua): the caustic lines stay razor thin behind it.
+frost = "2"
+
+# Reaches furthest (contract.glsl, REACH): the caustic rims, exp(-d / 26),
+# and the seams where two windows' light meets.
+reach = "420"
+
+# Material tokens (tools/theme-build.py)
+radius = "0"
+control_shape = "match"
+line = "foreground"
+line_width = "1"
+elevation = "flat"
+label_font = "sans"
+label_case = "upper"
+label_tracking = "0.18"
+label_weight = "300"
+alert = "foreground"
