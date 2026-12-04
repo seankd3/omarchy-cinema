@@ -27,30 +27,41 @@ float stroke(float d, float w) {
 // and the hardware disc-slot cyan glow along the foot while dictating.
 vec3 studioSurface(vec2 px, float leanX, float ripple) {
     vec2 uv = px / resolution;
-    vec2 dp = (uv - vec2(0.5 - leanX * 0.04, 0.12)) * vec2(1.05, 1.35);
-    float dome = exp(-dot(dp, dp) * 1.55);
-    vec3 col = mix(MID_GRAY, CANVAS, smoothstep(1.0, 0.22, uv.y));
-    col = mix(col, PORCELAIN, 0.48 * dome + 0.14 * (1.0 - uv.y));
+    vec2 dp = (uv - vec2(0.5 - leanX * 0.04, 0.10)) * vec2(1.0, 1.4);
+    float dome = exp(-dot(dp, dp) * 1.65);
+    vec3 col = mix(MID_GRAY * 0.96, CANVAS, smoothstep(1.0, 0.20, uv.y));
+    col = mix(col, PORCELAIN, 0.54 * dome + 0.16 * (1.0 - uv.y));
 
     float vig = dot(uv - 0.5, uv - 0.5);
-    col = mix(col, MID_GRAY * 0.94, clamp(vig * 0.55, 0.0, 0.32));
+    col = mix(col, MID_GRAY * 0.90, clamp(vig * 0.65, 0.0, 0.36));
 
     // Calm slow curved studio light ribbons.
-    float wave1 = sin(uv.x * 3.6 + cycle(30.0) * TAU + leanX * 0.5) * 0.075 + 0.34;
-    float wave2 = cos(uv.x * 2.8 - cycle(60.0) * TAU + leanX * 0.35) * 0.085 + 0.68;
-    float ribbon1 = exp(-pow((uv.y - wave1) * 6.0, 2.0));
-    float ribbon2 = exp(-pow((uv.y - wave2) * 5.0, 2.0));
-    col = mix(col, vec3(1.0), ribbon1 * 0.24 + ribbon2 * 0.16);
+    float wave1 = sin(uv.x * 3.4 + cycle(30.0) * TAU + leanX * 0.5) * 0.075 + 0.32;
+    float wave2 = cos(uv.x * 2.6 - cycle(60.0) * TAU + leanX * 0.35) * 0.085 + 0.66;
+    float ribbon1 = exp(-pow((uv.y - wave1) * 5.8, 2.0));
+    float ribbon2 = exp(-pow((uv.y - wave2) * 4.8, 2.0));
+    col = mix(col, vec3(1.0), ribbon1 * 0.30 + ribbon2 * 0.20);
 
-    // Airy Wii horizontal hairlines: 1 px every 6 px at 11%, smoothed out as
-    // frost coarsens (`spread`) so they never moire behind glass.
+    // Subtle architectural curved studio floor sweep echoing the Wii System
+    // Menu's lower contour purely as brushed silver light (no fake chrome).
+    float bayY = 0.885 - 0.032 * pow(clamp(abs(uv.x - 0.5) * 2.0, 0.0, 1.0), 1.65);
+    float inBay = smoothstep(bayY - 0.008, bayY + 0.014, uv.y);
+    float bayRim = exp(-abs(uv.y - bayY) * 260.0);
+    col = mix(col, MID_GRAY * 0.95, inBay * 0.32);
+    col = mix(col, vec3(1.0), bayRim * 0.26);
+
+    // Airy Wii horizontal hairlines: 1 px every 6 px with a fine porcelain
+    // catchlight directly below each groove, smoothed out as frost coarsens
+    // (`spread`) so they never moire behind glass.
     float fade = 1.0 - smoothstep(0.8, 3.0, spread);
     if (fade > 0.0) {
-        float dist = abs(mod(px.y, 6.0) - 3.0);
-        float hairline = 1.0 - smoothstep(0.25, 0.85, dist);
-        col = mix(col, STRIPE, 0.11 * hairline * fade);
+        float m = mod(px.y, 6.0);
+        float hairline = 1.0 - smoothstep(0.25, 0.90, abs(m - 3.0));
+        float grooveHighlight = 1.0 - smoothstep(0.25, 0.95, abs(m - 4.1));
+        col = mix(col, STRIPE, 0.16 * hairline * fade);
+        col = mix(col, vec3(1.0), 0.12 * grooveHighlight * fade);
         if (ripple > 0.01) {
-            col = mix(col, vec3(1.0), hairline * min(ripple, 1.0) * 0.28 * fade);
+            col = mix(col, vec3(1.0), hairline * min(ripple, 1.0) * 0.34 * fade);
         }
     }
 
@@ -59,9 +70,10 @@ vec3 studioSurface(vec2 px, float leanX, float ripple) {
     if (voice > 0.005) {
         float fromFoot = max(resolution.y - px.y, 0.0);
         float span = exp(-pow((uv.x - 0.5) * 2.4, 2.0));
-        float spill = exp(-fromFoot / (36.0 + 64.0 * voice)) * span * voice;
-        col = mix(col, WII_GLOW, clamp(spill * 0.70, 0.0, 0.70));
-        col = mix(col, WII_CYAN, exp(-fromFoot / 6.0) * span * voice * 0.82);
+        float spill = exp(-fromFoot / (40.0 + 70.0 * voice)) * span * voice;
+        col = mix(col, WII_GLOW, clamp(spill * 0.74, 0.0, 0.74));
+        col = mix(col, WII_CYAN, exp(-fromFoot / 7.0) * span * voice * 0.86);
+        col = mix(col, vec3(1.0), exp(-fromFoot / 2.2) * span * voice * 0.55);
     }
 
     return col;
@@ -200,44 +212,50 @@ vec4 backdrop(vec2 px) {
         }
     }
 
-    // Top taskbar: calm brushed Wii silver-gray with a clean porcelain top
-    // lip and neutral silver-slate lower hairline.
+    // Top taskbar: glossy Wii porcelain-to-silver acrylic bevel with a crisp
+    // pure-white lower specular lip above a machined silver-slate hairline.
     float below;
     if (atBar(px, below)) {
-        col = mix(col, BAR_GRAY, 0.62 * step(below, 0.0));
-        col = mix(col, vec3(1.0), stroke(abs(below + 1.5), 0.9) * 0.72);
-        col = mix(col, BEVEL_RIM, stroke(abs(below), 1.25) * 0.85);
+        float barGrad = clamp(px.y / max(reserved.x, 1.0), 0.0, 1.0);
+        vec3 barShade = mix(PORCELAIN, BAR_GRAY, smoothstep(0.0, 1.0, barGrad));
+        col = mix(col, barShade, 0.74 * step(below, 0.0));
+        col = mix(col, vec3(1.0), stroke(abs(below + 1.5), 1.0) * 0.82);
+        col = mix(col, BEVEL_RIM, stroke(abs(below), 1.25) * 0.88);
     }
 
     return vec4(col, 1.0);
 }
 
-// Each window's edge (specs/depth.md, part 2): one crisp brushed silver
-// hairline at rest, and one clean 3 px Wii cyan ring with soft bloom on focus,
-// lit smoothly by the edge normal against the overhead studio light.
+// Each window's edge (specs/depth.md, part 2): tactile brushed silver acrylic
+// channel bevel at rest, and one crisp 3 px dual-tone Wii cyan ring with soft
+// bloom on focus, lit smoothly by the edge normal against overhead studio light.
 vec4 frame(vec2 px, Window w) {
     vec4 r = w.rect;
     float d = edgeDistance(w);
-    if (d < -2.0 || d > 16.0) return vec4(0.0);
+    if (d < -2.0 || d > 18.0) return vec4(0.0);
     bool focus = w.i == focusedIndex;
     vec2 n = edgeNormal(px, r, w.rounding);
-    float flare = windowFlare(w.i, 0.6);
-
-    vec3 silverRim = vec3(0.55, 0.58, 0.62);
-    vec3 tint = focus ? WII_CYAN : silverRim;
+    float flare = windowFlare(w.i, 0.7);
+    float breath = focus ? voice : 0.0;
 
     float topLight = max(dot(n, LIGHT_DIR), 0.0);
-    float edge = glassSide(d, 4.0);
-    vec3 bent = mix(worldAt(px + n * 8.0).rgb, vec3(1.0), 0.28);
+    vec3 silverRim = mix(vec3(0.50, 0.54, 0.59), vec3(0.76, 0.79, 0.83), topLight);
+    vec3 focusRim = mix(WII_CYAN, WII_GLOW, 0.35 * topLight + 0.25 * breath);
+    vec3 tint = focus ? focusRim : silverRim;
 
-    // Rest: 1 px silver hairline. Focus: crisp 3 px Wii cyan ring + soft bloom.
+    float edge = glassSide(d, 4.5);
+    vec3 bent = mix(worldAt(px + n * 8.0).rgb, vec3(1.0), 0.32);
+
+    // Rest: crisp silver acrylic rim + overhead inner white bevel highlight.
+    // Focus: crisp 3 px Wii cyan ring + soft radiant cyan bloom.
     float line = focus
-        ? (1.0 - smoothstep(1.1, 2.2, abs(d - 1.2))) * 0.98
-        : (1.0 - smoothstep(0.35, 1.15, abs(d - 0.5))) * 0.85;
-    float glint = line * topLight * (focus ? 0.35 : 0.45);
-    float halo = focus ? exp(-max(d, 0.0) / 8.5) * step(0.0, d) * (0.26 + 0.18 * flare) : 0.0;
+        ? (1.0 - smoothstep(1.1, 2.25, abs(d - 1.25))) * 0.98
+        : (1.0 - smoothstep(0.35, 1.15, abs(d - 0.5))) * 0.88;
+    float innerLip = (1.0 - smoothstep(0.2, 1.1, abs(d + 0.8))) * (0.35 + 0.65 * topLight) * (focus ? 0.55 : 0.78);
+    float glint = line * topLight * (focus ? 0.40 : 0.52);
+    float halo = focus ? exp(-max(d, 0.0) / 9.0) * step(0.0, d) * (0.28 + 0.20 * flare + 0.16 * breath) : 0.0;
 
-    float a = clamp(max(max(edge * 0.78, line), halo), 0.0, 1.0);
-    vec3 col = bent * edge * 0.78 * (1.0 - line) + tint * line + vec3(1.0) * glint + WII_GLOW * halo;
+    float a = clamp(max(max(edge * 0.80, max(line, innerLip * 0.65)), halo), 0.0, 1.0);
+    vec3 col = bent * edge * 0.80 * (1.0 - line) + tint * line + vec3(1.0) * (glint + innerLip * 0.58) + WII_GLOW * halo;
     return vec4(min(col, vec3(a)), a);
 }

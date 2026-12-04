@@ -37,13 +37,14 @@ float tiledNoise(vec2 p, float period) {
 // creases. Each octave doubles exactly so the y period holds for all of them.
 float clouds(vec2 p, int octaves) {
     const float PERIOD = 16.0;
-    // One broad warp bends the lattice, so no grid shows through the creases.
-    p.x += 0.9 * tiledNoise(p * 0.5 + 4.1, PERIOD * 0.5);
+    // Two harmonic warps bend the lattice at exact sub-periods so no square
+    // grid shows through foreground creases and the 15-minute wrap stays seamless.
+    p.x += 0.95 * tiledNoise(p * 0.5 + 4.1, PERIOD * 0.5) + 0.35 * tiledNoise(p + 9.3, PERIOD);
     float sum = 0.0, amp = 0.5, scale = 1.0;
     for (int k = 0; k < octaves; k++) {
         float n = 2.0 * tiledNoise(p * scale + vec2(float(k) * 7.3, 0.0), PERIOD * scale) - 1.0;
         // abs() makes the puffs; rounding it keeps the creases soft.
-        sum += amp * sqrt(n * n + 0.015);
+        sum += amp * sqrt(n * n + 0.018);
         amp *= 0.5;
         scale *= 2.0;
     }
@@ -66,21 +67,21 @@ float brokenMoon(vec2 px, vec2 at, float R) {
     // fracture a shade brighter than the old face.
     float face = 0.78 + 0.22 * noise(p * 0.045 + 3.0);
     float limb = mix(0.72, 1.0, sqrt(max(1.0 - r * r / (R * R), 0.0)));
-    float moon = body * (face * limb + 0.25 * exp(-max(hollow, 0.0) / 2.5));
+    float moon = body * (face * limb + 0.32 * exp(-max(hollow, 0.0) / 2.6));
     // Debris: chips thinning along a stream that bends as it trails away.
     float along = dot(p, cut), across = dot(p, vec2(-cut.y, cut.x));
     float arc = across + 0.004 * along * along - R * 0.1;
     float width = R * (0.25 + 0.006 * max(along, 0.0));
     if (along > R * 0.3 && abs(arc) < width) {
         vec2 cell = floor(p / 5.0);
-        float fall = exp(-max(along - R * 0.4, 0.0) / (R * 1.1)) * (1.0 - abs(arc) / width);
-        if (hash(cell + 11.0) > 1.0 - 0.5 * fall) {
+        float fall = exp(-max(along - R * 0.4, 0.0) / (R * 1.15)) * (1.0 - abs(arc) / width);
+        if (hash(cell + 11.0) > 1.0 - 0.56 * fall) {
             vec2 c = (cell + 0.25 + 0.5 * vec2(hash(cell + 2.0), hash(cell + 5.0))) * 5.0;
-            float s = 0.4 + 1.2 * hash(cell + 9.0) * fall;
-            moon = max(moon, (1.0 - smoothstep(s - 0.6, s + 0.6, length(p - c))) * 0.85);
+            float s = 0.45 + 1.3 * hash(cell + 9.0) * fall;
+            moon = max(moon, (1.0 - smoothstep(s - 0.6, s + 0.6, length(p - c))) * 0.92);
         }
         // and the fine dust between them, a faint haze along the stream.
-        moon = max(moon, 0.18 * fall * fall);
+        moon = max(moon, 0.24 * fall * fall);
     }
     return moon;
 }
@@ -99,7 +100,7 @@ vec3 sky(vec2 px, float horizon, vec2 sun) {
     float wisp = smoothstep(0.55, 0.95, noise(q) * 0.7 + noise(q * 2.7 + 1.3) * 0.4);
     col = mix(col, vec3(0.98), wisp * 0.35 * smoothstep(0.08, 0.35, up) * (1.0 - smoothstep(0.6, 0.95, up)));
     float moon = brokenMoon(px, vec2(resolution.x * 0.21, resolution.y * 0.19), resolution.y * 0.045);
-    col = mix(col, MOON, moon * 0.6);
+    col = mix(col, MOON, moon * 0.68);
     return col;
 }
 
@@ -114,7 +115,14 @@ vec2 deckTops(vec2 px, float horizon, float lean) {
     vec2 p = world * 0.011 + vec2(0.0, 16.0 * cycle(900.0));
     // Broad banks of heavier cloud with thin valleys between, for depth.
     float banks = smoothstep(0.15, 0.85, tiledNoise(p * 0.25 + 2.7, 4.0));
-    return vec2(clouds(p, 3) * mix(0.6, 1.15, banks), p.y);
+    float base = clouds(p, 3);
+    // Add a fourth fine billow octave in the near foreground for velvety detail.
+    float nearDetail = smoothstep(540.0, 240.0, depth);
+    if (nearDetail > 0.0) {
+        float fine = 2.0 * tiledNoise(p * 8.0 + vec2(21.9, 0.0), 128.0) - 1.0;
+        base += 0.0625 * sqrt(fine * fine + 0.02) * nearDetail;
+    }
+    return vec2(base * mix(0.6, 1.15, banks), p.y);
 }
 
 // The cloud deck below the horizon, its tops `d` there and their `slope`
@@ -242,7 +250,7 @@ vec4 backdrop(vec2 px) {
     // them where the deck shows: pushed out from each edge and curling along
     // it, by no puff a fiftieth of a px past 500 px.
     Seen seen = UNSEEN;
-    float near = 0.0, lifted = 0.0;
+    float near = 0.0, lifted = 0.0, focusRounding = 0.0;
     vec2 flow = vec2(0.0);
     uint left = windowsAt(px);
     for (int i = -1; next(left, i);) {
@@ -251,6 +259,7 @@ vec4 backdrop(vec2 px) {
         float d = max(w.d, 0.0), e = exp(-d / 70.0);
         near += e;
         if (w.lift > 0.0) lifted = max(lifted, w.lift * exp(-d / 120.0) * w.alpha);
+        if (w.i == focusedIndex) focusRounding = w.rounding;
         if (onDeck && d < 500.0 && w.d > -1.0 - 2.0 * quad) {
             vec2 n = edgeNormal(px, w.rect, w.rounding);
             flow += (n * 26.0 * e + vec2(n.y, -n.x) * 16.0 * exp(-d / 45.0)) * w.alpha;
@@ -325,19 +334,21 @@ vec4 backdrop(vec2 px) {
             col = mix(col, vec3(1.0), rim * fade * (0.45 * facing + 0.5 * glint));
         }
 
-        // The drone's sensor: a thin ring round the focused window, its arc
-        // circling once every 12 seconds with a fading trail. It rides the eased
-        // focus rect, so it glides to the next window when focus moves, and is as
-        // present as the focus, so it fades with a closing window.
-        float fd = focusAlpha > 0.0 ? rectDistance(px, focused, 0.0) : FAR;
-        if (abs(fd - RING) < 12.0) {
+        // The drone's sensor: a thin concentric ring round the focused window,
+        // its arc circling once every 12 seconds with a fading trail, and
+        // breathing softly in sky-blue while dictating (`voice`).
+        float fd = focusAlpha > 0.0 ? rectDistance(px, focused, focusRounding) : FAR;
+        if (abs(fd - RING) < 16.0) {
             float fade = focusAlpha;
             vec4 ring = focused + vec4(-RING, -RING, 2.0 * RING, 2.0 * RING);
             float behind = fract(cycle(12.0) - around(px, ring)) * 2.0 * (ring.z + ring.w);
             float trail_ = exp(-behind / 380.0);
             float onRing = 1.0 - smoothstep(0.3, 1.0, abs(fd - RING));
-            col = mix(col, accent, onRing * (0.25 + 0.75 * trail_) * fade);
-            col = mix(col, accent, (1.0 - smoothstep(0.0, 6.0, behind)) * exp(-abs(fd - RING) / 3.0) * 0.6 * fade);
+            col = mix(col, accent, onRing * (0.28 + 0.72 * trail_ + 0.30 * voice) * fade);
+            col = mix(col, accent, (1.0 - smoothstep(0.0, 6.0, behind)) * exp(-abs(fd - RING) / 3.0) * 0.65 * fade);
+            if (voice > 0.005) {
+                col = mix(col, accent, exp(-abs(fd - RING) / (5.0 + 7.0 * voice)) * 0.24 * voice * fade);
+            }
         }
 
         // The answers: blue ink, kept off the panes (the frost would pull it
@@ -395,23 +406,26 @@ vec4 backdrop(vec2 px) {
 vec4 frame(vec2 px, Window w) {
     vec4 r = w.rect;
     float d = edgeDistance(w);
-    if (d < -2.0 || d > 14.0) return vec4(0.0);
+    if (d < -2.0 || d > 16.0) return vec4(0.0);
     bool focus = w.i == focusedIndex;
+    float flare = windowFlare(w.i, 1.2);
+    float breath = focus ? voice : 0.0;
     vec2 n = edgeNormal(px, r, w.rounding);
     float down = clamp((px.y - r.y) / max(r.w, 1.0), 0.0, 1.0);
-    vec3 tint = focus ? mix(vec3(0.24, 0.60, 0.82), vec3(0.65, 0.85, 0.95), down) : vec3(0.62, 0.70, 0.77);
+    vec3 tint = focus ? mix(vec3(0.22, 0.60, 0.84), vec3(0.64, 0.86, 0.96), down) : vec3(0.60, 0.69, 0.77);
     // One look at the world 12 px out, beside the glass: what its edge bends
     // into view and what light is passing there.
     vec3 outside = worldAt(px + n * 12.0).rgb;
-    float warm = smoothstep(0.04, 0.22, outside.r - outside.b);
-    tint = mix(tint, GOLD, warm * 0.85);
+    float warm = clamp(smoothstep(0.04, 0.22, outside.r - outside.b) + 0.45 * flare, 0.0, 1.0);
+    tint = mix(tint, GOLD, warm * 0.78);
     float facing = max(dot(n, normalize(sunAt() - r.xy - r.zw * 0.5 + vec2(0.0, -1e-3))), 0.0);
-    float line = (1.0 - smoothstep(0.4, 1.4, abs(d - 0.5))) * (focus ? 0.95 : 0.7) * (1.0 + 0.8 * warm);
-    float edge = glassSide(d, 4.0);
-    vec3 bent = mix(outside, vec3(1.0), 0.3);
-    float glint = line * facing * (0.5 + 0.5 * w.lift);
-    float halo = exp(-max(d, 0.0) / 7.0) * step(0.0, d) * (focus ? 0.12 : 0.0) * (1.0 + 2.0 * warm);
-    float a = clamp(max(max(edge * 0.8, line), halo), 0.0, 1.0);
-    vec3 col = bent * edge * 0.8 * (1.0 - line) + tint * line + vec3(1.0) * glint * 0.6 + tint * halo;
+    float line = (1.0 - smoothstep(0.4, 1.4, abs(d - 0.5))) * (focus ? 0.96 : 0.72) * (1.0 + 0.65 * warm + 0.25 * breath);
+    float innerLip = (1.0 - smoothstep(0.2, 1.1, abs(d + 0.7))) * (0.45 + 0.55 * facing);
+    float edge = glassSide(d, 4.5);
+    vec3 bent = mix(outside, vec3(1.0), 0.32);
+    float glint = line * facing * (0.55 + 0.45 * w.lift);
+    float halo = exp(-max(d, 0.0) / 7.5) * step(0.0, d) * (focus ? 0.14 + 0.16 * breath : 0.0) * (1.0 + 1.8 * warm);
+    float a = clamp(max(max(edge * 0.82, max(line, innerLip * 0.55)), halo), 0.0, 1.0);
+    vec3 col = bent * edge * 0.82 * (1.0 - line) + tint * line + vec3(1.0) * (glint * 0.62 + innerLip * 0.52) + tint * halo;
     return vec4(min(col, vec3(a)), a);
 }

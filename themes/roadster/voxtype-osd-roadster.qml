@@ -17,12 +17,31 @@ FilmOsd {
         const seg = 15, gap = 3;
         const w = segments * (seg + gap) - gap, x0 = cx - w / 2;
 
-        // The pane and the lock frame: four corner brackets that breathe every
+        // The pane and the lock frame: dark smoked cockpit housing with a fine
+        // crimson instrument bezel and four corner brackets that breathe every
         // two seconds, tighter while thinking.
-        const fw = w + 44, fh = 76;
-        ctx.fillStyle = tint(background, 0.88 * a);
-        ctx.fillRect(cx - fw / 2, cy - fh / 2, fw, fh);
-        const pulse = (thinking ? 2 : 4) * (0.5 + 0.5 * Math.cos(t * Math.PI * (thinking ? 2 : 1)));
+        const fw = w + 48, fh = 82;
+        const px0 = cx - fw / 2, py0 = cy - fh / 2;
+        ctx.fillStyle = tint(background, 0.92 * a);
+        ctx.fillRect(px0, py0, fw, fh);
+        ctx.strokeStyle = tint(accent, 0.26 * a);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px0 + 0.5, py0 + 0.5, fw - 1, fh - 1);
+
+        // Symmetrical left/right fighter-jet pitch reference ticks on the housing.
+        ctx.beginPath();
+        for (const side of [-1, 1]) {
+            const tx = cx + side * (fw / 2 - 4);
+            ctx.moveTo(tx, cy - 3);
+            ctx.lineTo(tx - side * 5, cy - 3);
+            ctx.moveTo(tx, cy + 3);
+            ctx.lineTo(tx - side * 5, cy + 3);
+        }
+        ctx.strokeStyle = tint(accent, 0.45 * a);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const pulse = (thinking ? 1.5 : 3.5) * (0.5 + 0.5 * Math.cos(t * Math.PI * (thinking ? 2 : 1)));
         const bx = fw / 2 + 6 + pulse, by = fh / 2 + 6 + pulse * 0.6, arm = 16;
         ctx.beginPath();
         for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -31,10 +50,14 @@ FilmOsd {
             ctx.lineTo(cx + sx * (bx - arm), cy + sy * by);
         }
         light(ctx, accent, 2, a);
+
+        // Centered fighter-jet boresight index anchored to the top bezel.
         ctx.beginPath();
-        ctx.moveTo(cx - 10, cy - by);
-        ctx.lineTo(cx + 10, cy - by);
-        light(ctx, foreground, 2, a);
+        ctx.moveTo(cx - 12, py0);
+        ctx.lineTo(cx + 12, py0);
+        ctx.moveTo(cx, py0 - 5);
+        ctx.lineTo(cx, py0 + 4);
+        light(ctx, foreground, 1.5, 0.9 * a);
 
         // The bar's segments: how lit each one is. The meter reads the loudest
         // of the last 80 ms, and the mark the loudest of the last second.
@@ -63,14 +86,21 @@ FilmOsd {
                 glow.push(Math.max(0, Math.min(1, now - k + 0.6)) * (0.6 + 0.4 * k / mid));
             }
         }
+        const segY = cy - 13, segH = 20;
         for (let i = 0; i < segments; i++) {
             if (glow[i] < 0) continue;
-            const x = x0 + i * (seg + gap), y = cy - 9;
+            const g = glow[i];
+            const x = x0 + i * (seg + gap);
             ctx.beginPath();
-            ctx.roundedRect(x, y, seg, 18, 2, 2);
-            ctx.fillStyle = tint(accent, (0.1 + 0.8 * glow[i]) * a);
+            ctx.roundedRect(x, segY, seg, segH, 2, 2);
+            let grad = ctx.createLinearGradient(x, segY, x, segY + segH);
+            const hot = thinking ? Math.max(0, (g - 0.72) / 0.28) : Math.max(0, (g - 0.75) / 0.25);
+            grad.addColorStop(0, tint(hot > 0.2 ? foreground : accent, (0.14 + 0.82 * g) * a));
+            grad.addColorStop(0.5, tint(accent, (0.10 + 0.84 * g) * a));
+            grad.addColorStop(1, tint(accent, (0.07 + 0.52 * g) * a));
+            ctx.fillStyle = grad;
             ctx.fill();
-            if (glow[i] > 0.05) light(ctx, accent, 1, glow[i] * a);
+            if (g > 0.05) light(ctx, hot > 0.35 ? foreground : accent, 1.0, (0.35 + 0.65 * g) * a);
         }
 
         // The white mark at the voice's reach on each side.
@@ -78,18 +108,22 @@ FilmOsd {
             ctx.beginPath();
             for (const side of [-1, 1]) {
                 const x = cx + side * Math.min(held, mid + 0.5) * (seg + gap);
-                ctx.moveTo(x, cy - 14);
-                ctx.lineTo(x, cy + 14);
+                ctx.moveTo(x, segY - 4);
+                ctx.lineTo(x, segY + segH + 4);
             }
             light(ctx, foreground, 1.6, a);
         }
 
-        // A thin horizon under the bar, the floor's dots below it.
+        // A thin horizon under the bar, with two perspective rows of the
+        // backdrop's red floor dots beneath it.
+        const hy = cy + 19;
         ctx.beginPath();
-        ctx.moveTo(x0, cy + 22);
-        ctx.lineTo(x0 + w, cy + 22);
-        light(ctx, foreground, 0.8, 0.45 * a);
-        ctx.fillStyle = tint(accent, 0.5 * a);
-        for (let x = x0 + 4; x < x0 + w; x += 12) ctx.fillRect(x, cy + 28, 1.5, 1.5);
+        ctx.moveTo(x0, hy);
+        ctx.lineTo(x0 + w, hy);
+        light(ctx, foreground, 0.9, 0.55 * a);
+        ctx.fillStyle = tint(accent, 0.42 * a);
+        for (let x = x0 + 6; x < x0 + w; x += 12) ctx.fillRect(x, hy + 5, 1.5, 1.5);
+        ctx.fillStyle = tint(accent, 0.72 * a);
+        for (let x = x0 + 2; x < x0 + w; x += 18) ctx.fillRect(x, hy + 11, 2.2, 2.2);
     }
 }
