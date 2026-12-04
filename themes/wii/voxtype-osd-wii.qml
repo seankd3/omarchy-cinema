@@ -59,16 +59,41 @@ FilmOsd {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Left circular Wii acrylic orb with glowing cyan disc-slot ring.
+        // Left circular Wii acrylic orb with glossy dome sheen and glowing
+        // cyan disc-slot ring.
         const sx = x0 + h / 2, R = 27;
+        ctx.beginPath();
+        ctx.arc(sx, cy, R + 2, 0, tau);
+        ctx.strokeStyle = "rgba(120, 130, 146, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
         let orbFill = ctx.createLinearGradient(sx, cy - R, sx, cy + R);
         orbFill.addColorStop(0, "#ffffff");
-        orbFill.addColorStop(1, "#cfd5de");
+        orbFill.addColorStop(0.55, "#e8ecf2");
+        orbFill.addColorStop(1, "#c9d0da");
         ctx.beginPath();
         ctx.arc(sx, cy, R, 0, tau);
         ctx.fillStyle = orbFill;
         ctx.fill();
-        ctx.strokeStyle = "#7b8494";
+
+        // Glossy Wii acrylic upper-hemisphere reflection dome inside the orb.
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sx, cy, R - 1.5, 0, tau);
+        ctx.clip();
+        let orbGloss = ctx.createLinearGradient(sx, cy - R, sx, cy);
+        orbGloss.addColorStop(0, "rgba(255, 255, 255, 0.92)");
+        orbGloss.addColorStop(1, "rgba(255, 255, 255, 0.05)");
+        ctx.beginPath();
+        ctx.ellipse(sx - R * 0.85, cy - R * 1.05, R * 1.7, R * 1.15);
+        ctx.fillStyle = orbGloss;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(sx, cy, R, 0, tau);
+        ctx.strokeStyle = "#76808f";
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
@@ -104,13 +129,23 @@ FilmOsd {
         const left = sx + R + 18, right = x0 + w - h / 2 + 6;
         const wellW = Math.max(right - left, 20), wellH = 44, wellY = cy - 26;
         let well = ctx.createLinearGradient(0, wellY, 0, wellY + wellH);
-        well.addColorStop(0, "#d2d7e0");
-        well.addColorStop(1, "#eceff4");
+        well.addColorStop(0, "#ccd2dc");
+        well.addColorStop(0.18, "#dde2ea");
+        well.addColorStop(1, "#eef1f6");
         ctx.beginPath();
         ctx.roundedRect(left, wellY, wellW, wellH, 12, 12);
         ctx.fillStyle = well;
         ctx.fill();
-        ctx.strokeStyle = "#8a94a3";
+        // Crisp white lower specular lip outside the recessed well.
+        ctx.beginPath();
+        ctx.moveTo(left + 12, wellY + wellH + 1);
+        ctx.lineTo(left + wellW - 12, wellY + wellH + 1);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundedRect(left, wellY, wellW, wellH, 12, 12);
+        ctx.strokeStyle = "#858f9f";
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
@@ -123,7 +158,7 @@ FilmOsd {
             const s = thinking ? 0.08 * Math.sin(t * 7 - j * 0.28) : voice(samples - 1 - Math.floor(j * 1.6));
             amp.push(1.5 + 17 * Math.abs(s) * (1 - 0.55 * j / n));
         }
-        const trace = (sign) => {
+        const traceForward = (sign) => {
             ctx.moveTo(wl, wy + sign * amp[0]);
             for (let j = 1; j < n; j++) {
                 const xm = wl + (j - 0.5) * dx;
@@ -132,21 +167,37 @@ FilmOsd {
             }
             ctx.lineTo(wr, wy + sign * amp[n - 1]);
         };
+        const traceBackward = (sign) => {
+            ctx.lineTo(wr, wy + sign * amp[n - 1]);
+            for (let j = n - 2; j >= 0; j--) {
+                const xm = wl + (j + 0.5) * dx;
+                const ym = wy + sign * (amp[j + 1] + amp[j]) / 2;
+                ctx.quadraticCurveTo(wl + (j + 1) * dx, wy + sign * amp[j + 1], xm, ym);
+            }
+            ctx.lineTo(wl, wy + sign * amp[0]);
+        };
         let waveFade = ctx.createLinearGradient(wl, 0, wr, 0);
         waveFade.addColorStop(0, tint(accent, 1.0));
         waveFade.addColorStop(1, tint(accent, 0.38));
+        let waveFill = ctx.createLinearGradient(wl, 0, wr, 0);
+        waveFill.addColorStop(0, tint(accent, 0.26));
+        waveFill.addColorStop(1, tint(accent, 0.07));
         ctx.beginPath();
-        trace(-1);
-        trace(1);
-        ctx.fillStyle = tint(accent, 0.20);
+        traceForward(-1);
+        traceBackward(1);
+        ctx.closePath();
+        ctx.fillStyle = waveFill;
         ctx.fill();
+        ctx.beginPath();
+        traceForward(-1);
+        traceForward(1);
         ctx.strokeStyle = waveFade;
         ctx.lineWidth = 2.0;
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(wl, wy);
         ctx.lineTo(wr, wy);
-        ctx.strokeStyle = "rgba(95,105,120,0.45)";
+        ctx.strokeStyle = "rgba(95,105,120,0.42)";
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -170,13 +221,16 @@ FilmOsd {
             ctx.fill();
             if (lit > 0.02) {
                 ctx.beginPath();
-                ctx.roundedRect(lx - 2, ledY - 2, ledSize + 4, ledSize + 4, 3, 3);
-                ctx.fillStyle = tint(accent, 0.32 * lit);
+                ctx.roundedRect(lx - 2.5, ledY - 2.5, ledSize + 5, ledSize + 5, 3, 3);
+                ctx.fillStyle = tint(accent, 0.34 * lit);
                 ctx.fill();
                 ctx.beginPath();
                 ctx.roundedRect(lx, ledY, ledSize, ledSize, 1.5, 1.5);
-                ctx.fillStyle = tint(accent, 0.45 + 0.55 * lit);
+                ctx.fillStyle = tint(accent, 0.48 + 0.52 * lit);
                 ctx.fill();
+                // Backlit bright cyan-white hot core inside each active LED.
+                ctx.fillStyle = "rgba(235, 250, 255, " + (0.72 * lit) + ")";
+                ctx.fillRect(lx + 1.8, ledY + 1.8, ledSize - 3.6, ledSize - 3.6);
             }
         }
         ctx.globalAlpha = 1;

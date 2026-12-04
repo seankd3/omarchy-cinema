@@ -49,40 +49,64 @@ FilmOsd {
     readonly property real w: (columns - 1) * dx
     readonly property real x0: (box.width - w) / 2
     readonly property real cy: box.height / 2
-    readonly property real firstRow: cy - dy * (rows - 1) / 2 - dy / 4
-    readonly property rect pane: Qt.rect(x0 - 26, cy - 46, w + 52, 92)
+    readonly property rect pane: Qt.rect(x0 - 28, cy - 48, w + 56, 96)
+    readonly property real cellCy: pane.y + (pane.height - 9) / 2
+    readonly property real firstRow: cellCy - dy * (rows - 1) / 2 - dy / 4
 
     function cellAt(c, r) {
         return [x0 + c * dx, firstRow + r * dy + (c % 2 ? dy / 2 : 0)];
     }
 
-    // A dark pane between two orange rules, hazard stripes under it, and the
-    // honeycomb's outlines.
+    // Chamfered NERV console silhouette path.
+    function chamferPane(ctx, p, cut) {
+        ctx.moveTo(p.x + cut, p.y);
+        ctx.lineTo(p.x + p.width - cut, p.y);
+        ctx.lineTo(p.x + p.width, p.y + cut);
+        ctx.lineTo(p.x + p.width, p.y + p.height - cut);
+        ctx.lineTo(p.x + p.width - cut, p.y + p.height);
+        ctx.lineTo(p.x + cut, p.y + p.height);
+        ctx.lineTo(p.x, p.y + p.height - cut);
+        ctx.lineTo(p.x, p.y + cut);
+        ctx.closePath();
+    }
+
+    // A dark chamfered pane between two orange rules, hazard stripes under it,
+    // NERV end brackets, and the honeycomb's outlines.
     still: function (ctx) {
-        const p = pane;
-        ctx.fillStyle = tint(background, 0.9);
-        ctx.fillRect(p.x, p.y, p.width, p.height);
+        const p = pane, cut = 9;
         ctx.save();
         ctx.beginPath();
-        ctx.rect(p.x, p.y + p.height - 8, p.width, 8);
+        chamferPane(ctx, p, cut);
+        ctx.fillStyle = tint(background, 0.92);
+        ctx.fill();
+        ctx.clip();
+
+        // Subtle Unit-01 purple subterranean glow behind the honeycomb.
+        let grad = ctx.createRadialGradient(box.width / 2, cellCy, 10, box.width / 2, cellCy, p.width * 0.55);
+        grad.addColorStop(0, "rgba(102, 51, 217, 0.14)");
+        grad.addColorStop(1, "rgba(102, 51, 217, 0.0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(p.x, p.y, p.width, p.height);
+
+        // Hazard strip along the bottom edge, clipped to the chamfered silhouette.
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(p.x, p.y + p.height - 9, p.width, 9);
         ctx.clip();
         ctx.beginPath();
         for (let x = p.x - 16; x < p.x + p.width + 16; x += 16) {
             ctx.moveTo(x, p.y + p.height);
-            ctx.lineTo(x + 8, p.y + p.height - 8);
-            ctx.lineTo(x + 16, p.y + p.height - 8);
+            ctx.lineTo(x + 9, p.y + p.height - 9);
+            ctx.lineTo(x + 17, p.y + p.height - 9);
             ctx.lineTo(x + 8, p.y + p.height);
             ctx.closePath();
         }
-        ctx.fillStyle = tint(accent, 0.85);
+        ctx.fillStyle = tint(accent, 0.82);
         ctx.fill();
         ctx.restore();
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + p.width, p.y);
-        ctx.moveTo(p.x, p.y + p.height - 8);
-        ctx.lineTo(p.x + p.width, p.y + p.height - 8);
-        light(ctx, accent, 1.2, 0.9);
+        ctx.restore();
+
+        // Faint honeycomb lattice.
         ctx.beginPath();
         for (let c = 0; c < columns; c++)
             for (let r = 0; r < rows; r++) {
@@ -92,6 +116,31 @@ FilmOsd {
         ctx.strokeStyle = tint(accent, 0.22);
         ctx.lineWidth = 1;
         ctx.stroke();
+
+        // Outer chamfered NERV console frame + hazard divider rule.
+        ctx.beginPath();
+        chamferPane(ctx, p, cut);
+        ctx.strokeStyle = tint(accent, 0.35);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(p.x + cut, p.y);
+        ctx.lineTo(p.x + p.width - cut, p.y);
+        ctx.moveTo(p.x, p.y + p.height - 9);
+        ctx.lineTo(p.x + p.width, p.y + p.height - 9);
+        light(ctx, accent, 1.2, 0.85);
+
+        // Left & right chamfered NERV end-caps.
+        ctx.beginPath();
+        for (const side of [-1, 1]) {
+            const ex = side < 0 ? p.x : p.x + p.width;
+            const ix = ex - side * cut;
+            ctx.moveTo(ix, p.y);
+            ctx.lineTo(ex, p.y + cut);
+            ctx.lineTo(ex, p.y + p.height - 9);
+        }
+        light(ctx, accent, 1.5, 0.9);
     }
 
     draw: function (ctx) {
@@ -129,6 +178,26 @@ FilmOsd {
             }
         }
 
+        // In thinking mode, shift the top/bottom rails and end-caps into a
+        // pulsing NERV crimson alert glow so the whole instrument reads as MAGI
+        // processing.
+        if (thinking) {
+            const p = pane, cut = 9;
+            const pulse = 0.55 + 0.45 * Math.sin(t * 7);
+            ctx.beginPath();
+            ctx.moveTo(p.x + cut, p.y);
+            ctx.lineTo(p.x + p.width - cut, p.y);
+            ctx.moveTo(p.x, p.y + p.height - 9);
+            ctx.lineTo(p.x + p.width, p.y + p.height - 9);
+            for (const side of [-1, 1]) {
+                const ex = side < 0 ? p.x : p.x + p.width;
+                ctx.moveTo(ex - side * cut, p.y);
+                ctx.lineTo(ex, p.y + cut);
+                ctx.lineTo(ex, p.y + p.height - 9);
+            }
+            light(ctx, red, 1.5, pulse * a);
+        }
+
         // AT field rings: thrown out by loud speech, or steadily while
         // thinking; each spreads to the pane's ends and fades. Once a ring
         // is as tall as the pane it draws out sideways, so it stays a whole
@@ -141,7 +210,7 @@ FilmOsd {
             const phase = (t / beat + k / 3) % 1;
             const r = 13 + phase * w / 2;
             ctx.beginPath();
-            octagon(ctx, box.width / 2, cy, r, Math.min(r, 34));
+            octagon(ctx, box.width / 2, cellCy, r, Math.min(r, 34));
             light(ctx, thinking ? red : accent, 1.4, (1 - phase) * strength * a);
         }
     }

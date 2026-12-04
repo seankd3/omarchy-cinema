@@ -143,6 +143,7 @@ vec3 speedLines(vec2 px, Window w, vec3 red) {
     float off = dot(q, side);
     float back = -dot(q, n) - ext;
     if (back > 0.0 && abs(off) < wide) {
+        float edgeFade = smoothstep(wide, wide * 0.72, abs(off));
         float lane = floor(off / 18.0);
         float seed = hash(vec2(lane, float(w.i) + 3.1));
         float start = seed * 40.0;
@@ -150,8 +151,8 @@ vec3 speedLines(vec2 px, Window w, vec3 red) {
         float across = abs(fract(off / 18.0) - 0.5) * 18.0;
         float streak = step(0.35, seed) * step(start, back) * (1.0 - smoothstep(start, start + len, back))
             * (1.0 - smoothstep(0.5, 1.4, across));
-        light += mix(red, WHITE, 0.55 + 0.4 * seed) * streak * 1.2 * k;
-        light += red * exp(-back / (speed * 0.12)) * 0.22 * k;
+        light += mix(red, WHITE, 0.55 + 0.4 * seed) * streak * 1.2 * k * edgeFade;
+        light += red * exp(-back / (speed * 0.12)) * 0.22 * k * edgeFade;
     }
     // The flight path marker: a ring with wings and a fin ahead of the
     // leading edge, as present as the speed, drawn only within its glow's
@@ -265,11 +266,31 @@ vec4 backdrop(vec2 px) {
         }
     }
 
-    // The horizon: a thin white line in a red haze, and a faint glow rising
+    // The horizon: a thin white line in a red haze, ultra-fine fighter-jet
+    // range ticks along it, and a calm deep-crimson atmospheric glow rising
     // into the black sky.
     float toHorizon = abs(below);
-    light += WHITE * glowLine(toHorizon, 0.9) * 0.55 * veil;
-    light += red * (0.18 * exp(-toHorizon / 40.0) + 0.05 * exp(-toHorizon / 300.0)) * veil;
+    light += WHITE * glowLine(toHorizon, 0.9) * 0.58 * veil;
+    light += red * (0.20 * exp(-toHorizon / 42.0) + 0.065 * exp(-toHorizon / 320.0)) * veil;
+    if (toHorizon < 9.0) {
+        float tickStep = 72.0;
+        float tx = abs(mod(px.x - resolution.x * 0.5 + tickStep * 0.5, tickStep) - tickStep * 0.5);
+        float major = step(abs(mod(px.x - resolution.x * 0.5 + tickStep * 2.0, tickStep * 4.0) - tickStep * 2.0), tickStep * 0.5);
+        float th = mix(3.0, 6.5, major);
+        float tick = (1.0 - smoothstep(0.4, 1.2, tx)) * (1.0 - smoothstep(th - 1.0, th + 0.5, toHorizon));
+        light += mix(red, WHITE, 0.45) * tick * 0.28 * veil;
+    }
+    if (below < 0.0) {
+        float skyGlow = exp(-(-below) / (resolution.y * 0.34));
+        float centerArc = exp(-pow((px.x / resolution.x - 0.5) * 2.2, 2.0));
+        light += red * skyGlow * (0.024 + 0.026 * centerArc) * veil;
+    }
+    // Voice telemetry pulse along the horizon beneath the focused window.
+    if (voice > 0.005 && focusAlpha > 0.0) {
+        float fcx = focused.x + focused.z * 0.5;
+        float span = exp(-abs(px.x - fcx) / max(focused.z * 0.45, 160.0));
+        light += mix(red, WHITE, 0.45) * exp(-toHorizon / 10.0) * span * voice * 0.48 * focusAlpha * veil;
+    }
 
     // The wedge turns once a minute on the floor behind the focused window,
     // gliding with the eased focus rect, its turning box fitted to that rect
@@ -290,20 +311,25 @@ vec4 backdrop(vec2 px) {
         // The windows' summed opacity, a fact of the desktop, not of px.
         float present = 0.0;
         for (int i = 0; i < windowCount; i++) present += window(px, i).alpha;
-        float shown = mix(1.0, 0.35 * focusAlpha * on, min(present, 1.0));
+        float shown = mix(1.0, 0.42 * focusAlpha * on, min(present, 1.0));
         // Off the window it lies on it shows nothing, so it is not worked out.
         if (shown > 0.0) {
+            // Soft crimson floor underglow grounding the rotating wedge,
+            // tapered strictly inside the wedge's bounding box so it never clips.
+            float inBox = smoothstep(24.0, -16.0, max(reach.x, reach.y));
+            vec2 wp = (px - (at + vec2(0.0, size * 0.18))) / vec2(size * 0.52, size * 0.14);
+            light += red * exp(-dot(wp, wp) * 2.2) * 0.11 * inBox * shown;
             vec2 d = wedge(px, at, size, turn);
-            light += mix(red, WHITE, 0.65) * glowLine(d.x, 1.3) * shown;
-            light += red * glowLine(d.y, 1.0) * 0.4 * shown;
+            light += mix(red, WHITE, 0.68) * glowLine(d.x, 1.3) * shown;
+            light += red * glowLine(d.y, 1.0) * 0.42 * shown;
         }
     }
 
     // The lock frame: fine light brackets close round the focused window,
-    // as present as the focus, so it fades with a closing window.
+    // tightening subtly and brightening with voice while dictating.
     if (focusAlpha > 0.0) {
-        float d = brackets(px, focused, 12.0, 48.0);
-        light += mix(red, WHITE, 0.3) * glowLine(d, 1.2) * 0.8 * focusAlpha;
+        float d = brackets(px, focused, 12.0 - 2.5 * voice, 48.0 + 6.0 * voice);
+        light += mix(red, WHITE, 0.30 + 0.25 * voice) * glowLine(d, 1.2) * (0.82 + 0.35 * voice) * focusAlpha;
     }
 
     // The answers read through the glass more than the scene does: more than
@@ -349,10 +375,14 @@ vec4 backdrop(vec2 px) {
 vec4 frame(vec2 px, Window w) {
     vec4 r = w.rect;
     float d = edgeDistance(w);
-    if (d < -2.0 || d > 20.0) return vec4(0.0);
+    if (d < -2.0 || d > 22.0) return vec4(0.0);
     bool focus = w.i == focusedIndex;
-    vec3 tint = focus ? vec3(1.0, 0.18, 0.18) : vec3(0.42, 0.12, 0.12);
-    vec3 col = accent * exp(-max(d, 0.0) / 8.0) * step(0.0, d) * (focus ? 0.2 : 0.05);
+    float flare = windowFlare(w.i, 1.4);
+    float breath = focus ? voice : 0.0;
+    vec3 tint = focus ? vec3(1.0, 0.18, 0.18) : vec3(0.45, 0.13, 0.13);
+    // Smooth outer taper to exact 0 before d = 22 so no hard band edge ever shows.
+    float outerFade = 1.0 - smoothstep(10.0, 22.0, d);
+    vec3 col = accent * exp(-max(d, 0.0) / 7.5) * step(0.0, d) * outerFade * (focus ? 0.18 * (1.0 + 0.6 * flare + 0.45 * breath) : 0.04);
     float a = 0.0;
     if (d < 10.0) {
         vec2 n = edgeNormal(px, r, w.rounding);
@@ -361,11 +391,11 @@ vec4 frame(vec2 px, Window w) {
         // One look at the world 12 px in behind the glass: what the edge
         // bends into view, and what light is passing there.
         vec3 behind = worldAt(px - n * 12.0).rgb;
-        float passing = smoothstep(0.05, 0.25, dot(behind, vec3(0.3, 0.5, 0.2)));
-        float line = glowLine(abs(d - 0.5), 0.9) * toward * (focus ? 0.55 : 0.5) * (1.0 + 0.6 * w.lift);
-        float edge = glassSide(d, 4.0);
-        col += behind * 1.2 * edge * 0.85 + tint * line + mix(tint, WHITE, 0.5) * line * passing * 2.0;
-        a = clamp(max(edge * 0.85, line * (1.0 + passing)), 0.0, 1.0);
+        float passing = smoothstep(0.04, 0.24, dot(behind, vec3(0.3, 0.5, 0.2)));
+        float line = glowLine(abs(d - 0.5), 0.9) * toward * (focus ? 0.58 : 0.48) * (1.0 + 0.6 * w.lift + 0.5 * flare + 0.35 * breath);
+        float edge = glassSide(d, 4.5);
+        col += behind * 1.25 * edge * 0.88 + tint * line + mix(tint, WHITE, 0.55) * line * (passing * 2.0 + 0.35 * flare + 0.25 * breath);
+        a = clamp(max(edge * 0.88, line * (1.0 + passing)), 0.0, 1.0);
     }
     return vec4(col, a);
 }

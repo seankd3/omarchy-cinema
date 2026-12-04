@@ -25,30 +25,47 @@ FilmOsd {
             ctx.fillStyle = tint(foreground, 0.022);
             ctx.fill();
         }
+        let ceramic = ctx.createLinearGradient(0, y0, 0, y0 + h);
+        ceramic.addColorStop(0, "rgba(255, 255, 255, 0.97)");
+        ceramic.addColorStop(0.55, tint(background, 0.95));
+        ceramic.addColorStop(1, "rgba(232, 240, 247, 0.94)");
         ctx.beginPath();
         ctx.roundedRect(x0, y0, w, h, h / 2, h / 2);
-        ctx.fillStyle = tint(background, 0.94);
+        ctx.fillStyle = ceramic;
         ctx.fill();
-        // A clear blue rim, so the capsule stands off a white window.
-        ctx.strokeStyle = tint(accent, 0.65);
+        // A clear blue rim, so the capsule stands off a white window, plus a
+        // fine daylight specular highlight inside its top lip.
+        ctx.strokeStyle = tint(accent, 0.68);
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundedRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3, h / 2 - 1.5, h / 2 - 1.5);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // The sensor: a fine ring with twelve fixed ticks, an arc going round
-        // it, and a core that swells with the voice. Thinking, it sweeps.
+        // The sensor: a fine ring with twelve ticks (cardinals emphasized),
+        // an inner reticle ring, an arc going round it, and a core that swells
+        // with the voice. Thinking, it sweeps.
         const sx = x0 + h / 2, R = 25;
         ctx.beginPath();
         ctx.arc(sx, cy, R, 0, tau);
-        ctx.strokeStyle = tint(accent, 0.55);
+        ctx.strokeStyle = tint(accent, 0.58);
         ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(sx, cy, R * 0.54, 0, tau);
+        ctx.strokeStyle = tint(accent, 0.22);
+        ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.beginPath();
         for (let i = 0; i < 12; i++) {
             const th = i / 12 * tau;
-            ctx.moveTo(sx + Math.cos(th) * (R - 5), cy + Math.sin(th) * (R - 5));
-            ctx.lineTo(sx + Math.cos(th) * (R - 2), cy + Math.sin(th) * (R - 2));
+            const inner = i % 3 === 0 ? R - 6.5 : R - 4.5;
+            ctx.moveTo(sx + Math.cos(th) * inner, cy + Math.sin(th) * inner);
+            ctx.lineTo(sx + Math.cos(th) * (R - 1.8), cy + Math.sin(th) * (R - 1.8));
         }
-        ctx.strokeStyle = tint(foreground, 0.35);
+        ctx.strokeStyle = tint(foreground, 0.38);
         ctx.stroke();
         const turn = t * (thinking ? 5 : 1.6);
         if (thinking) {
@@ -81,7 +98,7 @@ FilmOsd {
             const s = thinking ? 0 : voice(samples - 1 - Math.floor(j * 1.6));
             amp.push(2 + 24 * s * (1 - 0.6 * j / n));
         }
-        const edge = (sign) => {
+        const edgeForward = (sign) => {
             ctx.moveTo(left, cy + sign * amp[0]);
             for (let j = 1; j < n; j++) {
                 const xm = left + (j - 0.5) * dx;
@@ -90,14 +107,30 @@ FilmOsd {
             }
             ctx.lineTo(right, cy + sign * amp[n - 1]);
         };
+        const edgeBackward = (sign) => {
+            ctx.lineTo(right, cy + sign * amp[n - 1]);
+            for (let j = n - 2; j >= 0; j--) {
+                const xm = left + (j + 0.5) * dx;
+                const ym = cy + sign * (amp[j + 1] + amp[j]) / 2;
+                ctx.quadraticCurveTo(left + (j + 1) * dx, cy + sign * amp[j + 1], xm, ym);
+            }
+            ctx.lineTo(left, cy + sign * amp[0]);
+        };
         let fade = ctx.createLinearGradient(left, 0, right, 0);
         fade.addColorStop(0, tint(accent, 1));
         fade.addColorStop(1, tint(accent, 0.35));
+        let fillGrad = ctx.createLinearGradient(left, 0, right, 0);
+        fillGrad.addColorStop(0, tint(accent, 0.20));
+        fillGrad.addColorStop(1, tint(accent, 0.05));
         ctx.beginPath();
-        edge(-1);
-        edge(1);
-        ctx.fillStyle = tint(accent, 0.12);
+        edgeForward(-1);
+        edgeBackward(1);
+        ctx.closePath();
+        ctx.fillStyle = fillGrad;
         ctx.fill();
+        ctx.beginPath();
+        edgeForward(-1);
+        edgeForward(1);
         ctx.strokeStyle = fade;
         ctx.lineWidth = 1.8;
         ctx.stroke();

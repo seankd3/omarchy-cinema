@@ -1,4 +1,5 @@
 {
   "inherits": "Yaru-red-dark,Yaru-dark,Yaru,hicolor",
-  "outline": "M5 50V16l5-7h16l10 10h14l11 25-3 6z"
+  "outline": "M5 50V16l5-7h16l10 10h14l11 25-3 6z",
+  "accent": "#f6f3f3"
 }

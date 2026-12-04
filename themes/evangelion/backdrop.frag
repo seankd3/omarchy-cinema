@@ -81,8 +81,11 @@ vec4 answers(vec2 px, vec2 cell) {
             vec3 tint = mix(mix(WARM_LIGHT, accent, min(age * 4.0, 1.0)), RED, min(age * 0.9, 1.0));
             float behind = reach - f;
             if (abs(behind) < 40.0) ring += tint * fade * 1.2 * glowLine(abs(behind), 1.8);
-            ring += tint * fade * 0.35 * exp(-behind / 90.0) * step(0.0, behind);
-            ring += WARM_LIGHT * 1.4 * fade * exp(-max(f, 0.0) / 30.0) * exp(-age * 5.0);
+            // Secondary harmonic AT-field crest trailing 38 px behind the primary front.
+            float trail = behind - 38.0;
+            if (abs(trail) < 28.0) ring += mix(accent, RED, 0.5) * fade * 0.48 * glowLine(abs(trail), 1.2);
+            ring += tint * fade * 0.32 * exp(-behind / 90.0) * step(0.0, behind);
+            ring += WARM_LIGHT * 1.35 * fade * exp(-max(f, 0.0) / 30.0) * exp(-age * 5.0);
             lit += fade * (2.6 * exp(-abs(fc - reach) / 34.0) + 1.4 * exp(-(reach - fc) / 360.0) * step(0.0, fc) * step(fc, reach));
         } else if (kind == OPEN || kind == FOCUS) {
             // The cells along the window's edge glow up and settle.
@@ -128,6 +131,10 @@ vec4 backdrop(vec2 px) {
         float s = rectDistance(px + LIGHT * offset, w.rect, w.rounding);
         shadow = max(shadow, (1.0 - smoothstep(-soft, soft, s)) * w.alpha);
     }
+    // Soft-limit the hold displacement so adjacent windows across a narrow gap
+    // compress cells smoothly instead of folding them over each other.
+    float holdLen = length(held.xy);
+    if (holdLen > 0.001) held.xy *= 26.0 / (26.0 + holdLen);
     float inside = 1.0 - smoothstep(-1.0, 1.0, seen.nearest);
     // Behind a window's glass, and the bar's, only a trace of the field at
     // rest shows; its answers carry through.
@@ -147,7 +154,12 @@ vec4 backdrop(vec2 px) {
     vec2 h = px * 0.0016 + orbit(180.0, 1.5);
     float haze = 0.25 + (sin(h.x * 2.1 + h.y * 0.7) + sin(h.y * 2.3 - h.x * 0.9) + sin((h.x + h.y) * 1.3 + 1.7)) / 12.0;
     vec3 far = hexCell(px + (centre - resolution * 0.5) * 0.05 + view * 0.35, CELL * 3.0);
-    light += PURPLE * (0.1 * haze * haze + glowLine(far.z, 1.0) * (0.015 + 0.25 * haze) * veil);
+    float farRim = glowLine(far.z, 1.15);
+    light += PURPLE * (0.14 * haze * haze + farRim * (0.032 + 0.30 * haze) * veil);
+    // Calm central MAGI-core ambient depth behind the far lattice.
+    float coreDist = octagon(px - centre);
+    float coreBreath = 0.85 + 0.15 * sin(cycle(12.0) * TAU);
+    light += mix(PURPLE, orange, 0.22) * exp(-coreDist / 520.0) * 0.065 * coreBreath * veil;
 
     // The honeycomb cell holding px, found in the held, shifted honeycomb and
     // judged where it lies on the screen, so whole cells light.
@@ -211,11 +223,11 @@ vec4 backdrop(vec2 px) {
     // brighter, as if holding the window. A rim fades out at its cell's
     // edge, so float noise cannot hand an edge pixel to the next cell.
     // Sleeping seams come and go with the haze, so the field at rest has depth.
-    float lit = min(wake, 2.5) * 0.85 + ripple * 1.6;
+    float lit = min(wake, 2.35) * 0.85 + ripple * 1.45;
     float tile = smoothstep(2.0, 3.5, cell.z);
-    float rim = glowLine(abs(cell.z - 3.0), 0.9) * (1.0 + 0.5 * min(held.z, 1.0)) * smoothstep(0.0, 0.5, cell.z);
-    light += orange * glowLine(cell.z, 0.8) * 0.035 * (0.4 + 1.2 * haze);
-    light += orange * (tile * 0.06 + rim * 0.3) * lit * veil * shade;
+    float rim = glowLine(abs(cell.z - 3.0), 0.9) * (1.0 + 0.45 * min(held.z, 1.0)) * smoothstep(0.0, 0.5, cell.z);
+    light += orange * glowLine(cell.z, 0.8) * 0.042 * (0.45 + 1.2 * haze);
+    light += orange * (tile * 0.065 + rim * 0.28) * lit * veil * shade;
 
     // A cell the field's answer or a moving window reaches burns whole, its
     // rim near white, and through the glass too, where its tile carries the
@@ -268,21 +280,27 @@ vec4 frame(vec2 px, Window w) {
     // What just happened to this window, all over within a second.
     float flare = windowFlare(w.i, 1.8);
 
-    vec3 tint = focus ? accent : PURPLE * 1.3;
+    vec3 tint = focus ? accent : PURPLE * 1.35;
     vec2 q = abs(px - r.xy - r.zw * 0.5) - r.zw * 0.5;
-    float corner = smoothstep(-80.0, -24.0, min(q.x, q.y));
-    float toward = 0.5 + 0.5 * clamp(dot(n, LIGHT), 0.0, 1.0);
-    float strength = (focus ? 0.8 + 0.6 * w.lift : 0.45) * toward * (1.0 + 1.3 * corner) * (1.0 + flare + 0.4 * breath);
-    float onWall = abs(wallDistance(px, r, 6.0, 18.0));
-    float wall = (1.0 - smoothstep(0.0, 1.1, onWall) + 0.3 * exp(-onWall / 2.0)) * strength;
-    float hairline = glowLine(abs(d - 0.5), 0.8) * 0.5 * strength;
-    float wash = 0.12 * exp(-max(f, 0.0) / 5.0) * (1.0 + flare + 0.5 * breath) * (focus ? 1.0 : 0.5);
+    float corner = smoothstep(-76.0, -18.0, min(q.x, q.y));
+    float toward = 0.52 + 0.48 * clamp(dot(n, LIGHT), 0.0, 1.0);
+    float strength = (focus ? 0.82 + 0.58 * w.lift : 0.48) * toward * (1.0 + 1.15 * corner) * (1.0 + flare + 0.45 * breath);
+    // Grow 7.5 px out and chamfer 13 px so the 45-degree AT-field corner clears
+    // the window's 90-degree vertex cleanly without clipping inside d < -2.
+    float onWall = abs(wallDistance(px, r, 7.5, 13.0));
+    float wall = (1.0 - smoothstep(0.0, 1.15, onWall) + 0.34 * exp(-onWall / 2.2)) * strength;
+    float hairline = glowLine(abs(d - 0.5), 0.8) * 0.55 * strength;
+    float wash = 0.13 * exp(-max(f, 0.0) / 5.5) * (1.0 + flare + 0.55 * breath) * (focus ? 1.0 : 0.48);
+
+    // Subtle Unit-01 emerald glint on focused voice breath or unfocused corners.
+    const vec3 EVA_GREEN = vec3(0.45, 0.96, 0.28);
+    vec3 rimTint = focus ? mix(tint, WARM_LIGHT, 0.25 * corner + 0.2 * min(flare, 1.0)) : mix(tint, EVA_GREEN, 0.16 * corner * (0.3 + 0.7 * toward));
 
     // The field just behind the glass's edge, seen bent through its outer
     // pixels and caught by the wall.
     float edge = glassSide(d, 6.0);
-    vec3 behind = d < 10.0 ? worldAt(px - n * (max(d, 0.0) + 12.0)).rgb - background : vec3(0.0);
-    vec3 glow = tint * (wall + hairline + wash) + behind * 3.0 * (wall + hairline) / max(strength, 0.3);
+    vec3 behind = d < 12.0 ? worldAt(px - n * (max(d, 0.0) + 12.0)).rgb - background : vec3(0.0);
+    vec3 glow = rimTint * (wall + hairline) + tint * wash + behind * 3.0 * (wall + hairline) / max(strength, 0.3);
     float a = clamp(max(edge * 0.9, max(wall, hairline)), 0.0, 1.0);
-    return vec4((background + behind) * 1.1 * edge * 0.9 + glow, a);
+    return vec4((background + behind) * 1.12 * edge * 0.9 + glow, a);
 }
