@@ -4,13 +4,52 @@
 // breathes a little closer and back once a minute and leans toward the
 // focused window; a faint mint scan line runs down the screen every eight
 // seconds. The windows are cyber-glass: each casts a dark shadow with a mint
-// glow under it, the focused one wears a mint halo while two signal glints
-// trace its edge round its crop-marked corners, a moving window draws light
-// trails from its corners as a long exposure does and bends the picture
-// behind it, and speech pulses the halo and the scan (specs/depth.md).
+// glow under it, the focused one wears a mint halo while a mint, cyan,
+// electric blue and periwinkle signal runs round its rim and two glints
+// trace its crop-marked corners, a moving window draws light trails from its
+// corners as a long exposure does and bends the picture behind it, and
+// speech pulses the halo and the scan. Behind the glass the sun, the horizon
+// and the mesh keep their own neon colours, their light folded just under
+// what the glass can show and still hold muted text at 4.5:1, so they shine
+// through the pane and never go flat grey (specs/depth.md).
 
-const vec3 MINT = vec3(0.51, 0.98, 0.61);
-const vec3 CYAN = vec3(0.49, 0.97, 0.97);
+const vec3 MINT = vec3(0.51, 0.98, 0.61);     // #82fb9c
+const vec3 CYAN = vec3(0.49, 0.97, 0.97);     // #7cf8f7
+const vec3 SKY = vec3(0.016, 0.788, 0.89);    // #04c9e3, the synth-scape's horizon
+const vec3 ELECTRIC = vec3(0.16, 0.60, 1.0);
+const vec3 PERIWINKLE = vec3(0.53, 0.65, 0.87); // #86a7df, Hackerman's magenta
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// The most light the world may show behind the glass, in linear luminance.
+// glass.glsl holds muted text (#a0a8d0) at 4.5:1: over glass 0.52 of
+// #0b0c16 the frost may reach 0.18 before it pulls a pixel toward grey. This
+// sits under that, for the frost's blur and its dither.
+const float CEILING = 0.165;
+
+// The signal's colour `x` of the way round a rim: mint, cyan, electric blue,
+// periwinkle, and back.
+vec3 signal(float x) {
+    x = fract(x) * 4.0;
+    return x < 1.0 ? mix(MINT, CYAN, smoothstep(0.0, 1.0, x))
+         : x < 2.0 ? mix(CYAN, ELECTRIC, smoothstep(1.0, 2.0, x))
+         : x < 3.0 ? mix(ELECTRIC, PERIWINKLE, smoothstep(2.0, 3.0, x))
+                   : mix(PERIWINKLE, MINT, smoothstep(3.0, 4.0, x));
+}
+
+// Behind the glass: the colour keeps its hue and its light eases from a
+// third of the ceiling up toward it on a long shoulder, so the sun still
+// reads brighter than the sky round it and nothing passes the ceiling. It
+// keeps a quarter more chroma, and what folds hardest, a pale sun or a white
+// facet, leans toward the horizon's cyan, so it reads as neon, never grey.
+vec3 folded(vec3 c) {
+    vec3 l = pow(c, vec3(2.2));
+    float y = dot(l, LUMA), knee = CEILING * 0.35;
+    if (y <= knee) return c;
+    float t = (y - knee) / (CEILING - knee), held = knee + (CEILING - knee) * t / (1.0 + t);
+    vec3 sky = pow(SKY, vec3(2.2));
+    l = mix(max(mix(vec3(y), l, 1.25), 0.0), sky * (y / dot(sky, LUMA)), 0.6 * (1.0 - held / y));
+    return pow(l * (held / dot(l, LUMA)), vec3(1.0 / 2.2));
+}
 
 // Where the picture is read for px: breathing 1.2 to 1.8% closer once a
 // minute round the screen's middle, leaning up to 10 px toward the focused
@@ -32,10 +71,11 @@ vec3 answers(vec2 px) {
         float age = e.z;
         if (age > 1.2) break;
         if (kind == CLOSE) {
-            // Signal lost: a mint ring spreads where the window was.
+            // Signal lost: a ring spreads where the window was, cyan
+            // cooling to electric blue as it goes.
             float front = closingFront(px, e);
             if (front > 80.0) continue;
-            light += MINT * glowLine(front, 1.0) * 0.4 * swell(age, 0.06, 0.9);
+            light += mix(CYAN, ELECTRIC, smoothstep(0.0, 0.9, age)) * glowLine(front, 1.0) * 0.5 * swell(age, 0.06, 0.9);
             continue;
         }
         vec4 rect = impulseRect(k);
@@ -120,14 +160,19 @@ vec4 backdrop(vec2 px) {
     if (atBar(px, below)) {
         light += MINT * glowLine(abs(below), 1.0) * 0.3;
     }
-    return vec4(col + (1.0 - col) * (1.0 - exp(-light * 1.2)), 1.0);
+    col += (1.0 - col) * (1.0 - exp(-light * 1.2));
+    // Folded under the glass and 24 px past it, where the frost still blurs
+    // the world in.
+    float fold = 1.0 - smoothstep(-1.0, 24.0, seen.nearest);
+    return vec4(fold > 0.0 ? mix(col, folded(col), fold) : col, 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): a crisp pane of cyber-glass.
-// The picture bends through its outer pixels; its rim is a hairline, mint to
-// cyan on the focused window as its border runs, with crop marks carried
-// past each corner; round the focused one two glints of signal trace the
-// edge every six seconds, brighter as it lifts.
+// The picture bends through its outer pixels; its rim is a hairline with
+// crop marks carried past each corner; round the focused one the signal runs
+// once every twelve seconds and two white-hot glints trace the edge every
+// six, brighter as it lifts. A window taking the focus or landing flares
+// along its whole rim.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 20.0) return vec4(0.0);
@@ -137,20 +182,23 @@ vec4 frame(vec2 px, Window w) {
     float side = glassSide(d, 5.0);
     vec3 behind = worldAt(px - n * (4.0 + 5.0 * side)).rgb;
     float rim = 1.0 - smoothstep(0.6, 1.6, abs(d - 0.5));
-    float diag = clamp(dot(px - r.xy, vec2(1.0)) / max(r.z + r.w, 1.0), 0.0, 1.0);
-    vec3 tint = focus ? mix(MINT, CYAN, diag) * (0.9 + 0.25 * w.lift) : vec3(0.27, 0.30, 0.45);
+    float s = around(px, r);
+    vec3 run = signal(s - cycle(12.0));
+    // Taking the focus or landing, any rim flares white-hot cyan and cools.
+    float flare = windowFlare(w.i, 1.0);
+    vec3 tint = mix(focus ? run * (0.9 + 0.25 * w.lift) : vec3(0.27, 0.30, 0.45), vec3(0.85, 1.0, 1.0), min(flare, 1.0));
     vec2 q = abs(px - r.xy - r.zw * 0.5) - r.zw * 0.5;
     float marks = max((1.0 - smoothstep(0.0, 1.0, abs(q.x - 0.5))) * step(4.0, q.y) * step(q.y, 12.0),
                       (1.0 - smoothstep(0.0, 1.0, abs(q.y - 0.5))) * step(4.0, q.x) * step(q.x, 12.0));
     marks *= focus ? 1.0 : 0.6;
     float glint = 0.0;
     if (focus) {
-        float s = around(px, r), perimeter = 2.0 * (r.z + r.w);
+        float perimeter = 2.0 * (r.z + r.w);
         float a = abs(fract(s - cycle(6.0) + 0.5) - 0.5), b = abs(fract(s - cycle(6.0)) - 0.5);
         glint = (exp(-a * perimeter / 40.0) + exp(-b * perimeter / 40.0)) * exp(-max(d, 0.0) / 3.0) * step(-1.0, d) * (0.6 + 0.4 * w.lift);
     }
-    float bloom = focus ? exp(-max(d, 0.0) / 6.0) * step(0.0, d) * (0.25 + 0.2 * windowFlare(w.i, 0.6)) : 0.0;
-    vec3 col = behind * 1.15 * side * 0.85 + tint * max(rim, marks) + MINT * bloom + mix(MINT, vec3(1.0), 0.5) * glint;
+    float bloom = exp(-max(d, 0.0) / 6.0) * step(0.0, d) * ((focus ? 0.25 : 0.0) + 0.3 * flare);
+    vec3 col = behind * 1.15 * side * 0.85 + tint * max(rim, marks) + run * bloom + mix(run, vec3(1.0), 0.6) * glint;
     float a = clamp(max(max(side * 0.85, max(rim, marks)), max(bloom, glint)), 0.0, 1.0);
     return vec4(col, a);
 }

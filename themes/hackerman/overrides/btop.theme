@@ -1,0 +1,15 @@
+# The CPU graph climbs Hackerman's electric blue through cyan to its mint
+# accent at full load. tools/theme-build.py lays it on the glass and holds
+# each color to its contrast floor.
+theme[cpu_start]="#829dd4"
+theme[cpu_mid]="#7cf8f0"
+theme[cpu_end]="#82fb9c"
+# Load climbs the midnight indigo of the glass up to Hackerman's ice text.
+theme[gradient_color_0]="#1f253a"
+theme[gradient_color_1]="#2d3450"
+theme[gradient_color_2]="#4a5175"
+theme[gradient_color_3]="#6a6e95"
+theme[gradient_color_4]="#8a92bd"
+theme[gradient_color_5]="#a0a8d0"
+theme[gradient_color_6]="#b5c5db"
+theme[gradient_color_7]="#ddf7ff"
