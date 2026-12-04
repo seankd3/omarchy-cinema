@@ -1,59 +1,65 @@
 // omarchy-cinema contract 17
-// Lupine: a bright Swiss editorial plane. Clean #fafafa architecture on a
-// faint modular grid, crossed by three cobalt silk ribbons, Lupine's blue
-// wave, turning slowly in one cool light. Windows are clear glass slabs
-// standing on the plane: they bend the ribbons round their edges and cast a
-// crisp caustic line of light beside them, which lags behind a dragged
-// slab. Opening draws a crisp cobalt outline in, closing sends a square
-// front out, a landing throws alignment guides out along the window's
-// edges, and dictation sets the silk vibrating. Focus is one cobalt rule
-// and a caustic tinted cobalt.
+// Lupine: the wallpaper Omarchy shows, the cherry blossom, pastel clouds or
+// blue silk wave, kept bright and clear in one cool light. It breathes a
+// hair closer and back and leans toward the focus while soft airy bokeh
+// drifts up through it. Windows are clear glass slabs standing in that air:
+// they bend the wallpaper round their edges and cast a crisp caustic line of
+// light beside them, which lags behind a dragged slab. Opening draws a crisp
+// cobalt outline in, closing sends a square front out, a landing throws
+// alignment guides out along the window's edges, and dictation brightens the
+// bokeh over a cobalt baseline. Focus is one crisp cobalt rule and a caustic
+// tinted cobalt.
 
 const vec3 PLANE = vec3(0.980, 0.980, 0.980);
 const vec3 WHITE = vec3(1.0);
-const vec3 GREY = vec3(0.925, 0.925, 0.925);
 const vec3 RULE = vec3(0.741, 0.741, 0.741);
-const vec3 INK = vec3(0.129, 0.129, 0.129);
 const vec3 COBALT = vec3(0.196, 0.392, 0.922);
 const vec3 SKY = vec3(0.329, 0.510, 1.0);
-const vec3 VIOLET = vec3(0.541, 0.290, 0.843);
 const vec2 LIGHT = vec2(0.45, 0.89);
 
-float fineness() {
-    return 1.0 - smoothstep(0.8, 3.0, spread);
+// The wallpaper at q as the plane holds it: 2% closer than Omarchy draws
+// it, so it can lean, breathing 0.5% closer and back every 30 s; four taps a
+// pixel, so fine petals and silk stay clean.
+vec3 room(vec2 q) {
+    vec2 c = resolution * 0.5;
+    vec2 at = c + (q - c) / (1.02 + 0.005 * sin(cycle(30.0) * TAU));
+    return 0.25 * (wallpaperAt(at + vec2(-0.125, -0.375)) + wallpaperAt(at + vec2(0.375, -0.125))
+                 + wallpaperAt(at + vec2(0.125, 0.375)) + wallpaperAt(at + vec2(-0.375, 0.125)));
 }
 
-// One silk ribbon k at q: its centre runs low left to high right, twisting
-// as it goes. x its cover, y the twist's light on it, z its crisp edges.
-vec3 ribbon(vec2 q, int k) {
-    float f = float(k);
-    float x = q.x / resolution.x;
-    float sway = sin(x * (2.3 + 0.4 * f) + cycle(60.0 + 30.0 * f) * TAU + f * 2.1);
-    float hum = voice * sin(q.x * 0.018 - cycle(2.0) * TAU + f) * 18.0;
-    float centre = resolution.y * (0.80 - 0.55 * x + 0.05 * f) + sway * (60.0 + 20.0 * f) + hum;
-    float twist = sin(x * (3.1 + f) - cycle(90.0 + 30.0 * f) * TAU + f * 1.3);
-    float half_ = (12.0 + 10.0 * f) + length(vec2(twist, 0.18)) * (34.0 + 12.0 * f);
-    float d = abs(q.y - centre) - half_;
-    float soft = 0.8 + spread;
-    float cover = 1.0 - smoothstep(-soft, soft, d);
-    float edges = (1.0 - smoothstep(0.3, 1.1, abs(d))) * fineness();
-    float light = 0.5 + 0.5 * twist * (q.y - centre) / max(half_, 1.0);
-    return vec3(cover, light, edges);
+// Where the plane leans: a few px toward the focus and against how fast it
+// moves, as the eye follows it.
+vec2 lean() {
+    vec2 toward = (focused.xy + focused.zw * 0.5 - resolution * 0.5) * 0.010 * focusAlpha;
+    vec2 p = toward - focusVelocity() * 0.006;
+    float len = length(p);
+    return len > 12.0 ? p * 12.0 / len : p;
 }
 
-// The plane at q: white architecture, its modular grid, the cobalt silk.
-vec3 plane(vec2 q) {
-    vec2 uv = q / resolution;
-    vec3 col = mix(WHITE, PLANE, smoothstep(0.0, 1.0, length(uv - vec2(0.3, 0.1))));
-    vec2 g = abs(mod(q + 48.0, 96.0) - 48.0);
-    float grid = (1.0 - smoothstep(0.3, 1.0, min(g.x, g.y))) * fineness();
-    col = mix(col, GREY, grid * 0.35 + (1.0 - fineness()) * 0.008);
-    for (int k = 0; k < 3; k++) {
-        vec3 r = ribbon(q, k);
-        vec3 silk = mix(mix(SKY, WHITE, 0.80), mix(COBALT, WHITE, 0.45), r.y);
-        col = mix(col, col * silk, r.x * 0.9);
-        col = mix(col, COBALT, r.z * 0.35);
-    }
+// Airy bokeh: soft discs of out-of-focus light rising slowly through the
+// air, a cell's height a period, each with the faint bright rim a lens
+// gives. x its light, y its rim.
+vec2 bokeh(vec2 px, float cell, float seconds, float seed) {
+    vec2 q = px + vec2(sin(px.y * 0.004 + cycle(seconds * 2.0) * TAU) * 14.0, cycle(seconds) * cell);
+    vec2 g = floor(q / cell);
+    if (hash(g + seed) > 0.32) return vec2(0.0);
+    vec2 at = (g + 0.3 + 0.4 * vec2(hash(g + seed + 3.0), hash(g + seed + 7.0))) * cell;
+    float r = cell * (0.08 + 0.14 * hash(g + seed + 11.0));
+    float d = length(q - at) - r;
+    float soft = 2.5 + spread;
+    float disc = 1.0 - smoothstep(-soft, soft, d);
+    float rim = exp(-abs(d + 1.5) / 2.0);
+    float twinkle = 0.6 + 0.4 * sin(cycle(12.0) * TAU + hash(g + seed + 5.0) * TAU);
+    return vec2(disc, rim) * twinkle;
+}
+
+// The plane at q: the wallpaper with the bokeh drifting over it, brighter
+// while dictating.
+vec3 plane(vec2 px, vec2 q) {
+    vec3 col = room(q);
+    vec2 b = bokeh(px, 180.0, 60.0, 1.0) + bokeh(px, 110.0, 40.0, 17.0) * 0.7;
+    float lift = 1.0 + 0.8 * voice;
+    col = mix(col, WHITE, min(b.x * 0.11 + b.y * 0.08, 1.0) * lift);
     return col;
 }
 
@@ -115,7 +121,7 @@ vec4 backdrop(vec2 px) {
         see(seen, w);
         float edge = edgeDistance(w);
         // The slab bends the plane round its edges.
-        if (edge > 0.0 && edge < 60.0) bend += edgeNormal(px, w.rect, w.rounding) * 12.0 * exp(-edge / 18.0) * w.alpha;
+        if (edge > 0.0 && edge < 60.0) bend += edgeNormal(px, w.rect, w.rounding) * 6.0 * exp(-edge / 14.0) * w.alpha;
         shadow = max(shadow, windowShadow(px, w, LIGHT, 6.0 + 10.0 * w.lift, 5.0 + 12.0 * w.lift));
         // Its caustic: a sliver of light thrown beside it along the light,
         // trailing a moving slab.
@@ -131,7 +137,7 @@ vec4 backdrop(vec2 px) {
         }
     }
 
-    vec3 world = plane(px - bend);
+    vec3 world = plane(px, px - lean() - bend);
     vec3 col = world;
     float nearest = seen.nearest;
     float inside = 1.0 - smoothstep(-1.0, 1.0, nearest);
@@ -146,7 +152,7 @@ vec4 backdrop(vec2 px) {
 
     if (nearest > -1.0) {
         col *= mix(vec3(1.0), vec3(0.86, 0.88, 0.94), shadow * 0.5);
-        col = mix(col, WHITE, caustic * (1.0 - focusCaustic) * 0.8);
+        col = mix(col, WHITE, caustic * (1.0 - focusCaustic) * 0.6);
         col = mix(col, mix(SKY, WHITE, 0.25), focusCaustic * 0.5 * focusAlpha);
 
         float fd = focusAlpha > 0.0 ? rectDistance(px, focused, focusRounding) : FAR;
@@ -161,7 +167,7 @@ vec4 backdrop(vec2 px) {
         col = mix(col, WHITE, min(a.x, 1.0) * 0.7);
     }
 
-    // Clear architectural glass: the silk reads through, calm.
+    // Clear architectural glass: the wallpaper reads through, calm.
     if (inside > 0.0) {
         col = mix(col, mix(world, PLANE, 0.5), inside);
     }
@@ -175,8 +181,8 @@ vec4 backdrop(vec2 px) {
     return vec4(col, 1.0);
 }
 
-// Each window's edge: a crisp 1 px neutral rule at rest; with focus, one
-// 2 px cobalt rule. The slab's thickness splits the plane behind it into a
+// Each window's edge: a crisp 1 px neutral rule at rest, glinting cobalt
+// along its lit top; with focus, one 2 px cobalt rule. The slab's thickness splits the plane behind it into a
 // faint prism, blue bent further than red.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
@@ -192,7 +198,9 @@ vec4 frame(vec2 px, Window w) {
     float line = focus
         ? (1.0 - smoothstep(1.0, 1.6, abs(d - 1.0))) * 1.0
         : (1.0 - smoothstep(0.3, 0.9, abs(d - 0.5))) * 0.9;
-    vec3 tint = focus ? mix(COBALT, SKY, 0.25 * flare) : RULE;
+    // At rest the rule glints cobalt where the light from above meets it.
+    float glint = max(-n.y, 0.0) * 0.45 + max(-n.x, 0.0) * 0.2;
+    vec3 tint = focus ? mix(COBALT, SKY, 0.25 * flare) : mix(RULE, COBALT, glint);
 
     float a = clamp(max(edge * 0.65, line), 0.0, 1.0);
     vec3 col = prism * edge * 0.65 * (1.0 - line) + tint * line;

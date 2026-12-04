@@ -1,42 +1,41 @@
 // omarchy-cinema contract 17
-// White: a gallery in daylight. Sheets of white paper lie in wide
-// concentric arcs, each lifting off the next with a soft paper shadow, and
-// skylight caustics drift slowly over them. Windows are matte glass plates
-// hung in front: a contact shadow and a long soft one, deeper for the
-// focused plate, lagging behind a dragged plate as a held object's would.
-// Opening sets a plate down onto its shadow, closing leaves a soft fold of
-// shade, a landing presses a ripple through the paper arcs, and dictation
-// opens the skylight. No colour anywhere: focus is a graphite hairline and
-// a deeper lift.
+// White: a gallery in daylight. The wallpaper Omarchy shows, its white
+// architectural paper kept pure, breathes a hair closer and back and leans
+// toward the focus, while a pool of skylight caustics sweeps slowly across
+// it. Windows are matte glass plates hung in front: a contact shadow and a
+// long soft paper drop shadow, deeper for the focused plate, lagging behind
+// a dragged plate as a held object's would. Opening sets a plate down onto
+// its shadow, closing leaves a soft fold of shade, a landing presses a
+// ripple through the wallpaper, and dictation opens the skylight. No colour
+// anywhere: focus is a graphite hairline and a deeper lift.
 
 const vec3 WHITE = vec3(1.0);
-const vec3 WALL = vec3(0.955);
-const vec3 PAPER = vec3(0.985);
 const vec3 HAIRLINE = vec3(0.80);
 const vec3 GRAPHITE = vec3(0.18);
 const vec3 SHADE = vec3(0.80, 0.80, 0.815);
 const vec2 LIGHT = vec2(-0.30, -0.95);
 
-float fineness() {
-    return 1.0 - smoothstep(0.8, 3.0, spread);
+// The wallpaper at q as the gallery hangs it: 2% closer than Omarchy draws
+// it, so it can lean, breathing 0.5% closer and back every 30 s; four taps
+// a pixel, so its fine paper edges stay clean.
+vec3 room(vec2 q) {
+    vec2 c = resolution * 0.5;
+    vec2 at = c + (q - c) / (1.02 + 0.005 * sin(cycle(30.0) * TAU));
+    return 0.25 * (wallpaperAt(at + vec2(-0.125, -0.375)) + wallpaperAt(at + vec2(0.375, -0.125))
+                 + wallpaperAt(at + vec2(0.125, 0.375)) + wallpaperAt(at + vec2(-0.375, 0.125)));
 }
 
-// The paper arcs at px, pressed outward by `press` (in arcs): each sheet a
-// little greyer toward its outer edge, shading the start of the next.
-vec3 arcs(vec2 px, float press) {
-    vec2 centre = vec2(-0.18, 1.28) * resolution;
-    float spacing = 0.11 * resolution.x;
-    float u = length(px - centre) / spacing + 0.25 * sin(cycle(180.0) * TAU) + press;
-    float f = fract(u);
-    float onto = f * spacing;
-    vec3 col = mix(PAPER, WALL, f * 0.8);
-    col *= 1.0 - 0.075 * exp(-onto / 26.0);
-    col = mix(col, WHITE, exp(-(spacing - onto) / (1.4 + spread)) * 0.7);
-    return col;
+// Where the gallery leans: a few px toward the focus and against how fast
+// it moves, as the eye follows it.
+vec2 lean() {
+    vec2 toward = (focused.xy + focused.zw * 0.5 - resolution * 0.5) * 0.008 * focusAlpha;
+    vec2 p = toward - focusVelocity() * 0.005;
+    float len = length(p);
+    return len > 10.0 ? p * 10.0 / len : p;
 }
 
-// Daylight through a skylight: soft caustic lines drifting over the arcs,
-// brightest in a pool toward the top right, wider while dictating.
+// Daylight through a skylight: soft caustic lines in a pool of light that
+// sweeps slowly across the room, wider while dictating.
 float skylight(vec2 px) {
     vec2 uv = px / resolution;
     vec2 p = px * 0.0075 + orbit(120.0, 0.6);
@@ -44,13 +43,16 @@ float skylight(vec2 px) {
         p += 0.55 * vec2(sin(p.y * 1.3 + cycle(60.0) * TAU), cos(p.x * 1.1 - cycle(90.0) * TAU));
     }
     float lines = pow(1.0 - abs(sin(p.x) * sin(p.y)), 10.0);
-    float pool = exp(-dot(uv - vec2(0.72, 0.18), uv - vec2(0.72, 0.18)) * (5.0 - 3.0 * voice));
-    return lines * pool * (0.55 + 0.6 * voice);
+    vec2 centre = vec2(0.5 + 0.32 * sin(cycle(180.0) * TAU), 0.30 + 0.08 * cos(cycle(180.0) * TAU));
+    float pool = exp(-dot((uv - centre) * vec2(1.0, 1.4), (uv - centre) * vec2(1.0, 1.4)) * (5.0 - 3.0 * voice));
+    return lines * pool * (0.30 + 0.45 * voice);
 }
 
-// Brief answers: x shade, y light, z the arcs' press.
-vec3 answers(vec2 px) {
-    vec3 a = vec3(0.0);
+// Brief answers: x shade, y light; `bend` is how far a landing presses the
+// wallpaper out (px).
+vec2 answers(vec2 px, out vec2 bend) {
+    vec2 a = vec2(0.0);
+    bend = vec2(0.0);
     for (int k = impulseCount - 1; k >= 0; k--) {
         vec4 e = impulses[k];
         float age = e.z;
@@ -74,7 +76,9 @@ vec3 answers(vec2 px) {
         } else if (kind == LAND) {
             float front = d - age * 340.0;
             float g = exp(-age * 2.0) * e.w;
-            a.z += sin(front * 0.045) * exp(-abs(front) / 80.0) * 0.12 * g;
+            vec4 r = impulseRect(k);
+            vec2 out_ = px - r.xy - r.zw * 0.5;
+            bend += out_ / max(length(out_), 1.0) * sin(front * 0.045) * exp(-abs(front) / 80.0) * 7.0 * g;
             a.x += exp(-d / 10.0) * 0.35 * g * (1.0 - smoothstep(0.0, 0.5, age));
         } else if (kind == FOCUS) {
             a.x += 0.30 * focusWarmth(d, e);
@@ -98,20 +102,21 @@ vec4 backdrop(vec2 px) {
         cast_ = max(cast_, windowShadow(px, held, -LIGHT, 12.0 + 22.0 * w.lift, 22.0 + 34.0 * w.lift) * (0.55 + 0.45 * w.lift));
     }
 
-    vec3 a = answers(px);
-    vec3 world = arcs(px, a.z);
+    vec2 bend;
+    vec2 a = answers(px, bend);
+    vec3 world = room(px - lean() - bend);
     world = mix(world, WHITE, skylight(px));
     vec3 col = world;
 
     float nearest = seen.nearest;
     float inside = 1.0 - smoothstep(-1.0, 1.0, nearest);
     if (nearest > -1.0) {
-        float shade = min(contact * 0.55 + cast_ * 0.42 + a.x, 0.9);
+        float shade = min(contact * 0.55 + cast_ * 0.40 + a.x, 0.9);
         col *= mix(vec3(1.0), SHADE, shade);
         col = mix(col, WHITE, min(a.y, 1.0) * 0.6);
     }
 
-    // Matte glass: the paper and the daylight read through as soft tone.
+    // Matte glass: the wallpaper and the daylight read through as soft tone.
     if (inside > 0.0) {
         col = mix(col, mix(world, WHITE, 0.6), inside);
     }
