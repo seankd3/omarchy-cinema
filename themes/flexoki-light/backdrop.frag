@@ -1,7 +1,8 @@
 // omarchy-cinema contract 17
-// Flexoki Light: ink on vellum, on a writing desk in the morning. Warm rag
-// paper with a faint fibre grain, a slow sunbeam drifting across it through
-// a mullioned window, and Flexoki's stippled ink orb resting on the sheet.
+// Flexoki Light: ink on vellum, on a writing desk in the morning. The
+// wallpaper Omarchy shows is the sheet on the desk, breathing a hair closer
+// and back and leaning toward the focus; its fibres breathe faintly in the
+// light and a slow sunbeam sweeps across it through a mullioned window.
 // Windows are vellum sheets lying on the desk with long soft sun shadows.
 // Opening one, a pen inks its outline; closing one leaves a fading ink wash;
 // a landing lifts the grain; dragging smudges graphite behind the sheet;
@@ -9,8 +10,6 @@
 // one crisp rule feathered into the paper fibres.
 
 const vec3 PAPER = vec3(1.0, 0.988, 0.941);
-const vec3 BASE50 = vec3(0.949, 0.941, 0.898);
-const vec3 BASE100 = vec3(0.902, 0.894, 0.851);
 const vec3 BASE300 = vec3(0.718, 0.710, 0.675);
 const vec3 BASE600 = vec3(0.435, 0.431, 0.412);
 const vec3 INK = vec3(0.063, 0.059, 0.059);
@@ -25,59 +24,48 @@ float fineness() {
     return 1.0 - smoothstep(0.8, 3.0, spread);
 }
 
-// The sunbeam: a broad warm band through the window, its two panes split by
-// a soft mullion, swaying slowly across the desk. 1 in full sun.
+// The sunbeam: a broad warm band through a window, its two panes split by a
+// soft mullion, sweeping slowly across the desk. 1 in full sun.
 float sunbeam(vec2 px) {
     vec2 across = normalize(vec2(0.83, -0.55));
-    float s = dot(px / resolution.y, across) - 0.12 * sin(cycle(240.0) * TAU) - 0.05 * sin(cycle(600.0) * TAU);
-    float beam = smoothstep(-0.05, 0.12, s) * (1.0 - smoothstep(0.55, 0.78, s));
+    float s = dot(px / resolution.y, across) - 0.16 * sin(cycle(120.0) * TAU) - 0.05 * sin(cycle(600.0) * TAU);
+    float beam = smoothstep(-0.05, 0.14, s) * (1.0 - smoothstep(0.55, 0.80, s));
     float mullion = exp(-pow((s - 0.33) / 0.018, 2.0));
     return beam * (1.0 - 0.55 * mullion);
 }
 
-// Flexoki's ink orb: a sphere lit from the sun's side, drawn in stipple
-// dots that grow sparse toward the light. x its ink, y its shadow on paper.
-vec2 inkOrb(vec2 px, float fine) {
-    vec2 c = vec2(0.71, 0.60) * resolution + orbit(600.0, 16.0);
-    float r = 0.15 * resolution.y;
-    vec2 p = (px - c) / r;
-    vec2 fall = (px - c + SUN * r * 0.18) / (r * 1.06);
-    float shadow = (1.0 - smoothstep(0.85, 1.25, length(fall))) * 0.55;
-    float rr = dot(p, p);
-    if (rr >= 1.08) return vec2(0.0, shadow);
-    float z = sqrt(max(1.0 - rr, 0.0));
-    float light = clamp(dot(vec3(p.x, p.y, z), normalize(vec3(SUN * 0.9, 0.55))), 0.0, 1.0);
-    float dark = clamp(0.07 + pow(1.0 - light, 1.4) * 0.98, 0.0, 1.0);
-    // The sphere's edge breaks up into scattered dots, as on the print.
-    dark *= 1.0 - smoothstep(0.86, 1.04, sqrt(rr));
-
-    float cell = 4.5;
-    vec2 g = floor(px / cell);
-    vec2 jitter = vec2(hash(g), hash(g + 17.0)) - 0.5;
-    float dot_ = length(px - (g + 0.5 + jitter * 0.6) * cell);
-    float on = step(hash(g + 31.0), dark);
-    float stipple = on * (1.0 - smoothstep(0.75, 1.55, dot_));
-    // Coarse, the dots are their mean: the cell's ink over its area.
-    return vec2(mix(dark * 0.42, stipple, fine), shadow);
+// The wallpaper at q as the desk holds it: 2% closer than Omarchy draws it,
+// so it can lean, breathing 0.5% closer and back every 30 s; four taps a
+// pixel, so the orb's stipple stays dots.
+vec3 room(vec2 q) {
+    vec2 c = resolution * 0.5;
+    vec2 at = c + (q - c) / (1.02 + 0.005 * sin(cycle(30.0) * TAU));
+    return 0.25 * (wallpaperAt(at + vec2(-0.125, -0.375)) + wallpaperAt(at + vec2(0.375, -0.125))
+                 + wallpaperAt(at + vec2(0.125, 0.375)) + wallpaperAt(at + vec2(-0.375, 0.125)));
 }
 
-// The desk at px: rag paper, its grain, the sunbeam and the ink orb.
-vec3 desk(vec2 px, out float beam) {
-    vec2 uv = px / resolution;
-    float fine = fineness();
-    vec3 col = mix(PAPER, BASE50, smoothstep(0.35, 1.0, length((uv - vec2(0.4, 0.35)) * vec2(1.1, 1.3))));
+// Where the desk leans: a few px toward the focus and against how fast it
+// moves, as the eye follows it.
+vec2 lean() {
+    vec2 toward = (focused.xy + focused.zw * 0.5 - resolution * 0.5) * 0.008 * focusAlpha;
+    vec2 p = toward - focusVelocity() * 0.005;
+    float len = length(p);
+    return len > 10.0 ? p * 10.0 / len : p;
+}
 
-    // Rag fibres: long soft streaks across a cloudy pulp.
+// The desk at q: the wallpaper as vellum, its fibres breathing faintly in
+// the light, the sunbeam warming what it crosses and the rest of the room a
+// shade cooler.
+vec3 desk(vec2 px, vec2 q, out float beam) {
+    vec3 col = room(q);
+    float fine = fineness();
     float fibre = noise(px * vec2(0.08, 0.9)) * 0.6 + noise(px * 0.21 + 7.0) * 0.4;
-    float pulp = noise(px * 0.012 + 3.0);
-    col = mix(col, BASE100, 0.10 * pulp + 0.05 * mix(0.5, fibre, fine));
+    float pulp = noise(px * 0.012 + orbit(60.0, 0.8));
+    float breath = 0.5 + 0.5 * sin(cycle(12.0) * TAU);
+    col *= 1.0 - (0.012 + 0.008 * breath) * (pulp + mix(0.5, fibre, fine) - 0.6);
 
     beam = sunbeam(px);
-    col = mix(col * vec3(0.968, 0.958, 0.93), SUNLIGHT, beam * 0.8);
-
-    vec2 orb = inkOrb(px, fine);
-    col = mix(col, col * vec3(0.90, 0.88, 0.84), orb.y * (1.0 - 0.6 * beam) * 0.5);
-    col = mix(col, INK, orb.x * 0.86);
+    col = mix(col * vec3(0.975, 0.968, 0.950), min(col * vec3(1.02, 1.01, 0.985), SUNLIGHT) + SUNLIGHT * 0.02, beam * 0.9);
     return col;
 }
 
@@ -141,7 +129,7 @@ vec4 backdrop(vec2 px) {
     }
 
     float beam;
-    vec3 world = desk(px, beam);
+    vec3 world = desk(px, px - lean(), beam);
     vec3 col = world;
     float fine = fineness();
 
