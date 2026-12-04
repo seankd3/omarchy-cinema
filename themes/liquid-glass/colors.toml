@@ -1,9 +1,10 @@
 mode = "light"
 
-# Liquid Glass: optical frosted crystal with chromatic specular rims, pill
-# controls, spring motion, and luminous cool-pearl caustic light fields.
-# Body ink exceeds 15:1, muted exceeds 5:1 across all four glass shades, and
-# white on sapphire accent exceeds 4.5:1.
+# Liquid Glass: clear frosted crystal over sculpted glass ribbons, with
+# chromatic curved rims, pill controls and spring motion. Body ink exceeds
+# 15:1, muted exceeds 5:1 across all four glass shades, and white on the
+# sapphire accent exceeds 4.5:1; the glass holds muted text at 4.5:1 over
+# whatever shines through it.
 accent = "#0071e3"
 selection = "#cde4fb"
 muted = "#485262"
@@ -39,10 +40,10 @@ bright_cyan = "#00769e"
 bright_blue = "#0a6cd6"
 bright_magenta = "#7b48c4"
 
-# Airy optical glass: lets luminous caustics breathe through every window while
-# keeping text crisp and palette-held >= 4.5:1.
-glass = "0.70"
-frost = "4"
+# Clear crystal: most of a window's background turns to glass over a light
+# frost, so the world shows through every window, lifted and bent at its rim.
+glass = "0.40"
+frost = "2"
 
 # Reaches furthest (contract.glsl, REACH): soft optical lift around windows.
 reach = "600"
