@@ -214,6 +214,8 @@ def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=Non
     if image and "wallpaper" in program:
         wallpaper = ctx.texture(image.size, 4, image.tobytes())
         wallpaper.repeat_x = wallpaper.repeat_y = False
+        wallpaper.build_mipmaps()
+        wallpaper.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR)
         textures.append(wallpaper)
         program["wallpaper"].value = len(textures) - 1
         program["wallpaperSize"].value = image.size

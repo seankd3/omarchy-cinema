@@ -36,6 +36,22 @@ MOTION_PRESETS = {
 }
 HEX_RE = re.compile(r"#[0-9a-fA-F]{6}\b")
 RGBA_RE = re.compile(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)")
+BTOP_LINE = re.compile(r'^theme\[(\w+)\]="([^"]*)"', re.M)
+BTOP_TEXT = ("main_fg", "title", "hi_fg", "inactive_fg", "graph_text", "proc_misc")
+BTOP_BOXES = ("cpu_box", "mem_box", "net_box", "proc_box")
+BTOP_GRAPHS = tuple(
+    f"{graph}_{stop}"
+    for graph in ("temp", "cpu", "free", "cached", "available", "used", "download", "upload", "process")
+    for stop in ("start", "mid", "end")
+)
+# The contrast each btop color keeps on main_bg (selected_fg: on selected_bg),
+# on top of the 10/255 gap from every glass shade that all of them keep.
+BTOP_FLOORS = {
+    "selected_bg": 0, "meter_bg": 0, **{f"gradient_color_{i}": 0 for i in range(8)},
+    **dict.fromkeys(BTOP_TEXT, 4.5), "selected_fg": 4.5,
+    **dict.fromkeys(BTOP_BOXES, 3.0), "div_line": 2.5,
+    **dict.fromkeys(BTOP_GRAPHS, 3.0),
+}
 GTK_WINDOW_BGS = {
     "--window-bg-color",
     "--view-bg-color",
@@ -261,14 +277,10 @@ def resolve_material(raw, slug):
     status_warning = make_status(yellow)
     status_success = make_status(green)
 
-    # High-contrast, glass-safe btop meter & gradient colors.
-    # CPU / memory / download gradients anchor on the theme's accent so the top
-    # half of the CPU graph never flashes an unrelated hue on load spikes.
-    btop_meter_bg = step_until(
-        blend(glass_deep, text_base, 0.14 if is_light else 0.18),
-        text_base,
-        lambda c: glass_gap(c, glasses) >= 10,
-    )
+    # The CPU gradient anchors on the accent so the top of the graph never
+    # flashes an unrelated hue on load spikes. fit_btop holds every btop color
+    # to its BTOP_FLOORS row.
+    btop_meter_bg = blend(glass_deep, text_base, 0.14 if is_light else 0.18)
     btop_cpu_start = step_until(
         blend(accent_fill, text_muted, 0.42),
         text_base,
@@ -284,16 +296,6 @@ def resolve_material(raw, slug):
         text_base,
         lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 4.5,
     )
-    btop_net_up_start = step_until(
-        status_success["color"],
-        text_base,
-        lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 3.0,
-    )
-    btop_net_up_end = step_until(
-        blend(status_success["color"], accent_fill, 0.45),
-        text_base,
-        lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 3.5,
-    )
     btop_grad = [
         surface_base,
         btop_meter_bg,
@@ -304,7 +306,6 @@ def resolve_material(raw, slug):
         blend(text_muted, text_base, 0.70),
         text_base,
     ]
-    btop_grad = [step_until(c, text_base, lambda x: glass_gap(x, glasses) >= 10) for c in btop_grad]
 
     # Elevation tokens (strictly inset or zero-blur rings so glass never gets outer halos)
     if elevation == "bevel":
@@ -446,6 +447,8 @@ def resolve_material(raw, slug):
         "text_muted": text_muted,
         "text_accent": text_accent,
         "text_on_accent": text_on_accent,
+        "ink_light": light_ink,
+        "ink_dark": dark_ink,
         "accent_fill": accent_fill,
         "accent_soft": accent_soft,
         "accent_hover": step_until(blend(accent_fill, text_pole, 0.14), text_pole, lambda c: contrast(text_on_accent, c) >= 4.5),
@@ -492,11 +495,6 @@ def resolve_material(raw, slug):
         "btop_cpu_start": btop_cpu_start,
         "btop_cpu_mid": btop_cpu_mid,
         "btop_cpu_end": btop_cpu_end,
-        "btop_free_start": line_control,
-        "btop_free_mid": text_muted,
-        "btop_free_end": text_base,
-        "btop_net_up_start": btop_net_up_start,
-        "btop_net_up_end": btop_net_up_end,
         "btop_g0": btop_grad[0],
         "btop_g1": btop_grad[1],
         "btop_g2": btop_grad[2],
@@ -505,6 +503,8 @@ def resolve_material(raw, slug):
         "btop_g5": btop_grad[5],
         "btop_g6": btop_grad[6],
         "btop_g7": btop_grad[7],
+        **{f"palette_{k}": v for k, v in palette_map.items()},
+        "palette_muted": muted_raw,
         "folder_stroke": folder_stroke,
         "folder_fill": folder_fill,
         "folder_fill_top": f"{folder_fill_top:g}",
@@ -579,6 +579,28 @@ def merge_toml_text(base_text, override_text):
     return "\n".join(out) + "\n"
 
 
+def merge_btop_text(base_text, override_text):
+    over = dict(BTOP_LINE.findall(override_text))
+    unknown = over.keys() - dict(BTOP_LINE.findall(base_text)).keys()
+    if unknown:
+        raise SystemExit(f"overrides/btop.theme: unknown keys {sorted(unknown)}")
+    return BTOP_LINE.sub(lambda m: f'theme[{m.group(1)}]="{over.get(m.group(1), m.group(2))}"', base_text)
+
+
+def fit_btop(text, flat):
+    glasses = tuple(flat[f"glass_{k}"] for k in ("base", "raised", "sunken", "deep"))
+    colors = {k: v.lower() for k, v in BTOP_LINE.findall(text)}
+    colors["main_bg"] = flat["glass_base"]
+    for key, floor in BTOP_FLOORS.items():
+        ground = colors["selected_bg"] if key == "selected_fg" else colors["main_bg"]
+        inks = (flat["ink_light"], flat["ink_dark"])
+        toward = max(inks, key=lambda ink: contrast(ink, ground)) if key == "selected_fg" else flat["text_base"]
+        colors[key] = step_until(
+            colors[key], toward, lambda c: glass_gap(c, glasses) >= 10 and contrast(c, ground) >= floor,
+        )
+    return BTOP_LINE.sub(lambda m: f'theme[{m.group(1)}]="{colors[m.group(1)]}"', text)
+
+
 def generate_files(theme_dir, contract_only=False):
     theme_dir = Path(theme_dir).resolve()
     slug = theme_dir.name
@@ -616,6 +638,10 @@ def generate_files(theme_dir, contract_only=False):
                 content = content.rstrip() + "\n\n/* Theme override */\n" + ov_text.lstrip()
             elif out_name.endswith(".toml"):
                 content = merge_toml_text(content, ov_text)
+            elif out_name == "btop.theme":
+                content = merge_btop_text(content, ov_text)
+        if out_name == "btop.theme":
+            content = fit_btop(content, flat)
         files[out_name] = content
     return contract, files
 
@@ -732,22 +758,18 @@ def verify_theme(theme_dir):
             problems.append(f"{theme_dir.name}/t3code.json: {fg}/{bg} = {contrast(cols[fg], cols[bg]):.2f} < 4.5")
 
     # Check emitted btop.theme
-    btop = dict(re.findall(r'theme\[(\w+)\]="(#[0-9a-fA-F]{6})"', files["btop.theme"]))
-    for fg, bg in (("main_fg", "main_bg"), ("title", "main_bg"), ("hi_fg", "main_bg"),
-                   ("selected_fg", "selected_bg"), ("inactive_fg", "main_bg"), ("graph_text", "main_bg")):
-        if contrast(btop[fg], btop[bg]) < 4.5:
-            problems.append(f"{theme_dir.name}/btop.theme: {fg}/{bg} = {contrast(btop[fg], btop[bg]):.2f} < 4.5")
-    for bk in (
-        "meter_bg", "cpu_start", "cpu_mid", "cpu_end",
-        "free_start", "free_mid", "free_end",
-        "upload_start", "upload_mid", "upload_end",
-        "temp_start", "temp_mid", "temp_end",
-        *(f"gradient_color_{i}" for i in range(8)),
-    ):
+    btop = dict(BTOP_LINE.findall(files["btop.theme"]))
+    if btop.get("main_bg") != contract["glass"]["base"]:
+        problems.append(f"{theme_dir.name}/btop.theme: main_bg {btop.get('main_bg')} is not glass.base")
+    for bk, floor in BTOP_FLOORS.items():
+        ground = "selected_bg" if bk == "selected_fg" else "main_bg"
         if bk not in btop:
             problems.append(f"{theme_dir.name}/btop.theme: missing {bk}")
-        elif glass_gap(btop[bk], glasses) < 10:
+            continue
+        if glass_gap(btop[bk], glasses) < 10:
             problems.append(f"{theme_dir.name}/btop.theme: {bk} ({btop[bk]}) gap {glass_gap(btop[bk], glasses)} < 10")
+        if contrast(btop[bk], btop[ground]) < floor:
+            problems.append(f"{theme_dir.name}/btop.theme: {bk}/{ground} = {contrast(btop[bk], btop[ground]):.2f} < {floor}")
     # CPU graph gradient must stay hue-coherent (never jump > 45 deg between stops)
     def _hsv(h):
         r, g, b = hex_to_rgb(h)

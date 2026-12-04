@@ -1,6 +1,8 @@
-# {{ display_name }} for btop ({{ mode }}): generated from colors.toml by
-# tools/theme-build.py. All text >= 4.5:1; all meters and gradients >= 10/255
-# off all four glass shades.
+# {{ display_name }} for btop ({{ mode }}): generated from colors.toml and
+# overrides/btop.theme by tools/theme-build.py, mapped like Omarchy's own
+# btop.theme.tpl. main_bg is the glass; every other color sits >= 10/255 off
+# all four glass shades, text >= 4.5:1, boxes and graphs >= 3:1, dividers
+# >= 2.5:1.
 
 theme[main_bg]="{{ glass_base }}"
 theme[main_fg]="{{ text_base }}"
@@ -13,47 +15,47 @@ theme[graph_text]="{{ text_base }}"
 theme[meter_bg]="{{ btop_meter_bg }}"
 theme[proc_misc]="{{ text_accent }}"
 
-theme[cpu_box]="{{ line_control }}"
-theme[mem_box]="{{ line_control }}"
-theme[net_box]="{{ line_control }}"
-theme[proc_box]="{{ line_control }}"
-theme[div_line]="{{ line_base }}"
+theme[cpu_box]="{{ palette_magenta }}"
+theme[mem_box]="{{ palette_green }}"
+theme[net_box]="{{ palette_red }}"
+theme[proc_box]="{{ palette_accent }}"
+theme[div_line]="{{ palette_muted }}"
 
-theme[temp_start]="{{ status_success }}"
-theme[temp_mid]="{{ status_warning }}"
-theme[temp_end]="{{ status_error }}"
+theme[temp_start]="{{ palette_green }}"
+theme[temp_mid]="{{ palette_yellow }}"
+theme[temp_end]="{{ palette_red }}"
 
 theme[cpu_start]="{{ btop_cpu_start }}"
 theme[cpu_mid]="{{ btop_cpu_mid }}"
 theme[cpu_end]="{{ btop_cpu_end }}"
 
-theme[free_start]="{{ btop_free_start }}"
-theme[free_mid]="{{ btop_free_mid }}"
-theme[free_end]="{{ btop_free_end }}"
+theme[free_start]="{{ palette_magenta }}"
+theme[free_mid]="{{ palette_blue }}"
+theme[free_end]="{{ palette_cyan }}"
 
-theme[cached_start]="{{ btop_cpu_start }}"
-theme[cached_mid]="{{ btop_cpu_mid }}"
-theme[cached_end]="{{ btop_cpu_end }}"
+theme[cached_start]="{{ palette_blue }}"
+theme[cached_mid]="{{ palette_cyan }}"
+theme[cached_end]="{{ palette_magenta }}"
 
-theme[available_start]="{{ status_success }}"
-theme[available_mid]="{{ btop_cpu_start }}"
-theme[available_end]="{{ btop_cpu_mid }}"
+theme[available_start]="{{ palette_yellow }}"
+theme[available_mid]="{{ palette_red }}"
+theme[available_end]="{{ palette_red }}"
 
-theme[used_start]="{{ btop_cpu_start }}"
-theme[used_mid]="{{ btop_cpu_mid }}"
-theme[used_end]="{{ btop_cpu_end }}"
+theme[used_start]="{{ palette_green }}"
+theme[used_mid]="{{ palette_cyan }}"
+theme[used_end]="{{ palette_blue }}"
 
-theme[download_start]="{{ btop_cpu_start }}"
-theme[download_mid]="{{ btop_cpu_mid }}"
-theme[download_end]="{{ btop_cpu_end }}"
+theme[download_start]="{{ palette_yellow }}"
+theme[download_mid]="{{ palette_red }}"
+theme[download_end]="{{ palette_red }}"
 
-theme[upload_start]="{{ btop_net_up_start }}"
-theme[upload_mid]="{{ btop_net_up_end }}"
-theme[upload_end]="{{ btop_cpu_mid }}"
+theme[upload_start]="{{ palette_green }}"
+theme[upload_mid]="{{ palette_cyan }}"
+theme[upload_end]="{{ palette_blue }}"
 
-theme[process_start]="{{ btop_cpu_start }}"
-theme[process_mid]="{{ btop_cpu_mid }}"
-theme[process_end]="{{ btop_cpu_end }}"
+theme[process_start]="{{ palette_cyan }}"
+theme[process_mid]="{{ palette_blue }}"
+theme[process_end]="{{ palette_magenta }}"
 
 theme[gradient_color_0]="{{ btop_g0 }}"
 theme[gradient_color_1]="{{ btop_g1 }}"

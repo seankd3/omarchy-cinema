@@ -1,0 +1,5 @@
+# One calm accent outline on every box.
+theme[cpu_box]="#3d9ad1"
+theme[mem_box]="#3d9ad1"
+theme[net_box]="#3d9ad1"
+theme[proc_box]="#3d9ad1"

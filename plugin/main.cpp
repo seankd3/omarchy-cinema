@@ -1780,6 +1780,10 @@ const vec3  CINEMA_BACKGROUND = {}, CINEMA_MUTED = {};
                 glBindTexture(GL_TEXTURE_2D, g->wallpaper);
                 const auto pixels = std::exchange(g->wallpaperPixels, {});
                 upload(GL_RGBA8, g->wallpaperWidth, g->wallpaperHeight, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data(), GL_LINEAR);
+                // Trilinear, so fine detail drawn smaller than its pixels
+                // (stipple, dot maps) blends instead of shimmering.
+                glGenerateMipmap(GL_TEXTURE_2D);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
             }
             const auto proj = g_pHyprRenderer->projectBoxToTarget(ctx, CBox{0, 0, monitor->m_transformedSize.x, monitor->m_transformedSize.y});
             const auto set  = [&] { setUniforms(gpu.backdrop, monitor, state.drawn, state.answered, proj, CBox{0, 0, monitor->m_size.x, monitor->m_size.y}); };
