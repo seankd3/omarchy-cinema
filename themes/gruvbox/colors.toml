@@ -1,0 +1,59 @@
+mode = "dark"
+
+# Gruvbox: a warm analog studio at night. Gruvbox Material's warm greys for
+# the glass, its cream for text, and amber for focus and selection, lit by
+# lamplight on the wood. Muted text is the Gruvbox grey, 4.5:1 on the glass.
+accent = "#d8a657"
+selection = "#504945"
+muted = "#b0a18b"
+
+background = "#282828"
+dark_background = "#1f1e1d"
+darker_background = "#181716"
+lighter_background = "#32302f"
+
+foreground = "#d4be98"
+dark_foreground = "#bdae93"
+light_foreground = "#ddc7a1"
+bright_foreground = "#ebdbb2"
+
+active_border_color = "#d8a657"
+active_tab_background = "#d8a657"
+hyprland_active_border = "rgba(e78a4eee) rgba(d8a657ee) 45deg"
+hyprland_inactive_border = "rgba(5a524caa)"
+
+red = "#ea6962"
+yellow = "#d8a657"
+orange = "#e78a4e"
+green = "#a9b665"
+cyan = "#89b482"
+blue = "#7daea3"
+magenta = "#d3869b"
+brown = "#b07a52"
+
+bright_red = "#ef8079"
+bright_yellow = "#e3b874"
+bright_green = "#b8c47c"
+bright_cyan = "#9cc295"
+bright_blue = "#93bdb3"
+bright_magenta = "#dc9caf"
+
+# Warm smoked glass (film.lua).
+glass = "0.64"
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the lamplight pooled round the
+# windows, exp(-d / 110).
+reach = "700"
+
+# Material tokens (tools/theme-build.py)
+radius = "3"
+control_shape = "match"
+line = "foreground"
+line_width = "1"
+elevation = "bevel"
+label_font = "mono"
+label_case = "upper"
+label_tracking = "0.08"
+label_weight = "600"
+alert = "orange"

@@ -1,0 +1,59 @@
+mode = "dark"
+
+# Catppuccin Mocha: velvet twilight. Base, mantle and crust for the glass, the
+# mauve for focus and selection, and lavender, pink and peach for the soft
+# aurora behind it. Subtext0 is the muted text, 4.5:1 on every glass shade.
+accent = "#cba6f7"
+selection = "#45405e"
+muted = "#a6adc8"
+
+background = "#1e1e2e"
+dark_background = "#181825"
+darker_background = "#11111b"
+lighter_background = "#313244"
+
+foreground = "#cdd6f4"
+dark_foreground = "#bac2de"
+light_foreground = "#bac2de"
+bright_foreground = "#e4e9fb"
+
+active_border_color = "#cba6f7"
+active_tab_background = "#cba6f7"
+hyprland_active_border = "rgba(cba6f7ee) rgba(f5c2e7ee) 45deg"
+hyprland_inactive_border = "rgba(45475aaa)"
+
+red = "#f38ba8"
+yellow = "#f9e2af"
+orange = "#fab387"
+green = "#a6e3a1"
+cyan = "#94e2d5"
+blue = "#89b4fa"
+magenta = "#f5c2e7"
+brown = "#b0857b"
+
+bright_red = "#f5a0b8"
+bright_yellow = "#fbe9c2"
+bright_green = "#b8e9b4"
+bright_cyan = "#a9e8de"
+bright_blue = "#a0c3fb"
+bright_magenta = "#f8d2ee"
+
+# Soft frosted glass, a little thicker and wider frosted than the others, so
+# the aurora behind it reads as glow, not shapes (film.lua).
+glass = "0.66"
+frost = "4"
+
+# Reaches furthest (contract.glsl, REACH): the warm halo, exp(-d / 120).
+reach = "700"
+
+# Material tokens (tools/theme-build.py)
+radius = "16"
+control_shape = "pill"
+line = "foreground"
+line_width = "1"
+elevation = "shadow"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.01"
+label_weight = "600"
+alert = "red"
