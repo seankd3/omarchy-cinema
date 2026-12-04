@@ -5,7 +5,8 @@
 // round every window. The foam's white catches a paper-gold gleam that
 // travels across the print and gathers where a window's frame meets it.
 // Windows cast soft sumi-lacquer shadows on the sea; the focused one wears
-// one gold hairline. Dictating, the swell rises.
+// one gold hairline. Through every window's sumi glass the whole print still
+// reads, its wave, sky and foam. Dictating, the swell rises.
 
 const vec3 LACQUER = vec3(0.050, 0.050, 0.075);
 const vec3 INDIGO = vec3(0.118, 0.165, 0.243);
@@ -14,6 +15,9 @@ const vec3 FOAM_BLUE = vec3(0.400, 0.560, 0.640);
 const vec3 GOLD = vec3(0.863, 0.843, 0.729);
 const vec3 CARP = vec3(0.902, 0.765, 0.518);
 const vec3 HAIRLINE = vec3(0.330, 0.330, 0.427);
+// The brightest the print shows under the glass (sRGB luma): paper white at
+// glass 0.52 then sits just under where glass.glsl holds muted text at 4.5:1.
+const float CEILING = 0.295;
 // The light falls from above and a little to the left.
 const vec2 LIGHT = vec2(0.25, 1.0);
 
@@ -31,10 +35,21 @@ vec2 lens(vec2 px, vec2 sway) {
     return mid + (px - mid) / zoom + lean + sway;
 }
 
-// What the glass shows of the print: its colour kept, its light held near
-// the background's depth so text over it reads.
-vec3 underGlass(vec3 photo, float hold) {
-    return mix(photo, background, clamp(hold + luma(photo) * 0.9 - 0.2, hold, 0.9));
+// How much of px is the print's foam: its bright, unsaturated paper white,
+// not the warm sky.
+float foamOf(vec3 c) {
+    float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+    return smoothstep(0.62, 0.85, luma(c)) * (1.0 - smoothstep(0.08, 0.20, chroma));
+}
+
+// What the glass shows of the print: the whole woodblock, its light eased
+// down a soft knee so paper white lands just under the glass's 4.5:1 hold
+// (glass.glsl) instead of clipping to flat grey there. The sky keeps its
+// washi peach and the wave its Prussian blue; the foam, `foam` of it, turns
+// the wave's indigo, white paper seen through sumi glass.
+vec3 underGlass(vec3 photo, float foam) {
+    vec3 c = photo * (CEILING * 1.3 / (luma(photo) + 0.3));
+    return mix(c, WAVE * (luma(c) / luma(WAVE)), 0.5 * foam);
 }
 
 // The sea's slow swell at px: two long waves rolling across each other,
@@ -43,13 +58,6 @@ vec2 swellAt(vec2 px) {
     float grow = (0.5 + 0.5 * smoothstep(0.15, 0.75, px.y / resolution.y)) * (1.0 + voice * 0.8);
     return vec2(sin(px.x * 0.0065 + px.y * 0.0030 + cycle(12.0) * TAU),
                 cos(px.y * 0.0090 - px.x * 0.0020 - cycle(10.0) * TAU)) * 1.3 * grow;
-}
-
-// How much of px is the print's foam: its bright, unsaturated paper white,
-// not the warm sky.
-float foamOf(vec3 c) {
-    float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-    return smoothstep(0.62, 0.85, luma(c)) * (1.0 - smoothstep(0.08, 0.20, chroma));
 }
 
 // One-shot answers: x = foam-blue ink, y = paper-gold light; `bend` moves
@@ -141,15 +149,15 @@ vec4 backdrop(vec2 px) {
     vec2 a = answers(px, bend);
     vec3 photo = wallpaperAt(lens(px, swellAt(px) + flow + bend));
 
-    // Under the lacquer glass the print shows held low, so text reads.
-    vec3 col = underGlass(photo, 0.45);
+    // Under the sumi glass the whole print shows, eased so text reads.
+    float foam = foamOf(photo);
+    vec3 col = underGlass(photo, foam);
     if (nearest > -1.0) {
         vec3 world = photo;
         vec2 uv = px / resolution;
 
         // The foam catches paper gold: a gleam travelling slowly across the
         // print every 20 s, and a steady one where a window's frame meets it.
-        float foam = foamOf(photo);
         float sweep = dot(uv, vec2(0.86, 0.5)) - (cycle(20.0) * 2.0 - 0.45);
         float gleam = exp(-sweep * sweep * 60.0) * 0.16 + exp(-max(nearest, 0.0) / 40.0) * 0.20 + voice * 0.12;
         world = mix(world, GOLD, foam * gleam);
