@@ -1,0 +1,4 @@
+# Liquid Glass dictation popup. Voxtype's Quickshell OSD loads it from the
+# current theme in the colors of its colors.toml.
+name = "liquid-glass"
+qml_entry = "voxtype-osd-liquid-glass.qml"

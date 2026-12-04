@@ -1,6 +1,6 @@
 # Omarchy Live Themes
 
-A live-theming toolkit, seven showcase themes, and live material upgrades for
+A live-theming toolkit, eight showcase themes, and live material upgrades for
 all 24 stock [Omarchy](https://omarchy.org) themes whose background is alive and
 drawn around your windows, in the same frame as the windows. Windows turn to
 glass with their text kept solid, and Files, its folders, btop, T3 Code, the
@@ -21,7 +21,7 @@ world keeps moving while you can see it, and holds still with *No animations*.
 | ![Jarvis](themes/jarvis/preview.png) **Jarvis** (Iron Man) | ![Tron Legacy](themes/tron-legacy/preview.png) **Tron Legacy** |
 | ![Oblivion](themes/oblivion/preview.png) **Oblivion** | ![Evangelion](themes/evangelion/preview.png) **Evangelion** |
 | ![The Matrix](themes/the-matrix/preview.png) **The Matrix** | ![Roadster](themes/roadster/preview.png) **Roadster** (the 2026 Tesla Roadster's UI) |
-| ![Wii](themes/wii/preview.png) **Wii** (Nintendo Wii System Menu) | |
+| ![Wii](themes/wii/preview.png) **Wii** (Nintendo Wii System Menu) | ![Liquid Glass](themes/liquid-glass/preview.png) **Liquid Glass** (optical frosted crystal & chromatic rims) |
 
 ## Upgraded stock Omarchy themes (24)
 
