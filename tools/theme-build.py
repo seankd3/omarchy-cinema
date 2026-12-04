@@ -27,6 +27,12 @@ ANSI_KEYS = (
     "muted", "bright_red", "bright_green", "bright_yellow", "bright_blue",
     "bright_magenta", "bright_cyan", "bright_foreground",
 )
+MOTION_PRESETS = {
+    "glide": (120, 200, 320, "cubic-bezier(0.22, 1, 0.36, 1)", "cubic-bezier(0.16, 1, 0.3, 1)", "cubic-bezier(0.4, 0, 1, 1)"),
+    "snap": (80, 140, 220, "cubic-bezier(0.15, 0.9, 0.2, 1)", "cubic-bezier(0.12, 0.95, 0.2, 1)", "cubic-bezier(0.4, 0, 1, 1)"),
+    "spring": (140, 240, 360, "cubic-bezier(0.34, 1.36, 0.64, 1)", "cubic-bezier(0.22, 1.28, 0.36, 1)", "cubic-bezier(0.4, 0, 0.85, 1)"),
+    "step": (70, 130, 200, "steps(4, end)", "steps(3, end)", "steps(2, end)"),
+}
 HEX_RE = re.compile(r"#[0-9a-fA-F]{6}\b")
 RGBA_RE = re.compile(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)")
 GTK_WINDOW_BGS = {
@@ -150,6 +156,13 @@ def resolve_material(raw, slug):
         label_case = "none"
     label_tracking = max(0.0, min(0.2, float(raw.get("label_tracking", "0"))))
     label_weight = max(300, min(800, int(float(raw.get("label_weight", "400")))))
+    motion_style = raw.get("motion", "glide").strip().lower()
+    if motion_style not in MOTION_PRESETS:
+        motion_style = "glide"
+    reduced_motion = (Path.home() / ".local/state/omarchy/toggles/hypr/no-animations.lua").is_file()
+    m_fast, m_normal, m_slow, ease_std, ease_enter, ease_exit = MOTION_PRESETS[motion_style]
+    if reduced_motion:
+        m_fast = m_normal = m_slow = 0
     alert_key = raw.get("alert", "red").strip().lower()
     palette_map = {
         "red": red, "yellow": yellow, "orange": orange, "green": green,
@@ -373,6 +386,16 @@ def resolve_material(raw, slug):
             "tracking": label_tracking,
             "weight": label_weight,
         },
+        "motion": {
+            "style": motion_style,
+            "reduced": reduced_motion,
+            "fast": m_fast,
+            "normal": m_normal,
+            "slow": m_slow,
+            "easeStandard": ease_std,
+            "easeEnter": ease_enter,
+            "easeExit": ease_exit,
+        },
     }
 
     flat = {
@@ -423,6 +446,13 @@ def resolve_material(raw, slug):
         "label_case": "uppercase" if label_case == "upper" else "none",
         "label_tracking": f"{label_tracking:g}em",
         "label_weight": str(label_weight),
+        "motion_style": motion_style,
+        "motion_fast": f"{m_fast}ms",
+        "motion_normal": f"{m_normal}ms",
+        "motion_slow": f"{m_slow}ms",
+        "ease_standard": ease_std,
+        "ease_enter": ease_enter,
+        "ease_exit": ease_exit,
         "dim_opacity": "76%" if is_light else "72%",
         "bar_bg": glass_sunken if is_light else glass_base,
         "hypr_active": hypr_active,

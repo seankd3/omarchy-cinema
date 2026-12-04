@@ -1,13 +1,30 @@
 /* {{ display_name }} for T3 Code ({{ mode }}): generated from colors.toml by
    tools/theme-build.py. Respects Omarchy's live --omarchy-radius (Corners
-   toggle) and keeps every solid surface >= 10/255 off all four glass shades. */
+   toggle), theme motion tokens, and keeps every solid surface >= 10/255 off
+   all four glass shades. */
 
 :root, .dark {
   --font-mono: monospace, monospace;
   --radius: var(--omarchy-radius, {{ radius }}px);
+  --omarchy-motion-fast: {{ motion_fast }};
+  --omarchy-motion-normal: {{ motion_normal }};
+  --omarchy-motion-slow: {{ motion_slow }};
+  --omarchy-ease-standard: {{ ease_standard }};
+  --omarchy-ease-enter: {{ ease_enter }};
+  --omarchy-ease-exit: {{ ease_exit }};
   --message-surface: {{ accent_soft }} !important;
   --sidebar-row-active: {{ surface_selected }} !important;
   --sidebar-row-selected: {{ surface_selected }} !important;
+}
+
+@keyframes omarchy-enter {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes omarchy-focus {
+  0%, 100% { box-shadow: inset 0 0 0 1px {{ focus }}; }
+  50% { box-shadow: inset 0 0 0 2px {{ focus }}; }
 }
 
 [data-slot="composer-host"],
@@ -31,6 +48,24 @@
   border-radius: min(var(--omarchy-radius, {{ radius }}px), 10px);
 }
 
+[data-slot="button"],
+[data-slot="input"],
+[data-slot="select-trigger"],
+[data-slot="composer-host"],
+[data-thread-item],
+[data-slot="toggle-group"][data-variant="segmented"] [data-slot="toggle"] {
+  transition:
+    background-color var(--omarchy-motion-fast) var(--omarchy-ease-standard),
+    border-color var(--omarchy-motion-fast) var(--omarchy-ease-standard),
+    color var(--omarchy-motion-fast) var(--omarchy-ease-standard),
+    box-shadow var(--omarchy-motion-fast) var(--omarchy-ease-standard),
+    transform var(--omarchy-motion-fast) var(--omarchy-ease-standard);
+}
+
+[data-slot="button"]:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 [data-slot="menu-popup"],
 [data-slot="popover-popup"],
 [data-slot="dialog-popup"],
@@ -39,6 +74,7 @@
   color: {{ text_base }} !important;
   border: {{ line_width }}px solid {{ line_control }} !important;
   box-shadow: {{ elev_overlay }} !important;
+  animation: omarchy-enter var(--omarchy-motion-fast) var(--omarchy-ease-enter) both;
 }
 
 [data-slot="input"],
@@ -65,6 +101,7 @@
 [data-slot="composer-host"]:focus-within {
   border-color: {{ focus }} !important;
   box-shadow: inset 0 0 0 1px {{ focus }} !important;
+  animation: omarchy-focus calc(var(--omarchy-motion-slow) * 6) var(--omarchy-ease-standard) infinite;
 }
 
 [data-slot="toggle-group"][data-variant="segmented"] {
@@ -137,3 +174,18 @@ span.size-6.rounded-full.bg-muted.ring-background {
 [data-slot="scroll-area-thumb"] { background: {{ line_control }} !important; }
 
 ::selection { background: {{ selection }}; color: {{ text_bright }}; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root, .dark {
+    --omarchy-motion-fast: 0ms;
+    --omarchy-motion-normal: 0ms;
+    --omarchy-motion-slow: 0ms;
+  }
+  [data-slot="menu-popup"],
+  [data-slot="popover-popup"],
+  [data-slot="dialog-popup"],
+  [data-slot="tooltip-popup"],
+  [data-slot="composer-host"]:focus-within {
+    animation: none !important;
+  }
+}

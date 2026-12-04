@@ -48,4 +48,47 @@
   --omarchy-label-transform: {{ label_case }};
   --omarchy-label-tracking: {{ label_tracking }};
   --omarchy-label-weight: {{ label_weight }};
+
+  --omarchy-motion-style: {{ motion_style }};
+  --omarchy-motion-fast: {{ motion_fast }};
+  --omarchy-motion-normal: {{ motion_normal }};
+  --omarchy-motion-slow: {{ motion_slow }};
+  --omarchy-ease-standard: {{ ease_standard }};
+  --omarchy-ease-enter: {{ ease_enter }};
+  --omarchy-ease-exit: {{ ease_exit }};
+}
+
+@keyframes omarchy-enter {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes omarchy-focus {
+  0%, 100% { box-shadow: inset 0 0 0 1px {{ focus }}; }
+  50% { box-shadow: inset 0 0 0 2px {{ focus }}; }
+}
+
+@keyframes omarchy-busy {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+[data-omarchy-enter] {
+  animation: omarchy-enter var(--omarchy-motion-normal) var(--omarchy-ease-enter) both;
+}
+
+[data-omarchy-busy] {
+  animation: omarchy-busy calc(var(--omarchy-motion-slow) * 4) var(--omarchy-ease-standard) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --omarchy-motion-fast: 0ms;
+    --omarchy-motion-normal: 0ms;
+    --omarchy-motion-slow: 0ms;
+  }
+  [data-omarchy-enter],
+  [data-omarchy-busy] {
+    animation: none !important;
+  }
 }

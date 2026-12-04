@@ -54,6 +54,10 @@ CSS custom property names follow the JSON path (`--omarchy-<section>-<key>`).
 | `elevation.raised` | `--omarchy-elev-raised` | Inset/zero-blur card edge highlight |
 | `elevation.overlay` | `--omarchy-elev-overlay` | Inset/zero-blur overlay ring |
 | `label.{font,case,tracking,weight}` | `--omarchy-label-{font,transform,tracking,weight}` | Pathbar, header, and UI label style |
+| `motion.style` | `--omarchy-motion-style` | Kinetic preset (`glide`, `snap`, `spring`, `step`) |
+| `motion.{fast,normal,slow}` | `--omarchy-motion-{fast,normal,slow}` | Durations in ms (auto-zeroed when *No animations* is on) |
+| `motion.{easeStandard,easeEnter,easeExit}` | `--omarchy-ease-{standard,enter,exit}` | Easing curves for controls, popups, and exits |
+| `motion.reduced` | `@media (prefers-reduced-motion)` | `true` when Omarchy *No animations* is enabled |
 
 ## 3. Four rules for apps
 
@@ -162,8 +166,8 @@ compositor glass shows through seamlessly.
 
 ## 6. Authoring a theme
 
-A theme states its material once in `colors.toml` (10 optional flat quoted
-keys: `radius`, `control_shape`, `line`, `line_width`, `elevation`,
-`label_font`, `label_case`, `label_tracking`, `label_weight`, `alert`) plus an
-optional `backdrop.frag`. Run `tools/live-theme check <dir>` to verify all four
-guarantees before publishing.
+A theme states its material and motion once in `colors.toml` (11 optional flat
+quoted keys: `radius`, `control_shape`, `line`, `line_width`, `elevation`,
+`label_font`, `label_case`, `label_tracking`, `label_weight`, `alert`,
+`motion`) plus an optional `backdrop.frag`. Run `tools/live-theme check <dir>`
+to verify all four guarantees before publishing.
