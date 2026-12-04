@@ -2,11 +2,11 @@ mode = "dark"
 
 # Ristretto: a dark espresso and its crema in a warm cafe studio. Espresso
 # glass over swirling crema, warm milk ink, and roasted terracotta-peach kept
-# for focus. Muted cocoa-grey reads at 5:1 or better on every background
-# shade.
+# for focus. Muted is Monokai Pro's dimmed1, so the glass can hold it at
+# 4.5:1 and still let the picture through.
 accent = "#f38d70"
 selection = "#403e41"
-muted = "#b0a2a3"
+muted = "#c3b7b8"
 
 background = "#2c2525"
 dark_background = "#211b1b"
@@ -39,8 +39,10 @@ bright_cyan = "#9bf1e1"
 bright_blue = "#f8a788"
 bright_magenta = "#bebffd"
 
-# Espresso glass (film.lua): the crema and its steam read through, warm.
-glass = "0.6"
+# Clear espresso glass (film.lua): the picture behind shows in its own
+# colours, eased under what the glass holds for muted text at 4.5:1
+# (backdrop.frag, CEILING).
+glass = "0.52"
 frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the roasted glow, exp(-d / 120).

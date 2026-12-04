@@ -5,8 +5,11 @@
 // warm espresso-terracotta light drifts across it as from a lamp moving in
 // a cafe. Heat rises off every window's top edge, the picture shimmering
 // above it with a faint steam; windows cast warm shadows, and the focused
-// one wears one peach line. Dictating, the steam lifts and the roast glows
-// along the foot.
+// one wears one peach line, a crema-gold glint sliding round it. Behind the
+// glass the picture keeps its own colours, a little toward crema, its light
+// eased just under what the glass shows with muted text at 4.5:1, so the
+// moon, the curves and the beans show through the pane, never flat grey.
+// Dictating, the steam lifts and the roast glows along the foot.
 
 const vec3 DARK_ROAST = vec3(0.070, 0.055, 0.055);
 const vec3 ESPRESSO = vec3(0.150, 0.122, 0.122);
@@ -16,13 +19,20 @@ const vec3 PEACH = vec3(0.953, 0.553, 0.439);
 const vec3 TERRACOTTA = vec3(0.700, 0.330, 0.230);
 const vec3 STEAM = vec3(0.900, 0.840, 0.820);
 const vec3 BROWN_LINE = vec3(0.350, 0.272, 0.255);
+const vec3 GOLD = vec3(0.976, 0.800, 0.424); // #f9cc6c
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+// The most light the picture may show behind the glass, in linear luminance.
+// glass.glsl holds muted text (#c3b7b8) at 4.5:1: over glass 0.52 of #2c2525
+// it lets the frost reach 0.168 before it pulls a pixel toward grey. This
+// sits under that, for the frost's blur and its dither.
+const float CEILING = 0.15;
 // The lamp hangs above and a little to the right.
 const vec2 LIGHT = vec2(-0.20, 1.0);
 // How far heat rises off a window's top, px.
 const float RISE = 110.0;
 
 float luma(vec3 c) {
-    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return dot(c, LUMA);
 }
 
 // Where px reads the wallpaper: breathing 1% about the screen's middle over
@@ -35,10 +45,16 @@ vec2 lens(vec2 px, vec2 sway) {
     return mid + (px - mid) / zoom + lean + sway;
 }
 
-// What the glass shows of the picture: its colour kept, its light held near
-// the background's depth so text over it reads.
-vec3 underGlass(vec3 photo, float hold) {
-    return mix(photo, background, clamp(hold + luma(photo) * 0.9 - 0.2, hold, 0.9));
+// Behind the glass: the colour keeps its hue, drawn a sixth of the way to
+// crema and a fifth richer, so the glass over it does not grey it, and its
+// light eases from half the ceiling up to it, never past.
+vec3 settled(vec3 c) {
+    c = mix(c, CREMA * luma(c) / luma(CREMA), 0.16);
+    vec3 l = pow(c, vec3(2.2));
+    float y = dot(l, LUMA), knee = CEILING * 0.5;
+    float held = y < knee ? y : knee + (CEILING - knee) * (1.0 - exp(-(y - knee) / (CEILING - knee)));
+    l = max(mix(vec3(y), l, 1.2), 0.0) * (held / max(y, 1e-6));
+    return pow(l, vec3(1.0 / 2.2));
 }
 
 // Rising heat at px, -1 to 1: two layers of it climbing forever without a
@@ -153,8 +169,7 @@ vec4 backdrop(vec2 px) {
     float shimmer = heat > 0.0 ? heatAt(px) : 0.0;
     vec3 photo = wallpaperAt(lens(px, vec2(shimmer * 1.6, shimmer * 0.8) * heat + drag + bend));
 
-    // Under the espresso glass the picture shows held low, so text reads.
-    vec3 col = underGlass(photo, 0.40);
+    vec3 col = photo;
     if (nearest > -1.0) {
         vec3 world = photo;
 
@@ -198,8 +213,11 @@ vec4 backdrop(vec2 px) {
         Window o = window(px, over);
         vec4 r = o.rect;
         float top = exp(-max(px.y - r.y, 0.0) / 90.0);
-        col = mix(col, FOAM, (0.04 * glassStreak(px, r) + 0.04 * top) * o.alpha * inside);
+        col = mix(col, FOAM, (0.05 * glassStreak(px, r) + 0.05 * top) * o.alpha * inside);
     }
+    // Settled behind the glass, and fading out over 24 px round it, where the
+    // glass's frost (sigma 9 px at frost 3) still blurs it in.
+    if (nearest < 24.0) col = mix(col, settled(col), 1.0 - smoothstep(-1.0, 24.0, nearest));
 
     float below;
     if (atBar(px, below)) {
@@ -213,7 +231,8 @@ vec4 backdrop(vec2 px) {
 // Each window's edge: warm espresso glass with a soft rounded rim. The
 // picture outside bends through its outer pixels; a roasted-brown hairline
 // holds it at rest, its top catching the lamp's light; the focused window
-// wears one peach line in a warm glow.
+// wears one peach line in a warm glow. A glint of crema runs round every rim
+// once in 14 s, gold on the focused one, faint foam on the rest.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 20.0) return vec4(0.0);
@@ -222,17 +241,21 @@ vec4 frame(vec2 px, Window w) {
     float flare = windowFlare(w.i, 0.5);
     vec3 outside = worldAt(px + n * 10.0).rgb;
     float top = max(-n.y, 0.0);
+    float k = fract(around(px, w.rect) - cycle(14.0) - float(w.i) * 0.37) - 0.5;
+    float glint = exp(-k * k * 420.0);
 
     float edge = glassSide(d, 5.0);
     vec3 bent = mix(outside, TERRACOTTA, 0.15);
-    vec3 rest = mix(BROWN_LINE, FOAM, 0.30 * top);
-    vec3 tint = focus ? mix(PEACH, FOAM, 0.2 * top) : rest;
+    vec3 rest = mix(mix(BROWN_LINE, FOAM, 0.30 * top), FOAM, glint * 0.35);
+    vec3 tint = focus ? mix(mix(PEACH, FOAM, 0.2 * top), GOLD, glint * 0.85) : rest;
     float line = focus
         ? (1.0 - smoothstep(0.8, 1.8, abs(d - 0.9))) * 0.95
-        : (1.0 - smoothstep(0.35, 1.2, abs(d - 0.5))) * 0.78;
-    float halo = focus ? exp(-max(d, 0.0) / 10.0) * step(0.0, d) * (0.22 + 0.18 * flare) : 0.0;
+        : (1.0 - smoothstep(0.35, 1.2, abs(d - 0.5))) * (0.78 + 0.15 * glint);
+    float off = max(d, 0.0) * step(0.0, d);
+    float halo = focus ? exp(-off / 10.0) * step(0.0, d) * (0.22 + 0.18 * flare) : 0.0;
+    float sheen = glint * exp(-off / 4.0) * step(0.0, d) * (focus ? 0.35 : 0.12);
 
     float a = clamp(max(max(edge * 0.62, line), halo), 0.0, 1.0);
     vec3 col = bent * edge * 0.62 * (1.0 - line) + tint * line + PEACH * halo;
-    return vec4(min(col, vec3(a)), a);
+    return vec4(min(col, vec3(a)) + (focus ? GOLD : FOAM) * sheen, a);
 }
