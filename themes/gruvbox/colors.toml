@@ -1,8 +1,9 @@
 mode = "dark"
 
 # Gruvbox: a warm analog studio at night. Gruvbox Material's warm greys for
-# the glass, its cream for text, and amber for focus and selection, lit by
-# lamplight on the wood. Muted text is the Gruvbox grey, 4.5:1 on the glass.
+# the glass, its cream for text, and amber for focus and selection, over
+# classical paintings in golden-hour sun. Muted text is the Gruvbox grey,
+# 4.5:1 on the glass.
 accent = "#d8a657"
 selection = "#504945"
 muted = "#b0a18b"
@@ -42,9 +43,9 @@ bright_magenta = "#dc9caf"
 glass = "0.64"
 frost = "3"
 
-# Reaches furthest (contract.glsl, REACH): the lamplight pooled round the
-# windows, exp(-d / 110).
-reach = "700"
+# Reaches furthest (contract.glsl, REACH): the dust a dragged window stirs,
+# exp(-d / 30), and its amber, exp(-d / 24) at 0.72 (glowReach 250 px).
+reach = "250"
 
 # Material tokens (tools/theme-build.py)
 radius = "3"

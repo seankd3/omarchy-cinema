@@ -1,8 +1,8 @@
 mode = "dark"
 
-# Tokyo Night: a rain-slicked midnight skyline. Storm indigo glass, the
-# night's blue for focus and selection, its violet and cyan neon reflected in
-# the wet street. Muted text is the comment grey lifted to 4.5:1 on the glass.
+# Tokyo Night: neon twilight. Storm indigo glass over the stock wallpapers,
+# the night's blue for focus and selection, its violet and cyan neon caught on
+# the wet glass. Muted text is the comment grey lifted to 4.5:1 on the glass.
 accent = "#7aa2f7"
 selection = "#2e3c64"
 muted = "#8b94c2"
@@ -42,9 +42,9 @@ bright_magenta = "#c7a9ff"
 glass = "0.62"
 frost = "3"
 
-# Reaches furthest (contract.glsl, REACH): the neon pooling in the seams,
-# exp(-d / 100).
-reach = "700"
+# Reaches furthest (contract.glsl, REACH): the focused window's aura,
+# exp(-d / 26) at 0.75 (glowReach 214 px).
+reach = "250"
 
 # Material tokens (tools/theme-build.py)
 radius = "6"

@@ -1,7 +1,7 @@
 mode = "dark"
 
-# A flight deck in orbit: titanium charcoal panels, instrumentation amber for
-# what is live, and the thin blue of the atmosphere along the planet's limb.
+# Starship at Starbase: titanium charcoal glass over the launch photographs,
+# and instrumentation amber, the colour of the engines, for what is live.
 accent = "#ff9f0a"
 selection = "#3a3a3c"
 # Omarchy's stock dark_foreground: the stock #8e8e93 falls to 4.3:1 on the
@@ -40,14 +40,14 @@ bright_blue = "#b5d0ea"
 bright_magenta = "#ffb3c1"
 
 # Titanium glass (film.lua): solid enough for a flight deck's calm, clear
-# enough that the planet's limb reads through.
+# enough that the launch reads through.
 glass = "0.6"
-# Hyprland's usual frost: the limb and the sunrise read through as light.
+# Hyprland's usual frost: the plume and the sky read through as light.
 frost = "3"
 
-# Reaches furthest (contract.glsl, REACH): the light pooled round the
-# windows, exp(-d / 80) at 0.05 (glowReach 445 px); the arcs show within 70.
-reach = "450"
+# Reaches furthest (contract.glsl, REACH): the focused window's amber,
+# exp(-d / 22) at 0.68 (glowReach 180 px).
+reach = "200"
 
 # Material tokens (tools/theme-build.py)
 radius = "6"
