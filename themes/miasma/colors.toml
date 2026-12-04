@@ -2,10 +2,11 @@ mode = "dark"
 
 # Miasma: warm olive-charcoal haze at dusk. Smoky glass over drifting mist,
 # lichen and a low ochre twilight, bone-grey ink, and moss olive kept for
-# focus. Muted ash reads at 4.9:1 or better on every background shade.
+# focus. Muted ash is lifted until the glass can show the painting and still
+# hold it at 4.5:1.
 accent = "#78824b"
 selection = "#383838"
-muted = "#9a9a8c"
+muted = "#a2a294"
 
 background = "#222222"
 dark_background = "#191919"
@@ -38,9 +39,11 @@ bright_cyan = "#d6b672"
 bright_blue = "#adb77b"
 bright_magenta = "#d19e72"
 
-# Smoky glass (film.lua): the haze drifts behind, never over the text.
-glass = "0.66"
-frost = "4"
+# Smoked glass (film.lua): the painting reads through it, the haze drifts
+# behind, never over the text. The glass holds muted text at 4.5:1, so muted
+# and backdrop.frag's CEILING set how clear.
+glass = "0.52"
+frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the haze a window holds, exp(-d / 110).
 reach = "560"
