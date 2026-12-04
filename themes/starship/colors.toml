@@ -1,0 +1,62 @@
+mode = "dark"
+
+# A flight deck in orbit: titanium charcoal panels, instrumentation amber for
+# what is live, and the thin blue of the atmosphere along the planet's limb.
+accent = "#ff9f0a"
+selection = "#3a3a3c"
+# Omarchy's stock dark_foreground: the stock #8e8e93 falls to 4.3:1 on the
+# lighter glass.
+muted = "#98989d"
+
+background = "#1c1c1e"
+dark_background = "#161618"
+darker_background = "#0e0e10"
+lighter_background = "#2c2c2e"
+
+foreground = "#f5f5f7"
+dark_foreground = "#98989d"
+light_foreground = "#fbfbfd"
+bright_foreground = "#ffffff"
+
+active_border_color = "#ff9f0a"
+active_tab_background = "#ff9f0a"
+hyprland_active_border = "rgba(ff9f0aee)"
+hyprland_inactive_border = "rgba(48484aaa)"
+
+red = "#ff5f4a"
+yellow = "#ffc27a"
+orange = "#ff6a3d"
+green = "#ff9f0a"
+cyan = "#a6dcef"
+blue = "#8fb8de"
+magenta = "#ff8fa3"
+brown = "#b8a99a"
+
+bright_red = "#ff8373"
+bright_yellow = "#ffd8a8"
+bright_green = "#ffb340"
+bright_cyan = "#cdeefa"
+bright_blue = "#b5d0ea"
+bright_magenta = "#ffb3c1"
+
+# Titanium glass (film.lua): solid enough for a flight deck's calm, clear
+# enough that the planet's limb reads through.
+glass = "0.6"
+# Hyprland's usual frost: the limb and the sunrise read through as light.
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the light pooled round the
+# windows, exp(-d / 80) at 0.05 (glowReach 445 px); the arcs show within 70.
+reach = "450"
+
+# Material tokens (tools/theme-build.py)
+radius = "6"
+control_shape = "match"
+line = "foreground"
+line_width = "1"
+elevation = "bevel"
+label_font = "sans"
+label_case = "upper"
+label_tracking = "0.14"
+label_weight = "600"
+alert = "red"

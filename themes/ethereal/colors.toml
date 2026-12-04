@@ -1,0 +1,61 @@
+mode = "dark"
+
+# Cosmic twilight: a periwinkle and peach nebula veil drifting through deep
+# indigo, seen through luminous frosted glass.
+accent = "#7d82d9"
+selection = "#252e56"
+# A touch brighter than Omarchy's stock #6d7db6, so muted text holds 4.5:1
+# on the lighter glass too.
+muted = "#7b8ac2"
+
+background = "#060B1E"
+dark_background = "#040816"
+darker_background = "#030610"
+lighter_background = "#131a3a"
+
+foreground = "#ffcead"
+dark_foreground = "#6d7db6"
+light_foreground = "#c9b8a6"
+bright_foreground = "#ffcead"
+
+active_border_color = "#c2c4f0"
+active_tab_background = "#7d82d9"
+hyprland_active_border = "rgba(7d82d9ee) rgba(ffceadcc) 45deg"
+hyprland_inactive_border = "rgba(252e56aa)"
+
+red = "#ED5B5A"
+yellow = "#E9BB4F"
+orange = "#eb8b54"
+green = "#92a593"
+cyan = "#a3bfd1"
+blue = "#7d82d9"
+magenta = "#c89dc1"
+brown = "#75452a"
+
+bright_red = "#faaaa9"
+bright_yellow = "#f7dc9c"
+bright_green = "#c4cfc4"
+bright_cyan = "#dfeaf0"
+bright_blue = "#c2c4f0"
+bright_magenta = "#ead7e7"
+
+# Luminous frosted glass (film.lua): clear, with a wide frost, so the veil
+# glows through the windows as soft light, never as detail.
+glass = "0.45"
+frost = "4"
+
+# Reaches furthest (contract.glsl, REACH): the veil gathering round the
+# windows, exp(-d / 70) at 0.2 (glowReach 485 px).
+reach = "500"
+
+# Material tokens (tools/theme-build.py)
+radius = "14"
+control_shape = "pill"
+line = "accent"
+line_width = "1"
+elevation = "glow"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.02"
+label_weight = "500"
+alert = "red"

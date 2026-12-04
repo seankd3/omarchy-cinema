@@ -1,0 +1,61 @@
+mode = "dark"
+
+# 1982 at dusk: amber-gold phosphor over deep midnight navy, with the teal
+# of a cassette deck's tape window for the second voice.
+accent = "#faa968"
+selection = "#134e5a"
+# Brighter than Omarchy's stock #2a6b78, so muted text holds 4.5:1 on every
+# glass shade.
+muted = "#5e9ea6"
+
+background = "#05182e"
+dark_background = "#031222"
+darker_background = "#020c17"
+lighter_background = "#0a2540"
+
+foreground = "#f6dcac"
+dark_foreground = "#3f8f8a"
+light_foreground = "#a7c9c6"
+bright_foreground = "#f6dcac"
+
+active_border_color = "#faa968"
+active_tab_background = "#faa968"
+hyprland_active_border = "rgba(faa968ee)"
+hyprland_inactive_border = "rgba(134e5aaa)"
+
+red = "#f85525"
+yellow = "#e97b3c"
+orange = "#faa968"
+green = "#028391"
+cyan = "#8cbfb8"
+blue = "#3f8f8a"
+magenta = "#3f8f8a"
+brown = "#743d1e"
+
+bright_red = "#f85525"
+bright_yellow = "#e97b3c"
+bright_green = "#028391"
+bright_cyan = "#8cbfb8"
+bright_blue = "#faa968"
+bright_magenta = "#3f8f8a"
+
+# Clear glass (film.lua), so the dusk and the horizon grid read through.
+glass = "0.55"
+# Hyprland's usual frost: the dusk glows through as colour, the grid as haze.
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the sunset light pooled round
+# each window, exp(-d / 55) lighting the grid at 0.7 (glowReach 450 px).
+reach = "450"
+
+# Material tokens (tools/theme-build.py)
+radius = "2"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "bevel"
+label_font = "mono"
+label_case = "upper"
+label_tracking = "0.12"
+label_weight = "600"
+alert = "red"
