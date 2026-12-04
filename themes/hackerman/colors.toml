@@ -39,14 +39,14 @@ bright_cyan = "#d1fffe"
 bright_blue = "#c4d2ed"
 bright_magenta = "#cddbf4"
 
-# Clear glass (film.lua), so the signal mesh and its traces read through.
+# Clear glass (film.lua), so the Hackerman wallpaper reads through.
 glass = "0.45"
-# Hyprland's usual frost: the mesh reads through as a faint glow.
+# Hyprland's usual frost: the wallpaper reads through as a soft glow.
 frost = "3"
 
-# Reaches furthest (contract.glsl, REACH): the mesh waking round a window,
-# exp(-d / 70) lighting its packets at 0.8 (glowReach 580 px).
-reach = "600"
+# Reaches furthest (contract.glsl, REACH): a moving window bending the
+# wallpaper behind it, 6 px by exp(-d / 90), under 0.05 px by 430 px.
+reach = "450"
 
 # Material tokens (tools/theme-build.py)
 radius = "0"
