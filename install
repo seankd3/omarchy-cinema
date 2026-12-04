@@ -338,10 +338,20 @@ EOF
 
 # Emit the universal runtime contract (theme.json + theme.css) on every theme
 # switch, including stock Omarchy themes, so any app adopting the protocol
-# inherits every Omarchy theme live.
+# inherits every Omarchy theme live. Install the builder and contract template
+# into ~/.local/share/omarchy-cinema so moving this checkout does not break it.
 contract_hook=~/.config/omarchy/hooks/theme-set.d/omarchy-live-theme-contract
 if [[ -z $remove ]]; then
-  printf '#!/bin/bash\n# Emits theme.json and theme.css for the applied theme.\ntheme=~/.local/state/omarchy/current/theme\n[[ -f $theme/colors.toml ]] || exit 0\nexec python3 %q --contract "$theme" >/dev/null\n' "$here/tools/theme-build.py" | made "$contract_hook" 755
+  made ~/.local/share/omarchy-cinema/tools/theme-build.py 755 <"$here/tools/theme-build.py"
+  made ~/.local/share/omarchy-cinema/templates/theme.css.tpl 644 <"$here/templates/theme.css.tpl"
+  made "$contract_hook" 755 <<'EOF'
+#!/bin/bash
+# Emits theme.json and theme.css atomically for the applied theme.
+theme=~/.local/state/omarchy/current/theme
+builder=~/.local/share/omarchy-cinema/tools/theme-build.py
+[[ -f $theme/colors.toml && -f $builder ]] || exit 0
+exec python3 "$builder" --contract "$theme" >/dev/null
+EOF
 fi
 
 # Foot is glass under a film too: Hyprland blurs, and so turns to glass,
