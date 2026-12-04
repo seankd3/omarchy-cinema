@@ -1,6 +1,7 @@
-# Omarchy's hand-crafted retro-82 btop.theme, with the CPU graph on its own
-# orange ramp. tools/theme-build.py lays it on the glass and holds each color
-# to its contrast floor.
+# Omarchy's hand-crafted retro-82 btop.theme, with the CPU graph sinking
+# through the sunset: cream sky, amber, then ember at full load.
+# tools/theme-build.py lays it on the glass and holds each color to its
+# contrast floor.
 theme[main_fg]="#f6dcac"
 theme[title]="#3f8f8a"
 theme[hi_fg]="#8cbfb8"
@@ -16,8 +17,8 @@ theme[div_line]="#134e5a"
 theme[temp_start]="#a7c9c6"
 theme[temp_mid]="#8cbfb8"
 theme[temp_end]="#028391"
-theme[cpu_start]="#faa968"
-theme[cpu_mid]="#e97b3c"
+theme[cpu_start]="#f6dcac"
+theme[cpu_mid]="#faa968"
 theme[cpu_end]="#f85525"
 theme[free_start]="#faa968"
 theme[free_mid]="#e97b3c"
