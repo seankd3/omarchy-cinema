@@ -2,7 +2,8 @@ mode = "dark"
 
 # Nord: arctic polar twilight. Polar Night for the glass, Frost's ice cyan for
 # focus and selection, Snow Storm for text, and Aurora's green and violet for
-# the ribbons in the sky. Muted text is lifted to 4.5:1 on the glass.
+# the veil of light along the top of the sky. Muted text is lifted to 4.5:1
+# on the glass.
 accent = "#88c0d0"
 selection = "#434c5e"
 muted = "#a9b3c6"
@@ -38,12 +39,13 @@ bright_cyan = "#8fbcbb"
 bright_blue = "#9cb8d4"
 bright_magenta = "#c7a6c1"
 
-# Cold glass, clear enough for the aurora to read through (film.lua).
+# Cold glass, clear enough for the wallpaper to read through (film.lua).
 glass = "0.66"
 frost = "3"
 
-# Reaches furthest (contract.glsl, REACH): the ice glow, exp(-d / 90).
-reach = "650"
+# Reaches furthest (contract.glsl, REACH): the ice glow, exp(-d / 20) at
+# 0.72 (glowReach 164 px).
+reach = "200"
 
 # Material tokens (tools/theme-build.py)
 radius = "4"
