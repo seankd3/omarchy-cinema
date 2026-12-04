@@ -1,18 +1,34 @@
 // omarchy-cinema contract 17
 // Solitude: Omarchy's own Solitude photographs (the figure on the pole, the
 // wreckage, the climb, the ether, the eye) kept as they are, overcast and
-// monochrome, brought alive. The picture breathes a percent nearer and back
-// every 60 s and leans toward the window in hand; mist drifts slowly across
-// it, thicker near the ground, and now and then a thin glint of rain runs
-// down it. The light is soft and comes from everywhere above, so the windows
-// cast only a low diffuse shadow beneath them. Every window has the soft 6 px
-// corners of stock Solitude and its border's slate-to-mist gradient at 45
-// degrees. A landing sends ripples out across the picture, bending it as
-// water does; speaking brings the rain on a little harder.
+// monochrome, brought alive. Behind the glass the paper's light folds down in
+// its own warm hue under the glass's 4.5:1 hold, so the figure reads through
+// every pane and never flattens to grey. The picture breathes a percent
+// nearer and back every 60 s and leans toward the window in hand; mist
+// drifts slowly across it, thicker near the ground, and now and then a thin
+// glint of rain runs down it. The light is soft and comes from everywhere
+// above, so the windows cast only a low diffuse shadow beneath them. Every
+// window has the soft 6 px corners of stock Solitude and its border's
+// slate-to-mist gradient at 45 degrees. A landing sends ripples out across
+// the picture, bending it as water does; speaking brings the rain on a
+// little harder.
 
 const vec3 MIST = vec3(0.79, 0.80, 0.80);   // #cacccc, overcast light
 const vec3 SLATE = vec3(0.475, 0.506, 0.525); // #798186, the stock accent
 const vec3 WET = vec3(0.62, 0.66, 0.69);
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// The brightest the world may be where the glass reads it: muted (#9aa0a4)
+// keeps 4.5:1 over it on the lightest glass shade (lighter_background at
+// glass 0.52), with room for the frost's dither. Lighter than KNEE, light
+// bends smoothly toward CEILING in its own hue (sRGB luma).
+const float KNEE = 0.18, CEILING = 0.32;
+
+vec3 underGlass(vec3 c) {
+    float y = dot(c, LUMA), over = max(y - KNEE, 0.0);
+    float held = y - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    return c * held / max(y, 1e-4);
+}
 
 // The wallpaper, alive: drawn 0.5% to 1.5% nearer, breathing every 60 s, and
 // leaning toward the focused window within the margin that leaves, so its
@@ -167,15 +183,21 @@ vec4 backdrop(vec2 px) {
         float line = 1.0 - smoothstep(0.3, 1.1, abs(below));
         light += mix(SLATE, MIST, uv.x) * line * (0.32 + 0.3 * voice);
     }
-    return vec4(1.0 - (1.0 - col) * exp(-light * 1.2), 1.0);
+    vec3 shown = 1.0 - (1.0 - col) * exp(-light * 1.2);
+
+    // Drawn coarse, the world is the glass's alone (its frost, and the frames'
+    // glass), so the paper's light folds under the hold there and nowhere
+    // else.
+    return vec4(spread > 0.0 ? underGlass(shown) : shown, 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): a pane with soft 6 px corners.
 // Its outer four pixels show the picture bent through the glass; one
 // hairline traces it in stock Solitude's border gradient, slate to mist at
 // 45 degrees, quiet on the others and clear on the window in hand, which
-// holds a faint halo of mist. Light passing behind the edge catches the
-// hairline.
+// holds a faint halo of mist. The overcast falls from above, so each
+// hairline holds the most light along its top edge, and light passing
+// behind the edge catches it.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 24.0) return vec4(0.0);
@@ -183,12 +205,15 @@ vec4 frame(vec2 px, Window w) {
     vec4 r = w.rect;
     vec2 n = edgeNormal(px, r, w.rounding);
     vec3 behind = worldAt(px + n * 10.0).rgb;
-    float passing = smoothstep(0.25, 0.7, dot(behind, vec3(0.33)));
+    // The world is drawn folded under the hold (backdrop()), so the paper's
+    // light reads up to CEILING there.
+    float passing = smoothstep(KNEE - 0.04, CEILING, dot(behind, LUMA));
+    float sky = 0.5 - 0.5 * n.y;
     float diag = clamp(dot(px - r.xy, vec2(0.7071)) / max(0.7071 * (r.z + r.w), 1.0), 0.0, 1.0);
     vec3 gradient = mix(SLATE, MIST, diag);
-    vec3 tint = focus ? gradient : mix(vec3(0.15, 0.16, 0.17), gradient, 0.25 + 0.25 * w.lift);
+    vec3 tint = focus ? gradient : mix(vec3(0.15, 0.16, 0.17), gradient, 0.2 + 0.25 * w.lift + 0.25 * sky);
     float hair = 1.0 - smoothstep(0.35, 1.25, abs(d - 0.5));
-    float rim = min(hair * (focus ? 0.95 : 0.8) * (1.0 + 0.5 * passing), 1.0);
+    float rim = min(hair * (focus ? 0.95 : 0.8) * (0.85 + 0.3 * sky) * (1.0 + 0.5 * passing), 1.0);
     float side = glassSide(d, 4.0);
     float halo = focus ? exp(-max(d, 0.0) / 9.0) * step(0.0, d) * 0.14 : 0.0;
     vec3 col = behind * 1.05 * side * 0.85 * (1.0 - hair) + tint * rim + MIST * halo;
