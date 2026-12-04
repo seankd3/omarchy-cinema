@@ -39,12 +39,14 @@ bright_cyan = "#b0b0b0"
 bright_blue = "#8d8d8d"
 bright_magenta = "#9b9b9b"
 
-# Clear black glass: the pictures behind are near black already, so their
-# relief and the rims read through it.
+# Clear smoked obsidian: the pictures behind are near black already, so
+# their relief and the rims read through it. The white dots and lit edges
+# fold under backdrop.frag's CEILING, so the glass never holds them to grey.
 glass = "0.5"
 
-# A light frost (film.lua): the caustic lines stay razor thin behind it.
-frost = "2"
+# The lightest frost (film.lua): the dots and caustic lines stay razor thin
+# behind it.
+frost = "1"
 
 # Reaches furthest (contract.glsl, REACH): the caustic rims, exp(-d / 26),
 # and the seams where two windows' light meets.
