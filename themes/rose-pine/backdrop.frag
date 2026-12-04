@@ -2,10 +2,11 @@
 // Rosé Pine: Dawn. The wallpaper Omarchy shows, its warm dawn artwork kept
 // crystal clear, breathing a hair closer and back and leaning toward the
 // focus, with a thin morning mist drifting low across it. Windows are panes
-// of morning mist floating over it, each rimmed in dawn light, rose toward
-// the sun and pine-teal away, with diffuse lilac shadows. A dragged pane
-// leaves a trail of rose petal light, a landing sends pond ripples through
-// the mist, and dictation raises a gold sun from the foot of the screen.
+// of parchment glass the artwork glows through, its darks lifted just enough
+// for the ink, each rimmed in dawn light, rose toward the sun and pine-teal
+// away, with diffuse lilac shadows. A dragged pane leaves a trail of rose
+// petal light, a landing sends pond ripples through the mist, and dictation
+// raises a gold sun from the foot of the screen.
 // Focus is a halo whose light drifts round the pane from foam through iris
 // to rose.
 
@@ -25,6 +26,14 @@ vec3 dawnHue(float at) {
     vec3 c = mix(FOAM, IRIS, smoothstep(0.0, 0.34, at));
     c = mix(c, ROSE, smoothstep(0.33, 0.67, at));
     return mix(c, FOAM, smoothstep(0.66, 1.0, at));
+}
+
+// `c` raised in warm ivory light until its luma reaches `least`, and no
+// further: an even lift (SURFACE's luma is 0.982), so its colour stays as
+// vivid; light colours untouched.
+vec3 morning(vec3 c, float least) {
+    float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return min(c + SURFACE * (max(least - y, 0.0) / 0.982), vec3(1.0));
 }
 
 // The wallpaper at q as the morning holds it: 2% closer than Omarchy draws
@@ -163,10 +172,12 @@ vec4 backdrop(vec2 px) {
         col = mix(col, SURFACE, min(a.x, 1.0) * 0.7);
     }
 
-    // Morning-mist glass: the dawn blooms through, softened, with a faint
-    // rose light caught along the top of the pane.
+    // Parchment glass: the dawn itself under the pane, its darks lifted just
+    // far enough that muted ink keeps 4.5:1 on every glass shade, out to the
+    // frost's reach past the edge; a faint rose light along the pane's top.
+    col = mix(col, world, inside);
+    col = morning(col, 0.76 * (1.0 - smoothstep(0.0, 32.0, nearest)));
     if (inside > 0.0) {
-        col = mix(col, mix(world, SURFACE, 0.45), inside);
         int over = seen.over;
         if (over >= 0) {
             Window o = window(px, over);

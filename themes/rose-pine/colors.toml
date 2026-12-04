@@ -40,9 +40,10 @@ bright_cyan = "#d7827e"
 bright_blue = "#56949f"
 bright_magenta = "#907aa9"
 
-# Morning-mist glass (film.lua): soft enough that the dawn colours bloom
-# through, frosted wide so they stay mist.
-glass = "0.76"
+# Parchment glass (film.lua): clear enough that the dawn artwork glows
+# through, frosted wide so it stays soft. The film lifts the artwork's darks
+# under each pane so muted ink keeps 4.5:1 on every shade without the hold.
+glass = "0.58"
 frost = "4"
 
 # Reaches furthest (contract.glsl, REACH): a lifted pane's petal light,
