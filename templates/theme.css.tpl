@@ -28,6 +28,7 @@
 
   --omarchy-line-base: {{ line_base }};
   --omarchy-line-control: {{ line_control }};
+  --omarchy-line-selected: {{ line_selected }};
   --omarchy-line-width: {{ line_width }}px;
 
   --omarchy-status-error: {{ status_error }};
@@ -51,6 +52,7 @@
   --omarchy-radius-control: {{ control_radius }}px;
   --omarchy-elev-raised: {{ elev_raised }};
   --omarchy-elev-overlay: {{ elev_overlay }};
+  --omarchy-elev-fill: {{ fill_raised }};
 
   --omarchy-label-font: {{ label_font }};
   --omarchy-label-transform: {{ label_case }};

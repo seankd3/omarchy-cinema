@@ -40,7 +40,8 @@ headerbar {
 }
 
 .nautilus-pathbar {
-  background: {{ surface_base }};
+  background: {{ fill_raised }};
+  box-shadow: {{ elev_raised }};
   border: {{ line_width }}px solid {{ line_control }};
   border-radius: {{ control_radius }}px;
 }
@@ -68,12 +69,13 @@ placessidebar row,
 placessidebar row:hover,
 .navigation-sidebar row:hover {
   background: {{ surface_hover }};
+  box-shadow: inset 0 0 0 {{ line_width }}px {{ line_base }};
 }
 
 placessidebar row:selected,
 .navigation-sidebar row:selected {
-  background: {{ surface_selected }};
-  box-shadow: inset 0 0 0 {{ line_width }}px {{ focus }};
+  background: {{ fill_selected }};
+  box-shadow: inset 3px 0 0 {{ focus }}, inset 0 0 0 {{ line_width }}px {{ line_selected }};
   color: {{ text_base }};
 }
 
@@ -99,7 +101,7 @@ placessidebar row:selected image,
 }
 
 .nautilus-grid-view gridview > child:selected {
-  background: {{ surface_selected }};
+  background: {{ fill_selected }};
   box-shadow: inset 0 0 0 2px {{ focus }};
 }
 
@@ -128,7 +130,8 @@ rubberband {
 }
 
 .floating-bar {
-  background: {{ surface_overlay }};
+  background: {{ fill_raised }};
+  box-shadow: {{ elev_raised }};
   border: {{ line_width }}px solid {{ line_control }};
   border-radius: {{ control_radius }}px;
   color: {{ text_base }};
@@ -142,8 +145,19 @@ button {
 }
 
 button.suggested-action {
-  background: {{ accent_fill }};
+  background: {{ fill_accent }};
+  box-shadow: {{ elev_accent }};
   color: {{ text_on_accent }};
+}
+
+button.suggested-action:hover {
+  background: {{ accent_hover }};
+}
+
+.card {
+  background: {{ fill_raised }};
+  border: {{ line_width }}px solid {{ line_base }};
+  box-shadow: {{ elev_raised }};
 }
 
 entry,
@@ -159,7 +173,7 @@ entry:focus-within {
 }
 
 popover > contents {
-  background: {{ surface_overlay }};
+  background: {{ fill_raised }};
   border: {{ line_width }}px solid {{ line_control }};
   border-radius: {{ card_radius }}px;
   box-shadow: {{ elev_overlay }};
