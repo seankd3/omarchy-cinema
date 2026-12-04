@@ -4,9 +4,9 @@ mode = "dark"
 # periwinkle and peach, seen through luminous frosted glass.
 accent = "#7d82d9"
 selection = "#252e56"
-# A touch brighter than Omarchy's stock #6d7db6, so muted text holds 4.5:1
-# on the lighter glass too.
-muted = "#7b8ac2"
+# Brighter than Omarchy's stock #6d7db6, so muted text holds 4.5:1 on glass
+# that lets the picture glow through (backdrop.frag, CEILING).
+muted = "#98a4dc"
 
 background = "#060B1E"
 dark_background = "#040816"
@@ -40,8 +40,10 @@ bright_blue = "#c2c4f0"
 bright_magenta = "#ead7e7"
 
 # Luminous frosted glass (film.lua): clear, with a wide frost, so the
-# wallpaper glows through the windows as soft light, never as detail.
-glass = "0.45"
+# wallpaper glows through the windows as soft light, never as detail, its
+# light eased just under where muted text holds 4.5:1 (backdrop.frag,
+# CEILING).
+glass = "0.5"
 frost = "4"
 
 # Reaches furthest (contract.glsl, REACH): a moving window stirring the
