@@ -11,6 +11,7 @@ folders.json), enforcing contrast, glass-gap, control, and elevation invariants.
 """
 
 import argparse
+import colorsys
 import copy
 import json
 import os
@@ -260,11 +261,38 @@ def resolve_material(raw, slug):
     status_warning = make_status(yellow)
     status_success = make_status(green)
 
-    # High-contrast, glass-safe btop meter & gradient colors
+    # High-contrast, glass-safe btop meter & gradient colors.
+    # CPU / memory / download gradients anchor on the theme's accent so the top
+    # half of the CPU graph never flashes an unrelated hue on load spikes.
     btop_meter_bg = step_until(
         blend(glass_deep, text_base, 0.14 if is_light else 0.18),
         text_base,
         lambda c: glass_gap(c, glasses) >= 10,
+    )
+    btop_cpu_start = step_until(
+        blend(accent_fill, text_muted, 0.42),
+        text_base,
+        lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 3.0,
+    )
+    btop_cpu_mid = step_until(
+        accent_fill,
+        text_base,
+        lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 3.5,
+    )
+    btop_cpu_end = step_until(
+        blend(accent_fill, text_base, 0.36 if not is_light else 0.42),
+        text_base,
+        lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 4.5,
+    )
+    btop_net_up_start = step_until(
+        status_success["color"],
+        text_base,
+        lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 3.0,
+    )
+    btop_net_up_end = step_until(
+        blend(status_success["color"], accent_fill, 0.45),
+        text_base,
+        lambda c: glass_gap(c, glasses) >= 10 and contrast(c, glass_base) >= 3.5,
     )
     btop_grad = [
         surface_base,
@@ -461,14 +489,14 @@ def resolve_material(raw, slug):
         "scrim_alpha": "0.28" if is_light else "0.52",
         "shell_selected_alpha": "0.18" if is_light else "0.22",
         "btop_meter_bg": btop_meter_bg,
-        "btop_cpu_start": cyan if not is_light else step_until(blend(accent_fill, cyan, 0.3), text_base, lambda c: contrast(c, glass_base) >= 3.0),
-        "btop_cpu_mid": accent_fill,
-        "btop_cpu_end": blue,
+        "btop_cpu_start": btop_cpu_start,
+        "btop_cpu_mid": btop_cpu_mid,
+        "btop_cpu_end": btop_cpu_end,
         "btop_free_start": line_control,
         "btop_free_mid": text_muted,
         "btop_free_end": text_base,
-        "btop_net_up_start": green,
-        "btop_net_up_end": cyan,
+        "btop_net_up_start": btop_net_up_start,
+        "btop_net_up_end": btop_net_up_end,
         "btop_g0": btop_grad[0],
         "btop_g1": btop_grad[1],
         "btop_g2": btop_grad[2],
@@ -709,11 +737,28 @@ def verify_theme(theme_dir):
                    ("selected_fg", "selected_bg"), ("inactive_fg", "main_bg"), ("graph_text", "main_bg")):
         if contrast(btop[fg], btop[bg]) < 4.5:
             problems.append(f"{theme_dir.name}/btop.theme: {fg}/{bg} = {contrast(btop[fg], btop[bg]):.2f} < 4.5")
-    for bk in ("meter_bg", *(f"gradient_color_{i}" for i in range(8))):
+    for bk in (
+        "meter_bg", "cpu_start", "cpu_mid", "cpu_end",
+        "free_start", "free_mid", "free_end",
+        "upload_start", "upload_mid", "upload_end",
+        "temp_start", "temp_mid", "temp_end",
+        *(f"gradient_color_{i}" for i in range(8)),
+    ):
         if bk not in btop:
             problems.append(f"{theme_dir.name}/btop.theme: missing {bk}")
         elif glass_gap(btop[bk], glasses) < 10:
             problems.append(f"{theme_dir.name}/btop.theme: {bk} ({btop[bk]}) gap {glass_gap(btop[bk], glasses)} < 10")
+    # CPU graph gradient must stay hue-coherent (never jump > 45 deg between stops)
+    def _hsv(h):
+        r, g, b = hex_to_rgb(h)
+        return colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    for a_key, b_key in (("cpu_start", "cpu_mid"), ("cpu_mid", "cpu_end")):
+        ha, sa, _ = _hsv(btop[a_key])
+        hb, sb, _ = _hsv(btop[b_key])
+        if sa > 0.15 and sb > 0.15:
+            dh = min(abs(ha - hb), 1.0 - abs(ha - hb)) * 360.0
+            if dh > 45.0:
+                problems.append(f"{theme_dir.name}/btop.theme: {a_key}->{b_key} hue jump {dh:.1f}deg > 45deg")
 
     # Check emitted gtk.css and t3code.css
     problems.extend(check_css_against_contract(files["gtk.css"], contract, f"{theme_dir.name}/gtk.css", allow_window_bg_props=True))
