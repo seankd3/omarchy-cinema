@@ -39,8 +39,9 @@ bright_cyan = "#97cfa5"
 bright_blue = "#93c9c1"
 bright_magenta = "#e0abc4"
 
-# Slate-moss glass (film.lua): the canopy and its light shafts read through.
-glass = "0.62"
+# Slate-moss glass (film.lua): half clear, so the ridge and the mist read
+# through it, the photo under it eased just under the 4.5:1 hold.
+glass = "0.50"
 frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the canopy's lift, exp(-d / 110).
