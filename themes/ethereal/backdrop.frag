@@ -3,15 +3,26 @@
 // the roadster under the stars, kept crystal clear. The picture breathes a
 // little closer and back once a minute and leans toward the focused window;
 // its own brightest points, its stars and the sun through the leaves,
-// shimmer softly as starlight does. The windows are luminous frosted glass:
-// each casts a soft deep shadow, the focused one wears a halo from
-// periwinkle at its foot to peach at its crown that breathes slowly, and a
-// moving window stirs the picture behind it into a wake of stardust
-// (specs/depth.md).
+// shimmer softly as starlight does, and pearl motes drift up through the
+// dark round the windows. The windows are luminous frosted glass: each casts
+// a soft deep shadow, the focused one wears a halo from periwinkle at its
+// foot to peach at its crown, an aurora turning slowly round its rim, that
+// breathes slowly, and a moving window stirs the picture behind it into a
+// wake of stardust. Behind the glass the picture keeps its own colours, its
+// light eased just under what the glass can show and still hold muted text
+// at 4.5:1, so a nebula, the sun in the mist or the roadster glows through
+// the pane and never turns to flat grey (specs/depth.md).
 
 const vec3 PERI = vec3(0.49, 0.51, 0.85);
 const vec3 PEACH = vec3(1.0, 0.81, 0.68);
 const vec3 ORCHID = vec3(0.78, 0.62, 0.76);
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+// The most light the picture may show behind the glass, in linear luminance.
+// glass.glsl holds muted text (#98a4dc) at 4.5:1 where a pane passes 0.046.
+// Over glass 0.5 of #060B1E the picture at this ceiling stays under that,
+// with room for the frost to carry the bright, unheld picture just outside
+// a window into the edge of its pane.
+const float CEILING = 0.06;
 
 // Where the picture is read for px: breathing 1.2 to 1.8% closer once a
 // minute round the screen's middle, leaning up to 10 px toward the focused
@@ -26,6 +37,23 @@ vec2 lens(vec2 px, vec2 stir) {
 
 float luma(vec3 c) {
     return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+// Behind the glass: the picture's light eases from half the ceiling up to
+// it in each pixel's own hue, a little richer, so a nebula, the sun in the
+// mist or the roadster's chrome glows through the pane as colour and never
+// turns to flat grey. Pale light, mist and starlight, eased that far would
+// read as dust, so it turns toward orchid as it eases: twilight seen through
+// the glass.
+vec3 underGlass(vec3 c) {
+    vec3 l = pow(c, vec3(2.2));
+    float y = max(dot(l, LUMA), 1e-6), knee = CEILING * 0.5;
+    float held = y < knee ? y : knee + (CEILING - knee) * (1.0 - exp((knee - y) / (CEILING - knee)));
+    float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+    vec3 twilight = pow(ORCHID, vec3(2.2));
+    l = mix(l, twilight * y / dot(twilight, LUMA), 0.4 * (1.0 - smoothstep(0.08, 0.35, chroma)) * smoothstep(knee, CEILING * 4.0, y));
+    l = max(mix(vec3(y), l, 1.3), 0.0) * held / y;
+    return pow(l, vec3(1.0 / 2.2));
 }
 
 // The picture at p with its own small bright points shimmering: how much
@@ -49,6 +77,32 @@ float sparks(vec2 px, float keep, float seed) {
     if (hash(cell + seed) < keep) return 0.0;
     vec2 at = (cell + 0.25 + 0.5 * vec2(hash(cell + seed + 3.1), hash(cell + seed + 7.7))) * 6.0;
     return exp(-length(px - at) / (0.8 + spread)) / (1.0 + spread);
+}
+
+// The aurora round a window's rim at px: Ethereal's three lights,
+// periwinkle, orchid and peach, laid round it by angle and turning once
+// every 40 s, so its edge shimmers as a thin sky does.
+vec3 aurora(vec2 px, vec4 r) {
+    vec2 q = (px - r.xy - r.zw * 0.5) / max(r.zw, vec2(1.0));
+    float a = (atan(q.y, q.x) / TAU + cycle(40.0)) * TAU;
+    return mix(mix(PERI, ORCHID, 0.5 + 0.5 * sin(a * 2.0)), PEACH, 0.3 + 0.3 * sin(a * 3.0 + 1.7));
+}
+
+// Pearl motes: starlight drifting up through the dark round the windows, a
+// soft point in one 90 px cell in nine, each twinkling on its own phase,
+// pearly from periwinkle through orchid to peach. The field rises 40 cells
+// every 400 s and repeats every 40 cells, so the drift never jumps.
+vec3 motes(vec2 px) {
+    vec2 p = px + vec2(sin(px.y * 0.011 + cycle(23.0) * TAU) * 10.0, cycle(400.0) * 3600.0);
+    vec2 cell = floor(p / 90.0);
+    cell.y = mod(cell.y, 40.0);
+    float seed = hash(cell + 17.0);
+    if (seed < 0.89) return vec3(0.0);
+    vec2 at = (floor(p / 90.0) + 0.2 + 0.6 * vec2(hash(cell + 3.1), hash(cell + 7.7))) * 90.0;
+    float d = length(p - at);
+    float twinkle = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(cycle(7.0) * TAU + seed * 90.0), 2.0);
+    vec3 pearl = mix(mix(PERI, ORCHID, hash(cell + 5.3)), PEACH, 0.6 * hash(cell + 9.1));
+    return pearl * (exp(-d / (1.3 + spread)) + exp(-d / 9.0) * 0.15) * twinkle / (1.0 + spread);
 }
 
 // What happened lately, answered at px: the light it gives, and how it stirs
@@ -81,7 +135,7 @@ vec3 answers(vec2 px, out vec2 stir) {
             float fade = exp(-age * 2.0) * e.w;
             vec2 out_ = normalize(px - rect.xy - rect.zw * 0.5 + 1e-3);
             stir += out_ * 5.0 * sin(front / 30.0) * exp(-abs(front) / 80.0) * fade;
-            light += mix(PERI, PEACH, 0.4) * exp(-abs(front) / 50.0) * 0.08 * fade;
+            light += aurora(px, rect) * (exp(-abs(front) / 50.0) * 0.08 + exp(-abs(front - 6.0) / 10.0) * 0.1) * fade;
         } else if (kind == OPEN) {
             // A bubble of light settles onto the window as it opens.
             if (age > 1.0 || d < -2.0) continue;
@@ -133,11 +187,13 @@ vec4 backdrop(vec2 px) {
             float high = clamp((focused.y + focused.w - px.y) / max(focused.w, 1.0), 0.0, 1.0);
             float breath = 0.5 + 0.5 * sin(cycle(8.0) * TAU);
             float shimmer = 1.0 + 0.25 * voice * sin(fd / 14.0 - cycle(2.0) * TAU);
-            light += mix(PERI, PEACH, 0.15 + 0.7 * high) * exp(-fd / (36.0 + 14.0 * breath)) * step(0.0, fd)
+            vec3 ink = mix(mix(PERI, PEACH, 0.15 + 0.7 * high), aurora(px, focused), 0.45);
+            light += ink * exp(-fd / (36.0 + 14.0 * breath)) * step(0.0, fd)
                    * (0.16 + 0.05 * breath + 0.35 * flare + 0.1 * voice) * shimmer * focusAlpha;
         }
     }
     light += PEACH * min(dust, 1.0) * 0.7 * (1.0 - inside);
+    light += motes(px) * (0.55 + 0.45 * voice) * (1.0 - inside);
     light += answered * mix(1.0, 0.6, inside);
 
     // The glass is luminous: soft light gathers in its upper part, and a
@@ -152,7 +208,8 @@ vec4 backdrop(vec2 px) {
     if (atBar(px, below)) {
         light += PERI * glowLine(abs(below), 1.2, vec2(0.4, 6.0)) * 0.25;
     }
-    return vec4(col + (1.0 - col) * (1.0 - exp(-light * 1.3)), 1.0);
+    col += (1.0 - col) * (1.0 - exp(-light * 1.3));
+    return vec4(mix(col, underGlass(col), inside), 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): luminous frosted glass, softly
@@ -171,9 +228,10 @@ vec4 frame(vec2 px, Window w) {
     float rim = 1.0 - smoothstep(0.5, 1.8, abs(d - 0.5));
     float high = clamp((r.y + r.w - px.y) / max(r.w, 1.0), 0.0, 1.0);
     float top = 0.75 + 0.25 * clamp(-n.y, 0.0, 1.0);
-    vec3 tint = focus ? mix(PERI, PEACH, high) * (0.9 + 0.2 * w.lift) : mix(vec3(0.24, 0.27, 0.46), vec3(0.42, 0.44, 0.66), high);
+    vec3 sky = focus ? mix(mix(PERI, PEACH, high), aurora(px, r), 0.4) : vec3(0.0);
+    vec3 tint = focus ? sky * (0.9 + 0.2 * w.lift) : mix(vec3(0.24, 0.27, 0.46), vec3(0.42, 0.44, 0.66), high);
     float halo = focus ? exp(-max(d, 0.0) / 10.0) * step(0.0, d) * (0.2 + 0.1 * w.lift + 0.2 * windowFlare(w.i, 0.6)) : 0.0;
-    vec3 col = behind * 1.3 * side * 0.85 + tint * rim * top + mix(PERI, PEACH, high) * halo;
+    vec3 col = behind * 1.3 * side * 0.85 + tint * rim * top + sky * halo;
     float a = clamp(max(max(side * 0.85, rim * top), halo), 0.0, 1.0);
     return vec4(col, a);
 }
