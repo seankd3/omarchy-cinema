@@ -44,7 +44,8 @@ FilmOsd {
     readonly property real y0: 22
 
     // A dark pane under the rain, so it reads over any window, fading out at
-    // its ends and bottom; on it, a sparse, quiet wall of code.
+    // its ends and, over its last row, at its bottom; on it, a sparse, quiet
+    // wall of code.
     stillKey: Math.floor(time * 4)
     still: function (ctx) {
         const h = rows * cellH;
@@ -55,6 +56,13 @@ FilmOsd {
         pane.addColorStop(1, tint(background, 0));
         ctx.fillStyle = pane;
         ctx.fillRect(x0 - 20, y0 - 8, w + 40, h + 16);
+        let foot = ctx.createLinearGradient(0, y0 + h - cellH, 0, y0 + h + 8);
+        foot.addColorStop(0, "rgba(0, 0, 0, 0)");
+        foot.addColorStop(1, "rgba(0, 0, 0, 1)");
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = foot;
+        ctx.fillRect(x0 - 20, y0 + h - cellH, w + 40, cellH + 8);
+        ctx.globalCompositeOperation = "source-over";
         ctx.beginPath();
         for (let c = 0; c < columns; c++) {
             for (let r = 0; r < rows; r++) {
@@ -91,17 +99,18 @@ FilmOsd {
             if (r < 0 || r >= rows) continue;
             const hx = x0 + (c + 0.5) * cellW;
             const hy = y0 + (r + 0.5) * cellH;
-            let bloom = ctx.createRadialGradient(hx, hy, 0, hx, hy, 14);
-            bloom.addColorStop(0, tint(accent, 0.28 * a));
+            let bloom = ctx.createRadialGradient(hx, hy, 0, hx, hy, 16);
+            bloom.addColorStop(0, tint(accent, 0.34 * a));
             bloom.addColorStop(1, tint(accent, 0));
             ctx.fillStyle = bloom;
-            ctx.fillRect(hx - 14, hy - 14, 28, 28);
+            ctx.fillRect(hx - 16, hy - 16, 32, 32);
         }
         ctx.globalCompositeOperation = "source-over";
 
         // The tails, a row at a time so each row fades a step further from
         // its head, as plain strokes (a halo on every glyph costs more than it
-        // shows); then the heads, white-hot and lit.
+        // shows), the two just behind the head still pale with its heat; then
+        // the heads, white-hot and lit.
         for (let back = rows - 1; back >= 1; back--) {
             ctx.beginPath();
             for (let c = 0; c < columns; c++) {
@@ -109,7 +118,8 @@ FilmOsd {
                 if (r < 0 || r >= rows || (thinking && back > 4)) continue;
                 glyph(ctx, x0 + c * cellW, y0 + r * cellH, c * 31 + r * 7 + Math.floor(t * 9 + hash(c) * 50) % 6);
             }
-            ctx.strokeStyle = tint(accent, Math.pow(0.76, back) * (thinking ? 0.72 : 1) * a);
+            const ink = back <= 2 ? Qt.tint(accent, Qt.rgba(foreground.r, foreground.g, foreground.b, 0.6 / back)) : accent;
+            ctx.strokeStyle = tint(ink, Math.pow(0.76, back) * (thinking ? 0.72 : 1) * a);
             ctx.lineWidth = 1.3;
             ctx.stroke();
         }

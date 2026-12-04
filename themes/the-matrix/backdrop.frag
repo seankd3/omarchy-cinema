@@ -3,19 +3,20 @@
 // on this machine are writing once the user turns that on
 // (specs/agent-rain.md). It rains down the black screen in mirrored glyphs,
 // each stream led by a white-hot head carrying the newest characters and
-// leaving a fading phosphor tail, at three distances, nearer columns larger,
-// brighter and faster: the far rain out of focus, its letters lost in the
-// air, and the mid rain, both behind the windows' glass and shaded by them;
-// the near rain at the windows' own depth, falling round them. Drops flare on
-// a window's top edge and streams run down its sides, brightest beside the
-// focused window; the gaps glow faintly green. The windows stand in the rain,
-// lit from above with it (specs/depth.md).
+// leaving a fading phosphor tail, at four distances, nearer columns larger,
+// brighter and faster: a deep phosphor mist and the far rain out of focus,
+// their letters lost in the air, and the mid rain, all behind the windows'
+// glass and shaded by them; the near rain at the windows' own depth, falling
+// round them. Drops flare on a window's top edge and throw a spray of
+// droplets, streams run down its sides, brightest beside the focused window,
+// which stands in a phosphor aura; the gaps glow faintly green. The windows
+// stand in the rain, lit from above with it (specs/depth.md).
 
 const vec3 HEAD = vec3(0.78, 1.0, 0.84);
 // Where the light comes from: above, with the rain, a little to the right.
 const vec2 LIGHT = vec2(0.12, -0.99);
-// Seconds a drop takes to fall one repeat: 6, 8, 10, 12, 16, 20 for k 0 to
-// 5, four to a depth from its layer, slower further back; each divides 3600.
+// Seconds a drop takes to fall one repeat: 6, 8, 10, 12, 16, 20, 24 for k 0
+// to 6, four to a depth from its layer, slower further back; each divides 3600.
 // Near drops average 340 px a second, mid 210, far 130: calm enough to work
 // beside. Worked out: a table indexed per column lives in slow memory.
 float period(float k) {
@@ -50,13 +51,16 @@ float inCell(vec2 at, vec2 cell, int i) {
 
 // One column of glyph cells `cell` pixels big, at `at` in cells (x across
 // the column, y down it), with its drops. Returns the light in the tail, the
-// light in the head and the column's soft phosphor glow (brightest right at
-// the head), which falls to nothing at the column's sides.
+// light in the head and the column's soft phosphor glow, measured at px
+// itself so it runs smooth past the cells: a bloom round the head, spilling
+// a little ahead of it, over a faint trail, falling to nothing at the
+// column's sides.
 vec3 column(vec2 at, vec2 cell, float id, float span, float period, float phase, float tail) {
     vec3 lit = drops(at.y * cell.y, cell.y, span, period, phase, tail);
     float across = 1.0 - abs(fract(at.x) - 0.5) * 2.0;
-    float headBloom = exp(-lit.z * 0.85) * lit.x * 0.85;
-    float glow = (lit.x * 0.65 + headBloom) * across * across;
+    vec3 beam = drops(at.y * cell.y, 1.0, span, period, phase, tail);
+    float bloom = (exp(-beam.z / (cell.y * 1.3)) + exp(-(span - beam.z) / (cell.y * 0.4))) * 1.1;
+    float glow = beam.x * 0.65 * across * across + bloom * across;
     if (lit.x < 0.01 || feedCount == 0) return vec3(0.0, 0.0, glow);
     // Each stream carries its own stretch of the text, the newest of
     // it at the head and older characters up its tail, so the text falls
@@ -66,7 +70,8 @@ vec3 column(vec2 at, vec2 cell, float id, float span, float period, float phase,
     float tick = floor(cycle(60.0) * 90.0);
     int mut = hash(vec2(id + row * 1.37, tick * 0.13)) > 0.90 ? int(tick) * 7 : 0;
     float ink = inCell(at, cell, start + int(lit.z) + mut);
-    return vec3(ink * lit.x, ink * lit.y, glow);
+    float hot = max(lit.y, 0.42 * exp(-lit.z * 0.75));
+    return vec3(ink * lit.x, ink * hot, glow);
 }
 
 // A rain column's drops at one depth: (period, span, phase, tail), each
@@ -81,6 +86,7 @@ vec4 drop(float id, float layer, float span, float tail) {
 }
 
 // The rain's depths: glyph cell in pixels, then the drops' span and tail.
+const vec4 DEEP_RAIN = vec4(5.0, 7.0, 1100.0, 300.0);
 const vec4 FAR_RAIN = vec4(8.0, 11.0, 1500.0, 420.0);
 const vec4 MID_RAIN = vec4(12.0, 16.0, 1900.0, 560.0);
 const vec4 NEAR_RAIN = vec4(17.0, 23.0, 2400.0, 720.0);
@@ -95,14 +101,17 @@ vec3 rain(vec2 px, vec4 depth, float layer, float shift) {
     return column(at, depth.xy, id * 3.1 + layer * 101.0, d.y, d.x, d.z, d.w);
 }
 
-// The same depth seen out of focus: each glyph a soft dot of its light, the
-// letters lost. The tail's light (x) and the head's (y).
+// The same depth seen out of focus: each stream a soft streak of its light,
+// the letters lost in the air, its head a brighter smear. The tail's light
+// (x) and the head's (y).
 vec2 blurred(vec2 px, vec4 depth, float layer, float shift) {
     vec2 at = vec2(px.x + shift, px.y) / depth.xy + vec2(layer * 0.37, 0.0);
     vec4 d = drop(floor(at.x), layer, depth.z, depth.w);
     if (d.x == 0.0) return vec2(0.0);
     vec2 c = 1.0 - abs(fract(at) - 0.5) * 2.0;
-    return drops(px.y, depth.y, d.y, d.x, d.z, d.w).xy * c.x * c.y;
+    vec3 lit = drops(px.y, 1.0, d.y, d.x, d.z, d.w);
+    float lead = exp(-(d.y - lit.z) / depth.y);
+    return vec2(lit.x * mix(1.0, c.y, 0.4), exp(-lit.z / (depth.y * 1.6)) * step(0.01, lit.x) + lead) * c.x;
 }
 
 // The near rain's glyph cell holding px, its columns shifted `shift` across:
@@ -156,6 +165,11 @@ vec4 answers(vec2 px, vec2 cell) {
 }
 
 
+// Behind a window's glass the rain is this much brighter, up to the
+// ceiling in shown green that keeps the muted text's 4.5:1.
+const float GLASS_GAIN = 4.5;
+const float GLASS_CEILING = 0.26;
+
 vec4 backdrop(vec2 px) {
     vec3 green = accent;
 
@@ -200,16 +214,19 @@ vec4 backdrop(vec2 px) {
     // pixels more than the far ones.
     float shift = focusVelocity().x * 0.003 + pull;
 
-    // Three distances: far columns small, slow and out of focus; near ones
-    // large and fast, at the windows' depth, so never behind their glass.
+    // Four distances: the deepest a phosphor mist of fine streaks, the far
+    // columns small, slow and out of focus; near ones large and fast, at the
+    // windows' depth, so never behind their glass.
+    vec2 deep = blurred(px, DEEP_RAIN, 3.0, shift * 0.1);
     vec2 far = blurred(px, FAR_RAIN, 2.0, shift * 0.2);
     vec3 mid = rain(px, MID_RAIN, 1.0, shift * 0.5), close = vec3(0.0);
     if (open > 0.0) close = rain(px, NEAR_RAIN, 0.0, shift) * open;
     // The far rain is cooler and dimmer, as if seen through more air; the
     // heads are white-hot in an emerald phosphor bloom at every depth.
-    vec3 behind = green * vec3(0.50, 0.78, 0.68) * (far.x * 0.34 + far.y * 0.42)
-        + green * (mid.x * 0.72 + mid.z * 0.11) + HEAD * mid.y * 1.05;
-    vec3 front = green * (close.x * 1.1 + close.z * 0.16) + HEAD * close.y * 1.75;
+    vec3 behind = green * vec3(0.38, 0.66, 0.60) * (deep.x * 0.08 + deep.y * 0.14)
+        + green * vec3(0.50, 0.78, 0.68) * (far.x * 0.2 + far.y * 0.3)
+        + green * (mid.x * 0.72 + mid.z * 0.13) + HEAD * mid.y * 1.05;
+    vec3 front = green * (close.x * 1.1 + close.z * 0.2) + HEAD * close.y * 1.75;
 
     // Out in the open the rain is brightest round the focused window, in a
     // moving window's wake, where something just happened and as you speak;
@@ -217,7 +234,7 @@ vec4 backdrop(vec2 px) {
     vec4 answer = answers(px, nearCell(px, shift));
     float shade = 1.0 - 0.75 * shadow;
     float lit = (1.0 + 0.6 * nearFocus) * (1.0 + 2.5 * wake + answer.y + 0.3 * voice);
-    vec3 light = behind * mix(1.0, lit * shade, open) + front * lit;
+    vec3 light = behind * mix(GLASS_GAIN, lit * shade, open) + front * lit;
     light += green * 0.16 * wake * open;
 
     // The rain parts round the windows: drops flare where they strike a
@@ -245,6 +262,28 @@ vec4 backdrop(vec2 px) {
             light *= 1.0 - 0.6 * band * fade;
             light += (green * (stream.x * 1.3 + stream.z * 0.18) + HEAD * stream.y * 1.85) * focus * vSide * fade;
         }
+        if (over > 0.0 && px.x > rect.x - 30.0 && px.x < rect.x + rect.z + 30.0) {
+            // A head striking the top edge throws a spray of droplets up and
+            // out, which fall back within half a second.
+            float base = floor((px.x + shift) / NEAR_RAIN.x);
+            float spray = 0.0;
+            for (int k = -2; k <= 2; k++) {
+                float col = base + float(k);
+                vec4 d = drop(col, 0.0, NEAR_RAIN.z, NEAR_RAIN.w);
+                float cx = (col + 0.5) * NEAR_RAIN.x - shift;
+                if (d.x == 0.0 || cx < rect.x || cx > rect.x + rect.z) continue;
+                float tau = fract(cycle(d.x) + d.z - rect.y / d.y) * d.x;
+                if (tau > 0.5) continue;
+                for (int j = 0; j < 4; j++) {
+                    float h = hash(vec2(col, float(j) + 40.0));
+                    vec2 v = vec2((h - 0.5) * 220.0, -110.0 - 150.0 * fract(h * 7.3));
+                    vec2 q = vec2(cx, rect.y - 2.0) + v * tau + vec2(0.0, 700.0) * tau * tau;
+                    vec2 e = px - q;
+                    spray += exp(-dot(e, e) / 2.2) * (1.0 - tau * 2.0) * step(q.y, rect.y);
+                }
+            }
+            light += mix(green, HEAD, 0.75) * spray * 1.6 * (0.6 + focus) * fade;
+        }
         if (over > 0.0 && px.x > rect.x && px.x < rect.x + rect.z) {
             // Where a near column's head reaches the top edge, it flares and
             // the edge holds a little of its light as the tail goes by.
@@ -263,6 +302,11 @@ vec4 backdrop(vec2 px) {
     // landing reaches.
     float ink = answer.z > 0.0 && feedCount > 0 ? nearInk(px, shift) : 0.0;
     light += green * answer.x + (green * answer.z * 1.2 + HEAD * min(answer.w, 2.0) * 1.4) * ink;
+
+    // The focused window stands in a phosphor aura, flaring on a landing and
+    // swelling as you speak: world light, so another window's glass covers it.
+    if (focusedIndex >= 0 && seen.focus > 0.0)
+        light += mix(green, HEAD, 0.2) * exp(-seen.focus / 16.0) * (0.18 + 0.25 * windowFlare(focusedIndex, 2.0) + 0.12 * voice) * focusAlpha * open;
 
     // The gaps between windows glow faintly green, a little more as you
     // speak, and less in the windows' shelter.
@@ -296,7 +340,13 @@ vec4 backdrop(vec2 px) {
     // A lens's falloff: the corners dim, so the eye rests on the windows.
     vec2 lens = px / resolution - 0.5;
     light *= 1.0 - 0.6 * dot(lens, lens);
-    return vec4(background + (1.0 - exp(-light * 1.3)), 1.0);
+    // Under a window the rain eases toward a ceiling, in its own hue, that
+    // the glass shows at most at the muted text's 4.5:1 (glass.glsl): a head
+    // there glows emerald instead of being held flat.
+    vec3 shown = 1.0 - exp(-light * 1.3);
+    float peak = max(shown.g, 1e-4);
+    shown *= mix(1.0, GLASS_CEILING * (1.0 - exp(-peak / GLASS_CEILING)) / peak, inside);
+    return vec4(background + shown, 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): a phosphor line, a crisp core

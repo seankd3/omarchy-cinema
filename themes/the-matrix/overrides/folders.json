@@ -1,4 +1,7 @@
 {
   "inherits": "Yaru-sage-dark,Yaru-dark,Yaru,hicolor",
-  "outline": "M6 9h18v3h3v3h31v39H6z"
+  "outline": "M6 9h18v3h3v3h31v39H6z",
+  "fill": ["#2cf26a", 0.26, 0.03],
+  "accent": "#b8ffcb",
+  "glyph": "#e6ffec"
 }
