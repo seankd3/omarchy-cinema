@@ -1,5 +1,5 @@
 #version 300 es
-// omarchy-cinema contract 16
+// omarchy-cinema contract 17
 // The backdrop contract: everything a film can know and must write. A film
 // is an Omarchy theme directory with a backdrop.frag. The engine puts this
 // file in front of it; it defines backdrop() and may define frame() (at the
@@ -97,6 +97,13 @@ uniform int feedCount;
 uniform int feedPos;
 uniform sampler2D glyphs;
 
+// The wallpaper Omarchy shows now (current/background; for a video, the
+// theme's first still image), its size in pixels; (0, 0) with none. It
+// changes when the user picks another (Super+Ctrl+Space). Read it through
+// wallpaperAt().
+uniform sampler2D wallpaper;
+uniform vec2 wallpaperSize;
+
 const float TAU = 6.28318530718;
 const float FAR = 1e5;
 
@@ -115,6 +122,16 @@ float glyph(int code, vec2 uv) {
     vec2 texels = vec2(textureSize(glyphs, 0)) / vec2(16.0, 6.0);
     vec2 inside = clamp(uv * texels, vec2(0.5), texels - 0.5) / texels;
     return texture(glyphs, (cell + inside) / vec2(16.0, 6.0)).r;
+}
+
+// The wallpaper's colour at px, as Omarchy draws it: covering the screen,
+// centred, its aspect kept. The theme's background without one.
+vec3 wallpaperAt(vec2 px) {
+    if (wallpaperSize.x <= 0.0 || wallpaperSize.y <= 0.0) return background;
+    float scale = max(resolution.x / wallpaperSize.x, resolution.y / wallpaperSize.y);
+    vec2 drawn = wallpaperSize * scale;
+    vec2 uv = (px + (drawn - resolution) * 0.5) / drawn;
+    return texture(wallpaper, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
 }
 
 // 0 to 1 once every `seconds`.

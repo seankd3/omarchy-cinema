@@ -17,6 +17,7 @@ landed while you speak into the focused one, and a window opening, one
 closing and focus moving.
 """
 
+import functools
 import json
 import os
 import re
@@ -128,6 +129,19 @@ def layout():
 OPEN, CLOSE, LAND, FOCUS = range(1, 5)
 
 
+@functools.cache
+def still(theme):
+    """The wallpaper the plugin reads with `theme` applied and a video, or no
+    background, chosen: its first still background by name, or, for a stock
+    theme's overlay without one, Omarchy's (omarchy.webp is no theme's). As
+    RGBA, or None."""
+    for backgrounds in (theme / "backgrounds", Path("/usr/share/omarchy/themes") / theme.name / "backgrounds"):
+        stills = sorted(p for p in backgrounds.glob("*") if p.suffix.lower() in (".webp", ".jpg", ".jpeg", ".png") and p.name != "omarchy.webp")
+        if stills:
+            return Image.open(stills[0]).convert("RGBA")
+    return None
+
+
 def framed(theme):
     return re.search(r"\bvec4\s+frame\s*\(", (theme / "backdrop.frag").read_text()) is not None
 
@@ -194,6 +208,15 @@ def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=Non
     for name, value in {"feedCount": count, "feedPos": count % 16384}.items():
         if name in program:
             program[name].value = value
+
+    # Without one, wallpaperSize stays (0, 0) and wallpaperAt() reads none.
+    image = still(theme)
+    if image and "wallpaper" in program:
+        wallpaper = ctx.texture(image.size, 4, image.tobytes())
+        wallpaper.repeat_x = wallpaper.repeat_y = False
+        textures.append(wallpaper)
+        program["wallpaper"].value = len(textures) - 1
+        program["wallpaperSize"].value = image.size
 
     if world is not None and "drawnWorld" in program:
         textures.append(world)

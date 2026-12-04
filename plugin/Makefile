@@ -5,7 +5,7 @@
 
 BUILD   ?= build
 ENGINE  ?= $(HOME)/.local/lib/omarchy-cinema
-DEPS    := hyprland cairo libdrm libinput libudev pixman-1 wayland-server xkbcommon
+DEPS    := hyprland hyprgraphics cairo libdrm libinput libudev pixman-1 wayland-server xkbcommon
 CXXFLAGS = -std=c++23 -O2 -fPIC -fno-gnu-unique -I$(BUILD) $(shell pkg-config --cflags $(DEPS))
 LDLIBS   = $(shell pkg-config --libs $(DEPS)) -lrt
 VERSION := $(shell pkg-config --variable=prefix hyprland)/hyprland/src/version.h
