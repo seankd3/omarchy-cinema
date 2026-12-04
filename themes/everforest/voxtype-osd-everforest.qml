@@ -1,7 +1,8 @@
 // Everforest's dictation popup: a slate-moss pill with a soft rounded bevel,
 // holding a fern frond whose leaflets grow with the voice, the newest at its
-// tip. While the words are worked out the frond rests and fireflies drift
-// round it.
+// tip, over a soft light that breathes with it, sage warming to Everforest's
+// amber as the voice rises. While the words are worked out the frond rests,
+// the light breathes slowly, and fireflies drift round it.
 import QtQuick
 
 FilmOsd {
@@ -12,6 +13,13 @@ FilmOsd {
     readonly property color teal: "#83c092"
     readonly property color firefly: "#dde59a"
     readonly property color moss: "#3a454a"
+    readonly property color amber: "#dbbc7f"
+
+    // Colour `a` turned `k` of the way to `b`, at opacity `o`.
+    function blend(a, b, k, o) {
+        const p = Qt.lighter(a, 1), q = Qt.lighter(b, 1);
+        return Qt.rgba(p.r + (q.r - p.r) * k, p.g + (q.g - p.g) * k, p.b + (q.b - p.b) * k, o);
+    }
 
     draw: function (ctx) {
         const t = time, a = appear, v = level;
@@ -49,6 +57,25 @@ FilmOsd {
         ctx.strokeStyle = tint(sage, 0.40 + 0.45 * v);
         ctx.lineWidth = 1.4;
         ctx.stroke();
+
+        // The breath: a soft light along the frond, brighter and warmer with
+        // the voice, slow and even while thinking.
+        const breath = thinking ? 0.35 + 0.25 * Math.sin(t * 1.6) : v;
+        const warm = 0.6 * breath;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundedRect(x0, y0, w, h, h / 2, h / 2);
+        ctx.clip();
+        ctx.translate(box.width / 2, cy);
+        ctx.scale(1, 0.3);
+        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.5);
+        glow.addColorStop(0, blend(sage, amber, warm, 0.10 + 0.18 * breath));
+        glow.addColorStop(1, blend(sage, amber, warm, 0));
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.5, 0, tau);
+        ctx.fillStyle = glow;
+        ctx.fill();
+        ctx.restore();
         ctx.globalAlpha = 1;
 
         // The stem, swaying a little.
@@ -83,7 +110,7 @@ FilmOsd {
             ctx.moveTo(x, y);
             ctx.quadraticCurveTo(x + dx * 0.5 + nx, y + dy * 0.5 + ny, x + dx, y + dy);
             ctx.quadraticCurveTo(x + dx * 0.5 - nx, y + dy * 0.5 - ny, x, y);
-            ctx.fillStyle = tint(j % 3 === 0 ? teal : sage, (0.45 + 0.55 * s) * a);
+            ctx.fillStyle = blend(j % 3 === 0 ? teal : sage, amber, 0.45 * s * s, (0.45 + 0.55 * s) * a);
             ctx.fill();
             ctx.beginPath();
             ctx.moveTo(x, y);

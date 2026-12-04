@@ -52,10 +52,13 @@ vec2 lens(vec2 px, vec2 sway) {
     return mid + (px - mid) / zoom + lean + sway;
 }
 
-// What the glass shows of the photo: its colour kept, its light held near
-// the background's depth so text over it reads.
-vec3 underGlass(vec3 photo, float hold) {
-    return mix(photo, background, clamp(hold + luma(photo) * 0.9 - 0.2, hold, 0.9));
+// What the glass shows of the photo: the forest in its own colours, dimmed as
+// a tinted pane dims it, its light eased the more the brighter it is, so the
+// photo's brightest mist (0.58) reaches 0.30, just under the light glass.glsl
+// holds muted text at 4.5:1 against: the frost keeps the ridge and the mist's
+// shape instead of a flat held grey.
+vec3 underGlass(vec3 photo) {
+    return photo / (1.0 + luma(photo) / 0.62);
 }
 
 // Fireflies along the forest floor while dictating: soft points rising and
@@ -171,8 +174,7 @@ vec4 backdrop(vec2 px) {
     float sway = sin(px.y * 0.045 + px.x * 0.006 + cycle(6.0) * TAU) * (0.3 + 1.1 * gust) * smoothstep(0.30, 0.75, uv.y);
     vec3 photo = wallpaperAt(lens(px, vec2(sway, 0.0) + bend));
 
-    // Under the glass the photo shows held low, so text reads.
-    vec3 col = underGlass(photo, 0.30);
+    vec3 col = underGlass(photo);
     if (nearest > -1.0) {
         float l = luma(photo);
         vec3 world = photo;
