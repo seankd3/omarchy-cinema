@@ -40,8 +40,10 @@ bright_magenta = "#d2b2ea"
 
 # Clear glass and a light frost (film.lua), so the rain reads through the
 # windows round the text (the films' usual frost blurred the fine glyphs to
-# black). Secondary text keeps about 5.6:1 over most of the glass
-# (a sample of the rain, 99th percentile).
+# black). Behind the glass the rain is brighter but eases toward a ceiling
+# (backdrop.frag, GLASS_CEILING), so muted text keeps about 6.5:1 over the
+# glass (a sample of the rain, 99th percentile) and the glass never holds a
+# head flat.
 glass = "0.2"
 frost = "1"
 
