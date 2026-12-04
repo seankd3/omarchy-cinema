@@ -1,7 +1,8 @@
 // Oblivion's dictation popup: a capsule of frosted daylight glass, as clean
-// as the Tower's desk. The sensor ring at its end turns while it listens and
-// the voice flows from it as a fine blue trace; while the words are worked out
-// the sensor sweeps and a glint runs back into it.
+// as the Tower's desk, its upper half catching the sky. The sensor ring at its
+// end turns with a fading trail while it listens, its eye glowing with the
+// voice, and the voice flows from it as a fine blue trace; while the words are
+// worked out the sensor sweeps and a glint runs back into it.
 import QtQuick
 
 FilmOsd {
@@ -32,6 +33,13 @@ FilmOsd {
         ctx.beginPath();
         ctx.roundedRect(x0, y0, w, h, h / 2, h / 2);
         ctx.fillStyle = ceramic;
+        ctx.fill();
+        // The sky caught in the glass's upper curve: a pale blue sheen
+        // fading to clear before the middle.
+        let sheen = ctx.createLinearGradient(0, y0, 0, y0 + h * 0.5);
+        sheen.addColorStop(0, tint(accent, 0.1));
+        sheen.addColorStop(1, tint(accent, 0));
+        ctx.fillStyle = sheen;
         ctx.fill();
         // A clear blue rim, so the capsule stands off a white window, plus a
         // fine daylight specular highlight inside its top lip.
@@ -79,13 +87,24 @@ FilmOsd {
             ctx.fillStyle = fan;
             ctx.fill();
         }
-        ctx.beginPath();
-        ctx.arc(sx, cy, R + 5, turn, turn + tau / 6);
-        ctx.strokeStyle = accent;
+        // The arc, its trail fading behind it.
         ctx.lineWidth = 1.8;
-        ctx.stroke();
+        for (let k = 4; k >= 0; k--) {
+            ctx.beginPath();
+            ctx.arc(sx, cy, R + 5, turn - k * 0.2, turn + (k ? 0.2 - k * 0.2 : tau / 6));
+            ctx.strokeStyle = k ? tint(accent, 0.5 - 0.1 * k) : accent;
+            ctx.stroke();
+        }
+        const core = 3 + 6 * (thinking ? 0.3 : v);
+        let eye = ctx.createRadialGradient(sx, cy, core, sx, cy, core + 12);
+        eye.addColorStop(0, tint(accent, 0.18 + 0.3 * v));
+        eye.addColorStop(1, tint(accent, 0));
         ctx.beginPath();
-        ctx.arc(sx, cy, 3 + 6 * (thinking ? 0.3 : v), 0, tau);
+        ctx.arc(sx, cy, core + 12, 0, tau);
+        ctx.fillStyle = eye;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(sx, cy, core, 0, tau);
         ctx.fillStyle = accent;
         ctx.fill();
 

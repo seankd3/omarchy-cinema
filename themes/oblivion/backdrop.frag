@@ -7,12 +7,12 @@
 // (specs/depth.md).
 //
 // The theme is light, so the backdrop paints, not glows: lines are ink mixed
-// over the sky, and light is a lift toward white. Under the windows only a
-// near white wash of the sky's light shows, so the frosted glass reads as
-// white paper with dark text on it.
+// over the sky, and light is a lift toward white. Under the windows the world
+// shows lifted toward white, so the frosted glass reads as the tower's pale
+// ceramic glass with the sky, moon and cloud soft behind dark text.
 
-const vec3 ZENITH = vec3(0.60, 0.70, 0.81);
-const vec3 SKY = vec3(0.80, 0.86, 0.91);
+const vec3 ZENITH = vec3(0.45, 0.59, 0.77);
+const vec3 SKY = vec3(0.74, 0.83, 0.91);
 const vec3 HAZE = vec3(0.95, 0.945, 0.93);
 const vec3 SUN = vec3(1.0, 0.95, 0.86);
 const vec3 CLOUD = vec3(0.975, 0.98, 0.985);
@@ -65,9 +65,10 @@ float brokenMoon(vec2 px, vec2 at, float R) {
     float body = (1.0 - smoothstep(R - 1.0, R + 0.5, r)) * smoothstep(-0.8, 0.8, hollow);
     // Seas on its face, the limb darker toward the edge, and the fresh
     // fracture a shade brighter than the old face.
-    float face = 0.78 + 0.22 * noise(p * 0.045 + 3.0);
+    float face = 0.8 + 0.12 * noise(mat2(0.8, -0.6, 0.6, 0.8) * p * 0.045 + 3.0) + 0.08 * noise(mat2(0.6, 0.8, -0.8, 0.6) * p * 0.11 + 9.0);
     float limb = mix(0.72, 1.0, sqrt(max(1.0 - r * r / (R * R), 0.0)));
-    float moon = body * (face * limb + 0.32 * exp(-max(hollow, 0.0) / 2.6));
+    float lit = 0.82 + 0.18 * dot(p / R, normalize(vec2(1.0, 0.45)));
+    float moon = body * (face * limb * lit + 0.32 * exp(-max(hollow, 0.0) / 2.6));
     // Debris: chips thinning along a stream that bends as it trails away.
     float along = dot(p, cut), across = dot(p, vec2(-cut.y, cut.x));
     float arc = across + 0.004 * along * along - R * 0.1;
@@ -99,8 +100,8 @@ vec3 sky(vec2 px, float horizon, vec2 sun) {
     vec2 q = px * vec2(0.0011, 0.009) + orbit(1800.0, 3.0);
     float wisp = smoothstep(0.55, 0.95, noise(q) * 0.7 + noise(q * 2.7 + 1.3) * 0.4);
     col = mix(col, vec3(0.98), wisp * 0.35 * smoothstep(0.08, 0.35, up) * (1.0 - smoothstep(0.6, 0.95, up)));
-    float moon = brokenMoon(px, vec2(resolution.x * 0.21, resolution.y * 0.19), resolution.y * 0.045);
-    col = mix(col, MOON, moon * 0.68);
+    float moon = brokenMoon(px, vec2(resolution.x * 0.2, resolution.y * 0.18), resolution.y * 0.068);
+    col = mix(col, MOON, moon * 0.82);
     return col;
 }
 
@@ -132,9 +133,15 @@ vec3 cloudDeck(vec2 px, float horizon, vec2 sun, float d, float slope) {
     float depth = 90.0 * resolution.y / dy;
     float lit = clamp(slope * 0.6, 0.0, 1.0);
     float body = smoothstep(0.25, 0.75, d);
-    vec3 col = mix(DEEP, SHADE, smoothstep(0.05, 0.35, d));
+    float near = exp(-depth / 900.0);
+    vec3 col = mix(DEEP, SHADE, smoothstep(0.05, 0.35 + 0.15 * near, d));
     col = mix(col, CLOUD, body);
-    col = mix(col, mix(vec3(1.0), SUN, 0.4), lit * 0.6);
+    col = mix(col, mix(vec3(1.0), SUN, 0.4), lit * (0.5 + 0.3 * near));
+    // The faces turned to the tower are lit only by the sky: blue shade
+    // under each backlit crest gives the billows their volume.
+    col = mix(col, mix(SHADE, DEEP, 0.3), clamp(-slope * 0.5, 0.0, 1.0) * (0.3 + 0.35 * near));
+    // Air between the tower and the far deck is blue before it is haze.
+    col = mix(col, SKY, (1.0 - exp(-depth / 1100.0)) * 0.3);
     // Haze thickens toward the horizon until the deck melts into it.
     col = mix(col, HAZE, 1.0 - exp(-depth / 2400.0));
     // The sun's path across the cloud tops.
@@ -239,8 +246,8 @@ vec4 backdrop(vec2 px) {
     // The sun is low beyond the deck, so each puff's far rim catches it, where
     // its tops climb down the screen (in px, so any rotation lights the same
     // rim). That slope is a derivative, undefined on some drivers unless all
-    // of a 2x2 quad takes it, so sky and deck are worked out a quad past the
-    // horizon and past the wash under the panes, where neither shows.
+    // of a 2x2 quad takes it, so the deck is worked out a quad past the
+    // horizon, where it does not show; under the panes too, for the glass.
     mat2 toScreen = inverse(mat2(dFdx(px), dFdy(px)));
     float quad = abs(dFdx(px).y) + abs(dFdy(px).y); // how far down the screen a quad reaches
     bool onDeck = px.y > horizon - quad;
@@ -273,15 +280,14 @@ vec4 backdrop(vec2 px) {
     // A dragged pane pulls the deck after it, near rows more than far ones;
     // the sky and the sun stay put.
     float lean = focusVelocity().x * 0.012;
-    bool open = nearest > -1.0 - 2.0 * quad;
     vec2 tops = vec2(0.0);
     float slope = 0.0;
-    if (open && onDeck) {
+    if (onDeck) {
         tops = deckTops(px + flow, horizon, lean);
         vec2 climb = vec2(dFdx(tops.x), dFdy(tops.x)) * toScreen, away = vec2(dFdx(tops.y), dFdy(tops.y)) * toScreen;
         slope = climb.y / max(abs(away.y), 1e-4);
     }
-    vec3 col = !open ? vec3(0.0) : px.y < horizon ? sky(px, horizon, sun) : cloudDeck(px + flow, horizon, sun, tops.x, slope);
+    vec3 col = px.y < horizon ? sky(px, horizon, sun) : cloudDeck(px + flow, horizon, sun, tops.x, slope);
     // The sun itself: a soft white disc in a wide warm bloom, hazy at dawn.
     float ds = length(px - sun);
     col = mix(col, SUN, 0.45 * exp(-ds / 380.0) + 0.5 * exp(-ds / 70.0));
@@ -292,11 +298,12 @@ vec4 backdrop(vec2 px) {
     // up white against each pane and catches the sun.
     float deck = smoothstep(horizon - 10.0, horizon + 40.0, px.y);
     float piled = exp(-max(nearest - 3.0, 0.0) / 22.0) * deck;
-    col = mix(col, vec3(1.0), near * 0.18 + lifted * 0.3);
-    col = mix(col, mix(vec3(1.0), SUN, 0.5), piled * 0.5);
+    float outside = 1.0 - inside;
+    col = mix(col, vec3(1.0), (near * 0.18 + lifted * 0.3) * outside);
+    col = mix(col, mix(vec3(1.0), SUN, 0.5), piled * 0.5 * outside);
 
-    // What follows shows only outside the panes (under them is the wash
-    // below), so a point well under one does not pay for it.
+    // What follows shows only outside the panes (under them is the lifted
+    // world below), so a point well under one does not pay for it.
     if (nearest > -1.0) {
         // The panes' shadows, cast toward the viewer and away from the sun:
         // slate, soft, and on the cloud rimmed by the gold caustic a pane's
@@ -334,9 +341,11 @@ vec4 backdrop(vec2 px) {
             col = mix(col, vec3(1.0), rim * fade * (0.45 * facing + 0.5 * glint));
         }
 
-        // The drone's sensor: a thin concentric ring round the focused window,
-        // its arc circling once every 12 seconds with a fading trail, and
-        // breathing softly in sky-blue while dictating (`voice`).
+        // The drone's sensor: a thin concentric ring round the focused window
+        // in a faint pale-blue focus glow, four short ticks where it crosses
+        // the window's axes, its arc circling once every 12 seconds with a
+        // fading trail, and breathing softly in sky-blue while dictating
+        // (`voice`).
         float fd = focusAlpha > 0.0 ? rectDistance(px, focused, focusRounding) : FAR;
         if (abs(fd - RING) < 16.0) {
             float fade = focusAlpha;
@@ -344,6 +353,10 @@ vec4 backdrop(vec2 px) {
             float behind = fract(cycle(12.0) - around(px, ring)) * 2.0 * (ring.z + ring.w);
             float trail_ = exp(-behind / 380.0);
             float onRing = 1.0 - smoothstep(0.3, 1.0, abs(fd - RING));
+            col = mix(col, mix(accent, vec3(1.0), 0.55), exp(-abs(fd - RING) / 7.0) * 0.16 * fade);
+            vec2 axis = abs(px - focused.xy - focused.zw * 0.5);
+            float tick = (1.0 - smoothstep(0.4, 1.2, min(axis.x, axis.y))) * step(RING, fd) * (1.0 - smoothstep(RING + 6.0, RING + 7.0, fd));
+            col = mix(col, accent, tick * 0.7 * fade);
             col = mix(col, accent, onRing * (0.28 + 0.72 * trail_ + 0.30 * voice) * fade);
             col = mix(col, accent, (1.0 - smoothstep(0.0, 6.0, behind)) * exp(-abs(fd - RING) / 3.0) * 0.65 * fade);
             if (voice > 0.005) {
@@ -360,17 +373,19 @@ vec4 backdrop(vec2 px) {
         col = mix(col, vec3(1.0), min(a.x + trail, 1.0));
     }
 
-    // Under the glass only the sky's broad light shows, lifted near white:
-    // no cloud, moon, line or sweep behind text, and never darker than the
-    // background the apps chose their text colours against, so the glass
-    // cannot lower their contrast.
-    if (inside > 0.0) col = mix(col, mix(daylight(px, horizon), vec3(1.0), 0.95), inside);
+    // Under the glass the world shows lifted toward white, the blue sky more
+    // than the cloud, so sky, moon and cloud read through the frost and the
+    // glass stays clear of its hold on muted text (plugin/glass.glsl). No line
+    // or sweep sits behind text.
+    if (inside > 0.0) {
+        float dark = 1.0 - dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col = mix(col, mix(col, vec3(1.0), 0.25 + 0.5 * dark), inside);
+    }
 
     // The glass catches the sky's light: behind each pane the world draws
     // the sheen on it, a streak lifted to white that slides as the pane
     // moves, and the sun's warm glow along the side facing it. Only the glass
-    // shows it, the text stays over it, and it is never darker than the
-    // background (colors.toml's), so it cannot lower the text's contrast.
+    // shows it and the text stays over it.
     int over = seen.over;
     if (over >= 0) {
         Window o = window(px, over);
@@ -378,8 +393,8 @@ vec4 backdrop(vec2 px) {
         vec2 toSun = normalize(sun - r.xy - r.zw * 0.5 + vec2(0.0, -1e-3));
         float facing = exp(-(dot(r.zw * 0.5, abs(toSun)) - dot(px - r.xy - r.zw * 0.5, toSun)) / 90.0);
         float a = o.alpha * inside;
-        col = mix(col, vec3(1.0), 0.8 * glassStreak(px, r) * a);
-        col = max(mix(col, mix(vec3(1.0), GOLD, 0.35), 0.35 * facing * a), background);
+        col = mix(col, vec3(1.0), 0.5 * glassStreak(px, r) * a);
+        col = mix(col, mix(vec3(1.0), GOLD, 0.35), 0.35 * facing * a);
     }
 
     // The bar's lower edge: a fine pale blue line with a soft glint gliding
@@ -399,7 +414,8 @@ vec4 backdrop(vec2 px) {
 
 // Each pane's edge (specs/depth.md, part 2): Tower 49's glass. A fine blue
 // line traces it, deeper at the top of the focused pane and paler at its
-// foot as the border was, a soft grey-blue on the others; the sky just
+// foot as the border was, a soft grey-blue on the others, its lower lip in
+// shade for the ceramic's thickness; the sky just
 // outside bends through the pane's thickness in its outer pixels; the sun
 // glints on the edge that faces it; and the light passing by outside, the
 // gold of a focus or a landing, catches the edge and warms it.
@@ -427,5 +443,7 @@ vec4 frame(vec2 px, Window w) {
     float halo = exp(-max(d, 0.0) / 7.5) * step(0.0, d) * (focus ? 0.14 + 0.16 * breath : 0.0) * (1.0 + 1.8 * warm);
     float a = clamp(max(max(edge * 0.82, max(line, innerLip * 0.55)), halo), 0.0, 1.0);
     vec3 col = bent * edge * 0.82 * (1.0 - line) + tint * line + vec3(1.0) * (glint * 0.62 + innerLip * 0.52) + tint * halo;
+    // The ceramic's thickness: its lower lip falls in its own shade.
+    col = mix(col, SLATE * a, innerLip * smoothstep(0.3, 0.9, n.y) * 0.4);
     return vec4(min(col, vec3(a)), a);
 }
