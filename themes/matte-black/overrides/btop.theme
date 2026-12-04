@@ -1,0 +1,15 @@
+# The CPU graph runs hot as cut metal does: ember bronze, the safety amber,
+# then Matte Black's safety yellow at full load. tools/theme-build.py lays it
+# on the glass and holds each color to its contrast floor.
+theme[cpu_start]="#b0682a"
+theme[cpu_mid]="#e68e0d"
+theme[cpu_end]="#ffc107"
+# Load climbs from graphite through the stock greys to titanium.
+theme[gradient_color_0]="#2a2a2a"
+theme[gradient_color_1]="#3a3a3c"
+theme[gradient_color_2]="#555557"
+theme[gradient_color_3]="#707073"
+theme[gradient_color_4]="#8a8a8d"
+theme[gradient_color_5]="#a2a2a5"
+theme[gradient_color_6]="#bebebe"
+theme[gradient_color_7]="#cfd0d4"

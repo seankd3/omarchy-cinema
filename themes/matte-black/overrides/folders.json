@@ -1,4 +1,7 @@
 {
   "inherits": "Yaru-yellow-dark,Yaru-dark,Yaru,hicolor",
-  "outline": "M6 14l4-4h14l4 4h26l4 4v30l-4 4H10l-4-4z"
+  "outline": "M6 14l4-4h14l4 4h26l4 4v30l-4 4H10l-4-4z",
+  "stroke": "#a2a3a8",
+  "fill": ["#cfd0d4", 0.14, 0.02],
+  "accent": "#e68e0d"
 }

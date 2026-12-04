@@ -1,12 +1,13 @@
 mode = "dark"
 
-# Matte Black: Omarchy's own Matte Black wallpapers under machined charcoal
-# glass, with one warm industrial safety-amber reserved for what is in hand. Stock Matte Black's
-# palette, with muted lifted to the stock light_foreground grey so secondary
-# text reads 4.5:1 on every shade of the glass.
+# Matte Black: Omarchy's own Matte Black wallpapers under machined smoked
+# glass, with one warm industrial safety-amber reserved for what is in hand.
+# Stock Matte Black's palette, with muted lifted a step past the stock
+# light_foreground grey, in its cool hue, so secondary text reads 4.5:1 on
+# every shade of the glass with the pictures clear behind it.
 accent = "#e68e0d"
 selection = "#2a2a2a"
-muted = "#8a8a8d"
+muted = "#9a9a9d"
 
 background = "#121212"
 dark_background = "#0d0d0d"
@@ -39,12 +40,11 @@ bright_cyan = "#eaeaea"
 bright_blue = "#f59e0b"
 bright_magenta = "#B91C1C"
 
-# Satin glass over the picture: more of the window's charcoal stays.
-glass = "0.66"
-
-# A heavy satin frost (film.lua): the picture's fine linework never reads
-# through behind text.
-frost = "4"
+# Smoked glass (film.lua): the pictures read through, their light folded in
+# its own hue just under where muted text holds 4.5:1 (backdrop.frag,
+# CEILING), and a fine frost keeps the dot hands' dots and the waters' crests.
+glass = "0.5"
+frost = "1"
 
 # Reaches furthest (contract.glsl, REACH): the sheen pooled round lifted
 # windows, exp(-d / 110).

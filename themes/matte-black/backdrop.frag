@@ -6,12 +6,23 @@
 // and back every four minutes. The windows are machined panels resting over
 // it: each casts a short dark shadow away from the light and catches a steel
 // glint on the chamfer that faces it, and the one in hand is traced in warm
-// industrial safety amber. A dragged panel leaves a wake like heat off a
-// cut; a landing rings the picture once.
+// industrial safety amber and registered by titanium corner brackets. Through
+// every panel's smoked glass the picture still reads, its light folded in
+// its own hue. A dragged panel leaves a wake like heat off a cut; a landing
+// rings the picture once.
 
 const vec2 TO_LIGHT = vec2(-0.5812, -0.8137); // the soft-box, up and to the left
 const vec3 STEEL = vec3(0.80, 0.81, 0.83);
 const vec3 HOT = vec3(1.0, 0.78, 0.42); // amber run hot, where light is brightest
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+// The picture's light under the glass (linear luminance): raised by LIFT up
+// to KNEE, so the dark waters read through the smoke, then folded on a
+// straight line in log light toward CEILING, which full white reaches.
+// glass.glsl holds muted #9a9a9d at 4.5:1 once glass 0.5 over #121212 lets
+// the frost pass about 0.086; CEILING sits under that for the frost's blur,
+// its dither and the light laid over the picture.
+const float LIFT = 2.2, KNEE = 0.012, CEILING = 0.07;
+const float FOLD = log(CEILING / (LIFT * KNEE)) / log(1.0 / KNEE);
 
 // The wallpaper, alive: drawn 0.5% to 1.5% nearer, breathing every 45 s, and
 // leaning toward the focused window within the margin that leaves, so its
@@ -21,6 +32,18 @@ vec3 wall(vec2 px) {
     vec2 mid = resolution * 0.5;
     vec2 toward = (focused.xy + focused.zw * 0.5 - mid) / mid * focusAlpha;
     return wallpaperAt(mid + (px - mid) / zoom + toward * mid * (1.0 - 1.0 / zoom) * 0.8);
+}
+
+// What the smoked glass shows of the picture: dark passages raised through
+// the smoke, and light folded down in its own hue, so the ship's sun stays
+// brighter than its amber sky and the dot hands stay dots, never clipped flat
+// grey. What folds furthest cools a touch toward steel.
+vec3 underGlass(vec3 c) {
+    vec3 l = pow(max(c, 0.0), vec3(2.2));
+    float y = max(dot(l, LUMA), 1e-6);
+    float held = LIFT * (y <= KNEE ? y : KNEE * pow(y / KNEE, FOLD));
+    l = mix(l, STEEL * (y / dot(STEEL, LUMA)), 0.15 * max(1.0 - held / y, 0.0)) * (held / y);
+    return pow(l, vec3(1.0 / 2.2));
 }
 
 // The soft-box's reflection on the picture: a broad band of light lying
@@ -150,15 +173,17 @@ vec4 backdrop(vec2 px) {
     // A lens's falloff: the corners rest darker.
     vec2 lens = px / resolution - 0.5;
     float fall = 1.0 - 0.5 * dot(lens, lens);
-    return vec4(1.0 - (1.0 - col * fall) * exp(-light * fall * 1.25), 1.0);
+    col = 1.0 - (1.0 - col * fall) * exp(-light * fall * 1.25);
+    if (inside > 0.0) col = mix(col, underGlass(col), inside);
+    return vec4(col, 1.0);
 }
 
 // Each panel's edge (specs/depth.md, part 2): a machined chamfer. The picture
 // bends through its outer four pixels; one crisp hairline traces it, steel
 // on the side facing the light and graphite on the far side; on the panel in
 // hand that hairline is safety amber, running hot where it turns a corner,
-// with a close warm glow outside it. Light passing behind the edge catches
-// it.
+// with a close warm glow outside it and titanium brackets at its corners.
+// Light passing behind the edge catches it.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 26.0) return vec4(0.0);
@@ -176,7 +201,18 @@ vec4 frame(vec2 px, Window w) {
     float rim = min(hair * (focus ? 0.85 + 0.15 * corner : 0.55 + 0.25 * w.lift) * (1.0 + 0.6 * passing), 1.0);
     float side = glassSide(d, 4.0);
     float halo = focus ? exp(-max(d, 0.0) / 6.0) * step(0.0, d) * 0.22 * (1.0 + 0.6 * voice) : 0.0;
-    vec3 col = behind * 1.1 * side * 0.85 * (1.0 - hair) + tint * rim + accent * halo;
-    float a = clamp(max(max(side * 0.85, rim), halo), 0.0, 1.0);
+    // The milled bevel just inside: a fine titanium line on the edges that
+    // face the light.
+    float bevel = (1.0 - smoothstep(0.2, 0.75, abs(d + 1.4))) * facing * facing * 0.45;
+    // The panel in hand is registered at its corners by titanium brackets,
+    // 14 px arms that seat inward from 14 px out to 6 px as it takes focus or
+    // lands.
+    float bracket = 0.0;
+    if (focus) {
+        float o = 6.0 + 8.0 * min(windowFlare(w.i, 0.5), 1.0);
+        bracket = (1.0 - smoothstep(0.3, 1.0, abs(max(q.x, q.y) - o))) * (1.0 - smoothstep(13.0, 14.0, -min(q.x, q.y))) * (0.7 + 0.3 * voice);
+    }
+    vec3 col = behind * 1.1 * side * 0.85 * (1.0 - hair) + tint * rim + accent * halo + STEEL * (bevel + 0.9 * bracket);
+    float a = clamp(max(max(max(side * 0.85, rim), halo), max(bevel, bracket)), 0.0, 1.0);
     return vec4(min(col, vec3(a)), a);
 }
