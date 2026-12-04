@@ -340,12 +340,14 @@ vec4 backdrop(vec2 px) {
     // A lens's falloff: the corners dim, so the eye rests on the windows.
     vec2 lens = px / resolution - 0.5;
     light *= 1.0 - 0.6 * dot(lens, lens);
-    // Under a window the rain eases toward a ceiling, in its own hue, that
-    // the glass shows at most at the muted text's 4.5:1 (glass.glsl): a head
-    // there glows emerald instead of being held flat.
+    // Drawn coarse, the world is the glass's alone (its frost and the
+    // frames' sides), and all of it eases toward a ceiling, in its own hue,
+    // that the glass shows at most at the muted text's 4.5:1 (glass.glsl):
+    // a head behind a window or just past its rim glows emerald instead of
+    // being held flat.
     vec3 shown = 1.0 - exp(-light * 1.3);
     float peak = max(shown.g, 1e-4);
-    shown *= mix(1.0, GLASS_CEILING * (1.0 - exp(-peak / GLASS_CEILING)) / peak, inside);
+    if (spread > 0.0) shown *= GLASS_CEILING * (1.0 - exp(-peak / GLASS_CEILING)) / peak;
     return vec4(background + shown, 1.0);
 }
 

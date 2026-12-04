@@ -1,0 +1,36 @@
+# Stark's workshop: every box a holographic cyan bezel. The CPU, the used
+# memory, the download and each process climb from deep hologram blue
+# through the accent's cyan to white-hot at full load; what is free and the
+# upload read ice. tools/theme-build.py lays it on the glass and holds each
+# color to its contrast floor.
+theme[cpu_box]="#39c8ff"
+theme[mem_box]="#39c8ff"
+theme[net_box]="#39c8ff"
+theme[proc_box]="#39c8ff"
+theme[cpu_start]="#2a8fc4"
+theme[cpu_mid]="#39c8ff"
+theme[cpu_end]="#d6f4ff"
+theme[used_start]="#2a8fc4"
+theme[used_mid]="#39c8ff"
+theme[used_end]="#d6f4ff"
+theme[free_start]="#88b1c9"
+theme[free_mid]="#b8f1ff"
+theme[free_end]="#eaf8ff"
+theme[download_start]="#2a8fc4"
+theme[download_mid]="#39c8ff"
+theme[download_end]="#d6f4ff"
+theme[upload_start]="#88b1c9"
+theme[upload_mid]="#b8f1ff"
+theme[upload_end]="#eaf8ff"
+theme[process_start]="#2a8fc4"
+theme[process_mid]="#39c8ff"
+theme[process_end]="#d6f4ff"
+# Load climbs out of the workshop's navy through the hologram to white-hot.
+theme[gradient_color_0]="#0c1a2b"
+theme[gradient_color_1]="#123049"
+theme[gradient_color_2]="#1d4566"
+theme[gradient_color_3]="#2a6f99"
+theme[gradient_color_4]="#39a0d6"
+theme[gradient_color_5]="#39c8ff"
+theme[gradient_color_6]="#b8f1ff"
+theme[gradient_color_7]="#eaf8ff"

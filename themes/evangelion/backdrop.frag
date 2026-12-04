@@ -12,6 +12,23 @@ const vec3 WARM_LIGHT = vec3(1.0, 0.86, 0.62);
 // synchronisation pulse that runs round the focused window.
 const vec3 EVA_GREEN = vec3(0.45, 0.96, 0.28);
 const float CELL = 28.0; // honeycomb spacing in pixels: two cells span a gap
+// The light the glass reads: each colour's chroma raised by half in linear
+// light, then each colour brighter than KNEE folded smoothly under CEILING,
+// keeping its hue, so the field glows through the glass in
+// violet, green and orange, and the glass holds muted text at 4.5:1 over
+// all of it, at its rim too.
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+const float KNEE = 0.045, CEILING = 0.078;
+vec3 underGlass(vec3 c) {
+    vec3 l = c * c;
+    float y = dot(l, LUMA);
+    l = max(vec3(y) + (l - y) * 1.5, 0.0);
+    y = dot(l, LUMA);
+    float over = max(y - KNEE, 0.0);
+    float held = y - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    return sqrt(l * held / max(y, 1e-6));
+}
+
 // Where NERV's light comes from: above, a little to the left. Shadows fall
 // away from it and the frames are brightest facing it.
 const vec2 LIGHT = vec2(-0.34, -0.94);
@@ -271,7 +288,10 @@ vec4 backdrop(vec2 px) {
     light *= 1.0 - 0.6 * dot(lens, lens);
 
     // Bright light saturates toward white, as it does on film.
-    return vec4(background + (1.0 - exp(-light * 1.3)), 1.0);
+    // Drawn coarse, the world is the glass's alone (its frost and the
+    // frames' sides), and it is folded to the light the glass reads.
+    vec3 col = background + (1.0 - exp(-light * 1.3));
+    return vec4(spread > 0.0 ? underGlass(col) : col, 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): its own AT field. A wall of

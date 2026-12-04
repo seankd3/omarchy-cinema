@@ -15,6 +15,23 @@ const float BAY = 384.0; // gantry pillars' spacing in pixels
 // right, and frames are brightest on their upper edge.
 const vec2 LIGHT = vec2(-0.2, -0.98);
 
+// The light the glass reads: each colour's chroma raised by half in linear
+// light, then each colour brighter than KNEE folded smoothly under CEILING,
+// keeping its hue, so the bay glows through the glass in
+// violet, green and amber, and the glass holds muted text at 4.5:1 over
+// all of it, at its rim too.
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+const float KNEE = 0.045, CEILING = 0.078;
+vec3 underGlass(vec3 c) {
+    vec3 l = c * c;
+    float y = dot(l, LUMA);
+    l = max(vec3(y) + (l - y) * 1.5, 0.0);
+    y = dot(l, LUMA);
+    float over = max(y - KNEE, 0.0);
+    float held = y - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    return sqrt(l * held / max(y, 1e-6));
+}
+
 // Distance from a centre whose level lines are regular octagons.
 float octagon(vec2 p) {
     p = abs(p);
@@ -210,7 +227,10 @@ vec4 backdrop(vec2 px) {
 
     vec2 lens = px / resolution - 0.5;
     light *= 1.0 - 0.55 * dot(lens, lens);
-    return vec4(background + (1.0 - exp(-light * 1.25)), 1.0);
+    // Drawn coarse, the world is the glass's alone (its frost and the
+    // frames' sides), and it is folded to the light the glass reads.
+    vec3 col = background + (1.0 - exp(-light * 1.25));
+    return vec4(spread > 0.0 ? underGlass(col) : col, 1.0);
 }
 
 // Each window's edge: its containment wall, a green line a few pixels out

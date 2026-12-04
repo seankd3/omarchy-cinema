@@ -8,8 +8,9 @@
 //
 // The theme is light, so the backdrop paints, not glows: lines are ink mixed
 // over the sky, and light is a lift toward white. Under the windows the world
-// shows lifted toward white, so the frosted glass reads as the tower's pale
-// ceramic glass with the sky, moon and cloud soft behind dark text.
+// shows lifted in its own hue, so the frosted glass reads as the tower's
+// clear ceramic glass with the blue sky, moon and gold cloud behind dark
+// text.
 
 const vec3 ZENITH = vec3(0.45, 0.59, 0.77);
 const vec3 SKY = vec3(0.74, 0.83, 0.91);
@@ -21,6 +22,25 @@ const vec3 DEEP = vec3(0.56, 0.64, 0.74);
 const vec3 MOON = vec3(0.90, 0.93, 0.96);
 const vec3 SLATE = vec3(0.50, 0.58, 0.69); // a pane's shadow
 const vec3 GOLD = vec3(1.0, 0.82, 0.55);   // the sun caught on glass
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// The light the glass reads: each colour's chroma more than doubled in linear
+// light, then each colour darker than LIFT raised to it, smoothly, keeping
+// its hue and as much of its colour as the gamut allows, so the sky reads as
+// clear blue, the cloud as sunlit white, and the glass holds muted text at
+// 4.5:1 over all of it.
+const float LIFT = 0.48;
+vec3 frosted(vec3 c) {
+    vec3 l = c * c;
+    float y = dot(l, LUMA);
+    l = max(vec3(y) + (l - y) * 2.2, 0.0) + 0.002;
+    y = dot(l, LUMA);
+    float want = 0.5 * (y + LIFT + sqrt((y - LIFT) * (y - LIFT) + 0.0064));
+    vec3 s = l * (want / y);
+    float top = max(max(s.r, s.g), s.b);
+    s = mix(s, vec3(want), clamp((top - 1.0) / max(top - want, 1e-4), 0.0, 1.0));
+    return sqrt(s);
+}
 
 // Value noise whose lattice repeats every `period` cells in y, so the cloud
 // deck can slide by a whole period each cycle and the wrap never shows.
@@ -373,15 +393,6 @@ vec4 backdrop(vec2 px) {
         col = mix(col, vec3(1.0), min(a.x + trail, 1.0));
     }
 
-    // Under the glass the world shows lifted toward white, the blue sky more
-    // than the cloud, so sky, moon and cloud read through the frost and the
-    // glass stays clear of its hold on muted text (plugin/glass.glsl). No line
-    // or sweep sits behind text.
-    if (inside > 0.0) {
-        float dark = 1.0 - dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = mix(col, mix(col, vec3(1.0), 0.25 + 0.5 * dark), inside);
-    }
-
     // The glass catches the sky's light: behind each pane the world draws
     // the sheen on it, a streak lifted to white that slides as the pane
     // moves, and the sun's warm glow along the side facing it. Only the glass
@@ -396,6 +407,13 @@ vec4 backdrop(vec2 px) {
         col = mix(col, vec3(1.0), 0.5 * glassStreak(px, r) * a);
         col = mix(col, mix(vec3(1.0), GOLD, 0.35), 0.35 * facing * a);
     }
+
+    // Drawn coarse, the world is the glass's alone (its frost and the
+    // frames' sides), and all of it is lifted to the light the glass reads,
+    // so sky, moon and cloud read through the frost in their own colours
+    // and the glass stays clear of its hold on muted text. No line or sweep
+    // sits behind text.
+    if (spread > 0.0) col = frosted(col);
 
     // The bar's lower edge: a fine pale blue line with a soft glint gliding
     // along it, and the frosted bar above lifted toward white.
