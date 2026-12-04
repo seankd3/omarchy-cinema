@@ -119,12 +119,14 @@ vec4 backdrop(vec2 px) {
     vec3 col = mix(room(px - lean() - bend), WHITE, skylight(px));
     float nearest = seen.nearest;
 
-    // Under the glass, and a frost's width (sigma 11 px) round it, what is
-    // darker than KNEE lifts toward white, the darker the more, never below
-    // FLOOR.
+    // Under the glass what is darker than KNEE lifts toward white, the darker
+    // the more, never below FLOOR. Drawn coarse (spread above 0), the world
+    // is the glass's alone, so all of it lifts there and the frost never
+    // blurs an unlifted line in at an edge; the screen round each plate shows
+    // the paper as Omarchy draws it.
     float y = dot(col, LUMA), under = max(KNEE - y, 0.0);
     float lifted = y + under - (KNEE - FLOOR) * (1.0 - exp(-under / (KNEE - FLOOR)));
-    col = mix(col, WHITE, (lifted - y) / max(1.0 - y, 1e-4) * (1.0 - smoothstep(-1.0, 12.0, nearest)));
+    col = mix(col, WHITE, (lifted - y) / max(1.0 - y, 1e-4) * (spread > 0.0 ? 1.0 : 1.0 - smoothstep(-1.0, 1.0, nearest)));
 
     if (nearest > -1.0) {
         float shade = min(contact * 0.55 + cast_ * 0.40 + a.x, 0.9);

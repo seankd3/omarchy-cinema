@@ -162,10 +162,12 @@ vec4 backdrop(vec2 px) {
     float tube = rectDistance(px, vec4(vec2(0.0), resolution), 160.0);
     col *= 1.0 - 0.18 * smoothstep(-resolution.y * 0.35, 0.0, tube);
 
-    // Settled behind the glass, and fading out over 16 px round it, where
-    // the glass's frost (sigma 6 px at frost 2) still blurs it in.
+    // Settled behind the glass. Drawn coarse (spread above 0), the world is
+    // the glass's alone, so all of it settles there and the frost never
+    // blurs unsettled light in at an edge; the screen round each window
+    // shows the tube as it is.
     col += (1.0 - col) * (1.0 - exp(-light * 1.2));
-    float behind = 1.0 - smoothstep(-1.0, 16.0, seen.nearest);
+    float behind = spread > 0.0 ? 1.0 : inside;
     if (behind > 0.0) col = mix(col, settled(col), behind);
     return vec4(col, 1.0);
 }

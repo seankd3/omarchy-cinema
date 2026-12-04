@@ -52,13 +52,20 @@ vec2 lens(vec2 px, vec2 sway) {
     return mid + (px - mid) / zoom + lean + sway;
 }
 
-// What the glass shows of the photo: the forest in its own colours, dimmed as
-// a tinted pane dims it, its light eased the more the brighter it is, so the
-// photo's brightest mist (0.58) reaches 0.30, just under the light glass.glsl
-// holds muted text at 4.5:1 against: the frost keeps the ridge and the mist's
-// shape instead of a flat held grey.
+// The brightest the forest may be under glass: at glass 0.50 over
+// lighter_background, muted text (#a6b0a0) keeps 4.5:1 up to 0.27, so a
+// margin is left for the light along the glass's top and the frost's
+// dither. Lighter than KNEE it bends smoothly toward CEILING, from low
+// enough that the misty ridge keeps its shape.
+const float KNEE = 0.06, CEILING = 0.22;
+
+// What the glass shows of the photo: the forest in its own colours, its
+// light above KNEE eased toward CEILING, so the frost keeps the ridge and the
+// mist's shape instead of a flat held grey.
 vec3 underGlass(vec3 photo) {
-    return photo / (1.0 + luma(photo) / 0.62);
+    float l = luma(photo), over = max(l - KNEE, 0.0);
+    float held = l - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    return photo * held / max(l, 1e-4);
 }
 
 // Fireflies along the forest floor while dictating: soft points rising and
@@ -174,7 +181,7 @@ vec4 backdrop(vec2 px) {
     float sway = sin(px.y * 0.045 + px.x * 0.006 + cycle(6.0) * TAU) * (0.3 + 1.1 * gust) * smoothstep(0.30, 0.75, uv.y);
     vec3 photo = wallpaperAt(lens(px, vec2(sway, 0.0) + bend));
 
-    vec3 col = underGlass(photo);
+    vec3 col = photo;
     if (nearest > -1.0) {
         float l = luma(photo);
         vec3 world = photo;
@@ -210,6 +217,11 @@ vec4 backdrop(vec2 px) {
         world += FIREFLY * fireflies(px) * 0.8 * clear;
         col = mix(world, col, inside);
     }
+    // Under the glass the forest shows eased. Drawn coarse (spread above 0),
+    // the world is the glass's alone, so all of it eases there and the
+    // frost never blurs unfolded mist in at a pane's rim; the screen round
+    // each pane shows the photo as it is.
+    col = mix(col, underGlass(col), spread > 0.0 ? 1.0 : inside);
     int over = seen.over;
     if (over >= 0) {
         Window o = window(px, over);

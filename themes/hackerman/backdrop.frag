@@ -161,9 +161,11 @@ vec4 backdrop(vec2 px) {
         light += MINT * glowLine(abs(below), 1.0) * 0.3;
     }
     col += (1.0 - col) * (1.0 - exp(-light * 1.2));
-    // Folded under the glass and 24 px past it, where the frost still blurs
-    // the world in.
-    float fold = 1.0 - smoothstep(-1.0, 24.0, seen.nearest);
+    // Folded under the glass. Drawn coarse (spread above 0), the world is the
+    // glass's alone, so all of it folds there and the frost never blurs
+    // unfolded light in at an edge; the screen round each window shows the
+    // wallpaper as it is.
+    float fold = spread > 0.0 ? 1.0 : inside;
     return vec4(fold > 0.0 ? mix(col, folded(col), fold) : col, 1.0);
 }
 

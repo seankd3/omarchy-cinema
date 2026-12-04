@@ -177,10 +177,11 @@ vec4 backdrop(vec2 px) {
         world = mix(world, PALE, min(a.z, 1.0) * 0.35 * clear);
         col = mix(world, col, inside);
     }
-    // Under the jade glass the picture shows folded, so text reads, and as
-    // far past each pane as its frost reaches, 20 px, so the frost never
-    // reads unfolded light at the pane's rim.
-    col = mix(col, underGlass(col), 1.0 - smoothstep(-1.0, 20.0, nearest));
+    // Under the jade glass the picture shows folded, so text reads. Drawn
+    // coarse (spread above 0), the world is the glass's alone, so all of it
+    // folds there and the frost never reads unfolded light at a pane's rim;
+    // the screen round each pane shows the picture as it is.
+    col = mix(col, underGlass(col), spread > 0.0 ? 1.0 : inside);
     int over = seen.over;
     if (over >= 0) {
         Window o = window(px, over);

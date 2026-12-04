@@ -18,11 +18,11 @@ const vec3 PEACH = vec3(1.0, 0.81, 0.68);
 const vec3 ORCHID = vec3(0.78, 0.62, 0.76);
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 // The most light the picture may show behind the glass, in linear luminance.
-// glass.glsl holds muted text (#98a4dc) at 4.5:1 where a pane passes 0.046.
-// Over glass 0.5 of #060B1E the picture at this ceiling stays under that,
-// with room for the frost to carry the bright, unheld picture just outside
-// a window into the edge of its pane.
-const float CEILING = 0.06;
+// glass.glsl holds muted text (#98a4dc) at 4.5:1 where a pane passes 0.046:
+// over glass 0.5 of lighter_background, the lightest shade, that lets the
+// frost reach 0.113. This sits under that, for the dither and the light laid
+// over the glass.
+const float CEILING = 0.09;
 
 // Where the picture is read for px: breathing 1.2 to 1.8% closer once a
 // minute round the screen's middle, leaning up to 10 px toward the focused
@@ -208,8 +208,11 @@ vec4 backdrop(vec2 px) {
     if (atBar(px, below)) {
         light += PERI * glowLine(abs(below), 1.2, vec2(0.4, 6.0)) * 0.25;
     }
+    // Drawn coarse (spread above 0), the world is the glass's alone, so all
+    // of it eases there and the frost never blurs unheld light in at an
+    // edge; the screen round each window shows the picture as it is.
     col += (1.0 - col) * (1.0 - exp(-light * 1.3));
-    return vec4(mix(col, underGlass(col), inside), 1.0);
+    return vec4(mix(col, underGlass(col), spread > 0.0 ? 1.0 : inside), 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): luminous frosted glass, softly

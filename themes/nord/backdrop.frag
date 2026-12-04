@@ -23,6 +23,17 @@ const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const float CEILING = 0.36;
 const float KNEE = 0.2;
 
+// Under the glass light above KNEE folds toward CEILING, in its own hue, so
+// a bright sky stays sky and its clouds and stars stay drawn. A white that
+// folds that far would read as grey, so the more it folds the more it cools
+// toward Frost, as snow under ice does.
+vec3 underIce(vec3 c) {
+    float luma = dot(c, LUMA), over = max(luma - KNEE, 0.0);
+    float held = luma - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    float fold = 1.0 - held / max(luma, 1e-4);
+    return mix(c * (1.0 - fold), GLACIER * (held / dot(GLACIER, LUMA)), 0.7 * fold);
+}
+
 // Where the wallpaper is read for px: zoomed 3% so it can move, breathing
 // 0.8% every 30 s, leaning away from the focused window by 1.2% of its
 // distance from the middle.
@@ -108,18 +119,7 @@ vec4 backdrop(vec2 px) {
     }
     float inside = 1.0 - smoothstep(-1.0, 1.0, seen.nearest);
 
-    // Under the glass its light above KNEE folds toward CEILING, in its own
-    // hue, so a bright sky stays sky and its clouds and stars stay drawn. A
-    // white that folds that far would read as grey, so the more it folds the
-    // more it cools toward Frost, as snow under ice does. It folds as far as
-    // the frost reaches out round each window, 20 px, so the glass's blur
-    // never reads unfolded light at its edge.
     vec3 col = wallpaperAt(recessed(px));
-    float luma = dot(col, LUMA), over = max(luma - KNEE, 0.0);
-    float held = luma - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
-    float fold = 1.0 - held / max(luma, 1e-4);
-    vec3 under = mix(col * (1.0 - fold), GLACIER * (held / dot(GLACIER, LUMA)), 0.7 * fold);
-    col = mix(col, under, 1.0 - smoothstep(-1.0, 20.0, seen.nearest));
     vec2 v = px / resolution - 0.5;
     col *= (1.0 - 0.5 * shadow) * (1.0 - 0.3 * dot(v, v));
 
@@ -139,7 +139,12 @@ vec4 backdrop(vec2 px) {
         light += SNOW * 0.035 * glassStreak(px, o.rect) * o.alpha;
     }
 
-    return vec4(col + (1.0 - col) * (1.0 - exp(-light)), 1.0);
+    // Under the glass all of it folds under the ice. Drawn coarse (spread
+    // above 0), the world is the glass's alone, so all of it folds there and
+    // the glass's blur never reads unfolded light at its edge; the screen
+    // round each window shows the polar night as it is.
+    col += (1.0 - col) * (1.0 - exp(-light));
+    return vec4(mix(col, underIce(col), spread > 0.0 ? 1.0 : inside), 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): clear ice glass. The edge

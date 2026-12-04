@@ -159,10 +159,12 @@ vec4 backdrop(vec2 px) {
 
     vec2 bend;
     vec3 a = answers(px, bend);
-    // It folds as far as the frost reaches round each window, 20 px, so the
-    // glass's blur never reads unfolded light at its edge.
+    // It folds under each pane. Drawn coarse (spread above 0), the world is
+    // the glass's alone, so all of it folds there and the glass's blur never
+    // reads unfolded light at its edge; the screen round each pane shows the
+    // painting as it is.
     vec3 photo = wallpaperAt(lens(px, bend));
-    vec3 col = mix(photo, underGlass(photo), 1.0 - smoothstep(-1.0, 20.0, nearest));
+    vec3 col = mix(photo, underGlass(photo), spread > 0.0 ? 1.0 : inside);
     if (nearest > -1.0) {
         vec2 uv = px / resolution;
         vec3 world = col;

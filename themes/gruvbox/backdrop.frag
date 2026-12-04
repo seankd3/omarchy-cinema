@@ -15,9 +15,19 @@ const vec3 ORANGE = vec3(0.906, 0.541, 0.306); // #e78a4e
 const vec3 AMBER = mix(GOLD, ORANGE, 0.3);
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 // The painting's light under the glass (sRGB luma): its own up to KNEE,
-// rolling off toward CEILING, the most a pane of glass = 0.52 over #282828
-// shows with muted #bdae93 at 4.5:1 on it, less a margin for the frost.
-const float KNEE = 0.25, CEILING = 0.36;
+// rolling off toward CEILING, under the most a pane of glass = 0.52 over
+// lighter_background (#32302f) shows with muted #bdae93 at 4.5:1 on it
+// (0.346), less a margin for the frost's dither.
+const float KNEE = 0.2, CEILING = 0.31;
+
+// Behind the glass its light rolls off softly in its own colours, a touch
+// toward amber, so a bright sky or a white cloth shows as warm painting and
+// never as flat grey.
+vec3 underGlass(vec3 c) {
+    float y = dot(c, LUMA);
+    float held = y < KNEE ? y : KNEE + (CEILING - KNEE) * (1.0 - exp((KNEE - y) / (CEILING - KNEE)));
+    return mix(c, AMBER * y / dot(AMBER, LUMA), 0.2) * held / max(y, 1e-4);
+}
 
 // Where the wallpaper is read for px: zoomed 3% so it can move, breathing
 // 0.8% every 30 s, leaning away from the focused window by 1.2% of its
@@ -115,13 +125,6 @@ vec4 backdrop(vec2 px) {
     col *= 1.0 + sun * vec3(0.22, 0.13, 0.02);
     vec2 v = px / resolution - 0.5;
     col *= (1.0 - 0.5 * shadow) * (1.0 - 0.35 * dot(v, v));
-    // Behind the glass its light rolls off softly in its own colours, a
-    // touch toward amber, just under the brightest the glass lets through
-    // with muted text at 4.5:1, so a bright sky or a white cloth shows as
-    // warm painting and never as flat grey.
-    float y = dot(col, LUMA);
-    float held = y < KNEE ? y : KNEE + (CEILING - KNEE) * (1.0 - exp((KNEE - y) / (CEILING - KNEE)));
-    col = mix(col, mix(col, AMBER * y / dot(AMBER, LUMA), 0.2) * held / max(y, 1e-4), inside);
 
     float calm = 1.0 - inside;
     light += GOLD * sun * 0.05 * calm;
@@ -140,7 +143,12 @@ vec4 backdrop(vec2 px) {
         light += CREAM * 0.04 * glassStreak(px, o.rect) * o.alpha;
     }
 
-    return vec4(col + (1.0 - col) * (1.0 - exp(-light)), 1.0);
+    // Under the glass all of it rolls off. Drawn coarse (spread above 0), the
+    // world is the glass's alone, so all of it rolls off there and the
+    // frost never blurs unfolded light in at an edge; the screen round each
+    // window shows the painting as it is.
+    col += (1.0 - col) * (1.0 - exp(-light));
+    return vec4(mix(col, underGlass(col), spread > 0.0 ? 1.0 : inside), 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): smoked glass in a tactile
