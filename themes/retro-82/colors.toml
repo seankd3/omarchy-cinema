@@ -4,9 +4,10 @@ mode = "dark"
 # of a cassette deck's tape window for the second voice.
 accent = "#faa968"
 selection = "#134e5a"
-# Brighter than Omarchy's stock #2a6b78, so muted text holds 4.5:1 on every
-# glass shade.
-muted = "#5e9ea6"
+# Retro 82's own mint, brighter than Omarchy's stock #2a6b78: muted text
+# holds 4.5:1 on every glass shade, with room for the wallpaper's light under
+# it.
+muted = "#8cbfb8"
 
 background = "#05182e"
 dark_background = "#031222"
@@ -39,8 +40,10 @@ bright_cyan = "#8cbfb8"
 bright_blue = "#faa968"
 bright_magenta = "#3f8f8a"
 
-# Clear glass (film.lua), so the Retro 82 wallpaper reads through.
-glass = "0.55"
+# Clear glass (film.lua), so the Retro 82 wallpaper reads through: the
+# backdrop folds its light just under the glass's 4.5:1 limit in its own
+# colours.
+glass = "0.50"
 # Hyprland's usual frost: the wallpaper glows through as colour.
 frost = "3"
 

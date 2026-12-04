@@ -8,12 +8,32 @@
 // a dragged one leaves amber and teal ghosts of its edge and bends the
 // picture behind it, and a landing one makes the tape lose tracking for a
 // moment. Each edge bends the picture through it as a prism, amber and teal
-// apart (specs/depth.md).
+// apart, in a chrome trim lit by the sunset. Behind the glass the picture
+// keeps its own colours and folds its light just under what the glass can
+// show with muted text at 4.5:1, so a low sun glows through the pane and
+// never turns flat grey (specs/depth.md).
 
 const vec3 GOLD = vec3(1.0, 0.86, 0.62);
 const vec3 EMBER = vec3(0.97, 0.33, 0.15);
 const vec3 TEAL = vec3(0.01, 0.51, 0.57);
 const float ROW = 4.0; // the tape's rows, in px
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+// The picture's light under the glass, in linear luminance: its own up to
+// KNEE, rolling off toward CEILING, a little under the most a pane of glass
+// = 0.50 over #05182e shows with muted #8cbfb8 at 4.5:1 on it (0.19), a
+// margin left for the frost's dither.
+const float KNEE = 0.085, CEILING = 0.17;
+
+// Behind the glass: the picture's colour a touch richer, so the navy of the
+// pane does not wash it out, and its light eased under CEILING in its own
+// hue, so a low sun or a cream triangle shows as itself, never flat grey.
+vec3 underGlass(vec3 c) {
+    vec3 l = pow(c, vec3(2.2));
+    float y = dot(l, LUMA);
+    l = max(mix(vec3(y), l, 1.2), 0.0);
+    float held = y < KNEE ? y : KNEE + (CEILING - KNEE) * (1.0 - exp((KNEE - y) / (CEILING - KNEE)));
+    return pow(l * held / max(dot(l, LUMA), 1e-6), vec3(1.0 / 2.2));
+}
 
 // The tape's rows at y, their swing the mean over the width each pixel
 // stands for (contract.glsl's spread), so the frost never beats against them.
@@ -140,30 +160,53 @@ vec4 backdrop(vec2 px) {
 
     vec2 vignette = px / resolution - 0.5;
     col *= 1.0 - 0.3 * dot(vignette, vignette);
-    return vec4(col + (1.0 - col) * (1.0 - exp(-light * 1.3)), 1.0);
+    col += (1.0 - col) * (1.0 - exp(-light * 1.3));
+    // On the screen the picture folds behind each pane. The world drawn for
+    // the frost folds past each pane and under the bar as far as the frost's
+    // blur reaches, so a pane's edge never frosts the bright picture beside it.
+    float fold = inside;
+    if (spread > 0.0) fold = 1.0 - smoothstep(12.0, 40.0, min(seen.nearest, reserved.x > 0.0 ? px.y - reserved.x : FAR));
+    if (fold > 0.0) col = mix(col, underGlass(col), fold);
+    return vec4(col, 1.0);
 }
 
-// Each window's edge (specs/depth.md, part 2): a slab of 80s smoked acrylic.
-// Its outer pixels bend the picture behind it as a prism, amber pulled
-// further than teal; its rim is a crisp hairline, teal at rest and amber gold
-// on the focused window, with a small 45 degree cut across each corner, as
-// on the hardware of the day.
+// Each window's edge (specs/depth.md, part 2): a slab of 80s smoked acrylic
+// in a chrome trim. Its outer pixels bend the picture behind it as a prism,
+// amber pulled further than teal. Its rim is a crisp hairline with a teal
+// ghost a few pixels out, as the bar's line has: sunset on the focused
+// window, gold high on it and ember low, and teal at rest. The trim's top
+// catches the light, a glint runs slowly round it, and a small 45 degree cut
+// crosses each corner, as on the hardware of the day.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 20.0) return vec4(0.0);
     vec4 r = w.rect;
     vec2 n = edgeNormal(px, r, w.rounding);
     bool focus = w.i == focusedIndex;
+    float low = clamp((px.y - r.y) / max(r.w, 1.0), 0.0, 1.0);
+    float top = clamp(-n.y, 0.0, 1.0);
     float side = glassSide(d, 6.0);
     vec3 behind = vec3(worldAt(px - n * 11.0).r, worldAt(px - n * 8.0).g, worldAt(px - n * 5.0).b);
-    float rim = 1.0 - smoothstep(0.6, 1.6, abs(d - 0.5));
-    vec3 tint = focus ? mix(accent, GOLD, 0.25) * (0.9 + 0.3 * w.lift) : mix(TEAL, vec3(0.55, 0.75, 0.72), 0.35) * 0.75;
+
+    float k = fract(around(px, r) - cycle(14.0) - float(w.i) * 0.37) - 0.5;
+    float glint = exp(-k * k * 1600.0) * (focus ? 1.0 : 0.6);
+    vec3 sun = mix(mix(GOLD, accent, 0.4), EMBER, 0.6 * low);
+    vec3 tint = focus ? sun : mix(TEAL, vec3(0.55, 0.75, 0.72), 0.35);
+    tint = mix(tint, vec3(1.0, 0.95, 0.85), 0.15 * top + 0.55 * glint);
+    float rim = (1.0 - smoothstep(0.6, 1.5, abs(d - 0.5))) * (focus ? 1.0 : 0.8);
+    float ghost = (1.0 - smoothstep(0.2, 1.0, abs(d - 3.2))) * (focus ? 0.5 : 0.3);
     vec2 q = abs(px - r.xy - r.zw * 0.5) - r.zw * 0.5;
     float cut = abs(q.x + q.y - 9.0) * 0.7071;
-    float corner = (1.0 - smoothstep(0.5, 1.5, cut)) * step(-1.0, q.x) * step(-1.0, q.y) * step(q.x, 10.0) * step(q.y, 10.0);
-    float token = corner * (focus ? 1.0 : 0.55);
-    float glow = focus ? exp(-max(d, 0.0) / 8.0) * step(0.0, d) * (0.3 + 0.25 * windowFlare(w.i, 0.6)) : 0.0;
-    vec3 col = behind * (focus ? 1.2 : 0.95) * side * 0.85 + tint * rim + mix(tint, GOLD, 0.3) * token + accent * glow;
-    float a = clamp(max(max(side * 0.85, max(rim, token)), glow), 0.0, 1.0);
-    return vec4(col, a);
+    float token = (1.0 - smoothstep(0.5, 1.5, cut)) * step(-1.0, q.x) * step(-1.0, q.y) * step(q.x, 10.0) * step(q.y, 10.0) * (focus ? 1.0 : 0.55);
+
+    // Layered from the glass's side out: the prism, the teal ghost, the
+    // rim and its corner cuts; then the light they spill past the trim,
+    // added, so the rim keeps its own colour.
+    vec4 edge = vec4(behind * (focus ? 1.2 : 0.95), 1.0) * side * 0.85;
+    edge = vec4(TEAL * ghost, ghost) + edge * (1.0 - ghost);
+    float trim = max(rim, token);
+    edge = vec4(mix(tint, mix(tint, GOLD, 0.3), token) * trim, trim) + edge * (1.0 - trim);
+    float past = smoothstep(1.0, 2.5, d), out_ = max(d, 0.0);
+    vec3 spill = (focus ? sun * (0.42 + 0.3 * windowFlare(w.i, 0.6)) * exp(-out_ / 8.0) : vec3(0.0)) + tint * glint * exp(-out_ / 5.0) * 0.4;
+    return vec4(edge.rgb + spill * past, edge.a);
 }
