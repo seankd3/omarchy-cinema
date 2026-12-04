@@ -40,13 +40,13 @@ bright_cyan = "#d1eef8"
 bright_blue = "#f2fcff"
 bright_magenta = "#b1d8ee"
 
-# The terminal's glass: the scan field and the refinement dots read through
-# it, and a light frost keeps the field's rows from smearing.
+# The terminal's glass: the Severance wallpaper reads through it, and a
+# light frost keeps its fine lines and lettering from smearing.
 glass = "0.55"
 frost = "2"
 
-# Reaches furthest (contract.glsl, REACH): the field's light pooled round the
-# windows, exp(-d / 60) at 0.22 (glowReach 420 px).
+# Reaches furthest (contract.glsl, REACH): a moving window bending the
+# wallpaper behind it, 6 px by exp(-d / 90), under 0.05 px by 430 px.
 reach = "450"
 
 # Material tokens (tools/theme-build.py)

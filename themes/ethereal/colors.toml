@@ -1,7 +1,7 @@
 mode = "dark"
 
-# Cosmic twilight: a periwinkle and peach nebula veil drifting through deep
-# indigo, seen through luminous frosted glass.
+# Cosmic twilight: Ethereal's own cosmic, meadow and starlight photographs,
+# periwinkle and peach, seen through luminous frosted glass.
 accent = "#7d82d9"
 selection = "#252e56"
 # A touch brighter than Omarchy's stock #6d7db6, so muted text holds 4.5:1
@@ -39,14 +39,14 @@ bright_cyan = "#dfeaf0"
 bright_blue = "#c2c4f0"
 bright_magenta = "#ead7e7"
 
-# Luminous frosted glass (film.lua): clear, with a wide frost, so the veil
-# glows through the windows as soft light, never as detail.
+# Luminous frosted glass (film.lua): clear, with a wide frost, so the
+# wallpaper glows through the windows as soft light, never as detail.
 glass = "0.45"
 frost = "4"
 
-# Reaches furthest (contract.glsl, REACH): the veil gathering round the
-# windows, exp(-d / 70) at 0.2 (glowReach 485 px).
-reach = "500"
+# Reaches furthest (contract.glsl, REACH): a moving window stirring the
+# wallpaper behind it, 7 px by exp(-d / 120), under 0.05 px by 590 px.
+reach = "600"
 
 # Material tokens (tools/theme-build.py)
 radius = "14"

@@ -39,13 +39,13 @@ bright_cyan = "#8cbfb8"
 bright_blue = "#faa968"
 bright_magenta = "#3f8f8a"
 
-# Clear glass (film.lua), so the dusk and the horizon grid read through.
+# Clear glass (film.lua), so the Retro 82 wallpaper reads through.
 glass = "0.55"
-# Hyprland's usual frost: the dusk glows through as colour, the grid as haze.
+# Hyprland's usual frost: the wallpaper glows through as colour.
 frost = "3"
 
-# Reaches furthest (contract.glsl, REACH): the sunset light pooled round
-# each window, exp(-d / 55) lighting the grid at 0.7 (glowReach 450 px).
+# Reaches furthest (contract.glsl, REACH): a moving window bending the
+# wallpaper behind it, 6 px by exp(-d / 90), under 0.05 px by 430 px.
 reach = "450"
 
 # Material tokens (tools/theme-build.py)
