@@ -39,8 +39,9 @@ bright_cyan = "#8fbab2"
 bright_blue = "#93aee2"
 bright_magenta = "#a996c8"
 
-# Indigo lacquer glass (film.lua): the ink currents read through, softly.
-glass = "0.6"
+# Sumi glass (film.lua): the whole print reads through, its paper white
+# eased just under where muted text holds 4.5:1 (backdrop.frag, CEILING).
+glass = "0.52"
 frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the paper-gold crest, exp(-d / 90).

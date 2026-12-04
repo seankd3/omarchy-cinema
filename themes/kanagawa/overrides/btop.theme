@@ -1,0 +1,16 @@
+# The CPU graph climbs the sea: the wave's aqua, spring blue, then crystal
+# blue at full load. tools/theme-build.py lays it on
+# the glass and holds each color to its contrast floor.
+theme[cpu_start]="#7aa89f"
+theme[cpu_mid]="#7fb4ca"
+theme[cpu_end]="#7e9cd8"
+# Load climbs Kanagawa's own inks: the wave's blues, sumi and Fuji greys,
+# spring violet, then old paper up to Fuji white.
+theme[gradient_color_0]="#223249"
+theme[gradient_color_1]="#2d4f67"
+theme[gradient_color_2]="#54546d"
+theme[gradient_color_3]="#727169"
+theme[gradient_color_4]="#938aa9"
+theme[gradient_color_5]="#9cabca"
+theme[gradient_color_6]="#c8c093"
+theme[gradient_color_7]="#dcd7ba"
