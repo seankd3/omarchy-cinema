@@ -1,8 +1,10 @@
 // Evangelion's dictation popup: a strip of the backdrop's honeycomb over
-// hazard stripes. The voice lights the cells orange, the newest in the middle
-// and older spreading out, with now and then a cell in Unit-01's green; loud
-// speech throws octagonal AT field rings out across it. While the words are
-// worked out the rings pulse on their own and the cells run red.
+// hazard stripes, on Unit-01's violet. The voice lights the cells orange, the
+// newest in the middle and older spreading out, with now and then a cell in
+// Unit-01's green; loud speech throws octagonal AT field rings out across it.
+// While the words are worked out MAGI deliberates: the strip's three thirds,
+// Melchior, Balthasar and Casper, burn red in turn, each settling green once
+// it has voted, and the rings pulse on their own.
 import QtQuick
 
 FilmOsd {
@@ -159,8 +161,12 @@ FilmOsd {
                 let e = Math.max(0, Math.min(1, s * 2.4 - reach * 0.7));
                 let kind = hash(c * 13 + r + Math.floor(t * 3)) < 0.06 ? 1 : 0;
                 if (thinking) {
-                    e = Math.pow(Math.max(0, Math.sin(k * 0.45 - t * 6)), 6);
-                    kind = 2;
+                    // The core voting now, and how far into its turn.
+                    const turn = t * 1.4, core = Math.floor(c / (columns / 3));
+                    const now = Math.floor(turn) % 3, into = turn % 1;
+                    const voted = (core - now + 3) % 3 === 2;
+                    e = core === now ? 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin((k * 0.6 - into * 9))), 4) : voted ? 0.22 : 0;
+                    kind = core === now ? 2 : 1;
                 }
                 if (e > 0.05) lit[kind].push(cellAt(c, r).concat([Math.ceil(e * 4) / 4]));
             }

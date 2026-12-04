@@ -1,15 +1,16 @@
 mode = "dark"
 
-# NERV headquarters: hot orange and warning red on black, with Unit-01's
-# purple and green for the second voice.
+# NERV headquarters: hot orange and warning red on obsidian violet glass,
+# with Unit-01's purple and green for the second voice. Muted text is lifted
+# until the glass can show the field and still hold it at 4.5:1.
 accent = "#ff7a1a"
 selection = "#45220a"
-muted = "#b38c72"
+muted = "#c09a80"
 
-background = "#0c090e"
-dark_background = "#08060a"
-darker_background = "#040305"
-lighter_background = "#1a1220"
+background = "#0e0a15"
+dark_background = "#09070e"
+darker_background = "#050408"
+lighter_background = "#1b1428"
 
 foreground = "#fff4ea"
 dark_foreground = "#d6bfac"
@@ -37,9 +38,9 @@ bright_cyan = "#9ae8f4"
 bright_blue = "#9fb8ff"
 bright_magenta = "#cba6ff"
 
-# Half of each window's background stays (film.lua), so the AT field reads
-# through the windows.
-glass = "0.5"
+# A little under half of each window's background stays (film.lua), so the
+# AT field and Unit-01's violet read through the windows.
+glass = "0.42"
 
 # Reaches furthest (contract.glsl, REACH): the hold, gone by 450 px; moving
 # windows are met apart.
