@@ -7,6 +7,15 @@ folders, btop, T3 Code, the shell bar, and the dictation popup take the theme's
 full material look. The world keeps moving while you can see it, and holds still
 with *No animations*.
 
+## Live in motion
+
+| | |
+|---|---|
+| ![Tron Legacy live](assets/tron-legacy-live.gif) **Tron Legacy** in motion | ![Wii live](assets/wii-live.gif) **Wii** in motion |
+| ![Dictation OSD live](assets/dictation-osd-live.gif) **Themed dictation OSD** | |
+
+## Themes
+
 | | |
 |---|---|
 | ![Jarvis](themes/jarvis/preview.png) **Jarvis** (Iron Man) | ![Tron Legacy](themes/tron-legacy/preview.png) **Tron Legacy** |

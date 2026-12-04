@@ -13,9 +13,12 @@ stock themes alike):
 - `~/.local/state/omarchy/current/theme/theme.css` (CSS custom properties + `color-scheme`)
 - `~/.local/state/omarchy/current/theme/theme.json` (identical values as JSON)
 
-Watch `~/.local/state/omarchy/current/theme.generation` (or the directory's
-atomic swap) and re-read when it changes. If the file does not exist, keep your
-app's built-in default theme.
+Watch `~/.local/state/omarchy/current/theme/theme.css` or `theme.json` (and
+`~/.local/state/omarchy/current/theme.generation` when watching the directory)
+for atomic renames, and re-read when the file changes. While standalone hooks
+emit the contract on stock themes after `theme.generation` updates, watching
+`theme.css` or `theme.json` avoids reading before the atomic rename completes.
+If the file does not exist, keep your app's built-in default theme.
 
 ## 2. Schema
 
@@ -83,11 +86,29 @@ Every theme passing `tools/theme-build.py --check` guarantees:
 
 ## 5. Ten-line integration recipes
 
-### Web, Electron, Tailwind
+### Electron, Web, Tailwind
+
+In Electron, read `theme.css` from the main process and inject it with
+`webContents.insertCSS` (Chromium blocks `@import url("file://...")` from
+`http://` or `app://` origins):
+
+```ts
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const themeCss = path.join(
+  process.env.XDG_STATE_HOME || path.join(os.homedir(), ".local/state"),
+  "omarchy/current/theme/theme.css",
+);
+if (fs.existsSync(themeCss)) {
+  win.webContents.insertCSS(fs.readFileSync(themeCss, "utf8"));
+}
+```
+
+Then map your app's CSS custom properties in one stylesheet:
 
 ```css
-@import url("file:///home/USER/.local/state/omarchy/current/theme/theme.css");
-
 :root {
   --background: var(--omarchy-glass-base, #ffffff);
   --sidebar: var(--omarchy-glass-sunken, #f4f4f5);
@@ -105,9 +126,10 @@ Every theme passing `tools/theme-build.py --check` guarantees:
 
 ### GTK4 / libadwaita
 
-```css
-@import url("file:///home/USER/.local/state/omarchy/current/theme/theme.css");
+Load `theme.css` with `GtkCssProvider` from `g_get_user_state_dir()` (or expand
+`$HOME` when generating `~/.config/gtk-4.0/gtk.css`):
 
+```css
 :root {
   --window-bg-color: var(--omarchy-glass-base);
   --sidebar-bg-color: var(--omarchy-glass-sunken);

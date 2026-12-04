@@ -40,8 +40,10 @@ Rules:
    overlays, blurred outer box-shadows, and semi-transparent washes over glass
    planes (the Hyprland compositor owns blur and outer shadows; CSS blur or
    shadows over color-keyed glass create blotchy halos).
-4. Watch theme.generation (or theme.css / theme.json) so switching themes in
-   Omarchy hot-reloads the app cleanly without restarting.
+4. Watch theme.css or theme.json (and theme.generation if watching the parent
+   directory) so switching themes in Omarchy hot-reloads the app cleanly
+   without restarting. In Electron, read theme.css in the main process and
+   inject it via webContents.insertCSS rather than a file:// @import.
 5. Keep graceful fallback: when the Omarchy files do not exist (non-Omarchy
    Linux, macOS, Windows), the app keeps its existing default theme unchanged.
 6. Do NOT add a new settings UI, per-theme conditionals, or hard-coded colors
