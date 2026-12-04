@@ -219,8 +219,9 @@ vec4 backdrop(vec2 px) {
     float lit;
     vec3 answered = answers(px, red, horizon, lit) + speeding;
     float inside = 1.0 - smoothstep(-1.0, 1.0, nearest);
-    // Behind a window's glass, and the bar's, only a trace of the light shows.
-    float veil = mix(1.0, 0.16, max(inside, step(px.y, reserved.x)));
+    // Behind a window's smoked glass most of the light shows, behind the bar's
+    // a trace.
+    float veil = mix(mix(1.0, 0.9, inside), 0.16, step(px.y, reserved.x));
     near = min(near, 1.0);
 
     // The floor: a red dot at every crossing of a grid, in perspective,
@@ -252,6 +253,12 @@ vec4 backdrop(vec2 px) {
         vec3 tint = mix(red, WHITE, min(lit * 0.25, 0.7));
         light += tint * (dot_ * clean + 0.05 * (1.0 - clean)) * fade * (0.5 + 0.6 * near + lit) * veil * shade;
         light += red * 0.04 * lit * fade * veil * shade;
+        // The lanes the dots stand in, faint red lines running into the
+        // horizon. Drawn coarse for the glass's frost they widen and
+        // brighten, so the floor's perspective reads through every window.
+        float lanePx = below / CAMERA;
+        float across = abs(fract(cell.x + 0.5) - 0.5) * lanePx;
+        light += red * glowLine(across, 0.6 + 0.5 * spread) * (0.05 + 0.16 * spread) * smoothstep(3.0, 12.0, lanePx) * fade * veil * shade;
 
         // Streaks of speed: in a few lanes between the dots, a white dash
         // races in from the distance every three seconds.

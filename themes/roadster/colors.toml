@@ -5,7 +5,7 @@ mode = "dark"
 # backdrop's lock frame marks the focused window.
 accent = "#ff2d2d"
 selection = "#3d0c0c"
-muted = "#a08a8a"
+muted = "#b09a9a"
 
 background = "#070404"
 dark_background = "#040202"
@@ -38,9 +38,10 @@ bright_cyan = "#b8ecff"
 bright_blue = "#a6bfff"
 bright_magenta = "#ff9fcc"
 
-# Clear glass (film.lua), so the grid floor and the lock frame read through
-# the windows.
+# Smoked cockpit glass (film.lua), clear and lightly frosted, so the grid
+# floor's lanes, the horizon and the lock frame read through the windows.
 glass = "0.55"
+frost = "2"
 
 # Reaches furthest (contract.glsl, REACH): its pooled light, exp(-d / 120); the
 # floor lines are met apart.
