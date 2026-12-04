@@ -1,0 +1,58 @@
+mode = "dark"
+
+# Miasma: warm olive-charcoal haze at dusk. Smoky glass over drifting mist,
+# lichen and a low ochre twilight, bone-grey ink, and moss olive kept for
+# focus. Muted ash reads at 4.9:1 or better on every background shade.
+accent = "#78824b"
+selection = "#383838"
+muted = "#9a9a8c"
+
+background = "#222222"
+dark_background = "#191919"
+darker_background = "#121212"
+lighter_background = "#2c2c2c"
+
+foreground = "#c2c2b0"
+dark_foreground = "#8a8a7e"
+light_foreground = "#a8a898"
+bright_foreground = "#d6d6c6"
+
+active_border_color = "#a3ad6b"
+active_tab_background = "#78824b"
+hyprland_active_border = "rgba(a3ad6bee) rgba(78824bee) 90deg"
+hyprland_inactive_border = "rgba(46463caa)"
+
+red = "#c8836a"
+yellow = "#d29a5c"
+orange = "#c97f4e"
+green = "#8fae7f"
+cyan = "#c9a554"
+blue = "#9aa564"
+magenta = "#c48a5a"
+brown = "#8d6242"
+
+bright_red = "#d6987f"
+bright_yellow = "#ddae74"
+bright_green = "#a3bf94"
+bright_cyan = "#d6b672"
+bright_blue = "#adb77b"
+bright_magenta = "#d19e72"
+
+# Smoky glass (film.lua): the haze drifts behind, never over the text.
+glass = "0.66"
+frost = "4"
+
+# Reaches furthest (contract.glsl, REACH): the haze a window holds, exp(-d / 110).
+reach = "560"
+
+# Material tokens (tools/theme-build.py)
+radius = "8"
+control_shape = "match"
+line = "foreground"
+line_width = "1"
+elevation = "shadow"
+label_font = "mono"
+label_case = "none"
+label_tracking = "0.02"
+label_weight = "400"
+alert = "orange"
