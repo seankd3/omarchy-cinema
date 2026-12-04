@@ -1,7 +1,10 @@
 // omarchy-cinema contract 17
 // Miasma: the theme's own wallpaper, The Nature of Fear or Crowned, alive.
 // The painting breathes slowly and leans a little away from the focused
-// window. An olive-ochre haze drifts slowly round the edges of the world and
+// window. Behind the glass it keeps its own colours and darks, and only its
+// lit flesh and haze fold down, warmed to sepia, under the glass's 4.5:1
+// hold, so the figure reads through every pane and never flattens to grey.
+// An olive-ochre haze drifts slowly round the edges of the world and
 // gathers round every window, leaving the figure clear; the windows are
 // panes of smoky glass casting soft shadows, a moving one stirs the haze,
 // and the focused one is ringed in moss olive. Dictating, a warm ember
@@ -51,10 +54,22 @@ vec2 lens(vec2 px, vec2 sway) {
     return mid + (px - mid) / zoom + lean + sway;
 }
 
-// What the glass shows of the painting: its colour kept, its light held near
-// the background's depth so text over it reads.
-vec3 underGlass(vec3 photo, float hold) {
-    return mix(photo, background, clamp(hold + luma(photo) * 0.9 - 0.2, hold, 0.9));
+// The brightest the painting may be under glass: at glass 0.52 over
+// #222222, muted text (#a2a294) keeps 4.5:1 on it with room for the dither.
+// Lighter than KNEE it bends smoothly toward CEILING.
+const float CEILING = 0.31;
+const float KNEE = 0.16;
+const vec3 SEPIA = vec3(0.720, 0.600, 0.430);
+
+// What the glass shows of the painting: its light above KNEE folded toward
+// CEILING in its own hue. Bone-white flesh folded that far would read as
+// grey, so the more it folds the more it warms toward sepia, as old varnish
+// does.
+vec3 underGlass(vec3 photo) {
+    float l = luma(photo), over = max(l - KNEE, 0.0);
+    float held = l - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    float fold = 1.0 - held / max(l, 1e-4);
+    return mix(photo * (1.0 - fold), SEPIA * (held / luma(SEPIA)), 0.6 * fold);
 }
 
 // The ember's breath: slow, kindled by the voice.
@@ -144,13 +159,13 @@ vec4 backdrop(vec2 px) {
 
     vec2 bend;
     vec3 a = answers(px, bend);
+    // It folds as far as the frost reaches round each window, 20 px, so the
+    // glass's blur never reads unfolded light at its edge.
     vec3 photo = wallpaperAt(lens(px, bend));
-
-    // Under the smoky glass the painting shows held low, so text reads.
-    vec3 col = underGlass(photo, 0.30);
+    vec3 col = mix(photo, underGlass(photo), 1.0 - smoothstep(-1.0, 20.0, nearest));
     if (nearest > -1.0) {
         vec2 uv = px / resolution;
-        vec3 world = photo;
+        vec3 world = col;
 
         // Olive-ochre haze drifts round the edges of the world and gathers
         // round the windows, leaving the painting's middle clear.
