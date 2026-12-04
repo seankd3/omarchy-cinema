@@ -30,17 +30,19 @@ vec3 studioSurface(vec2 px, float leanX, float ripple) {
     vec2 dp = (uv - vec2(0.5 - leanX * 0.04, 0.10)) * vec2(1.0, 1.4);
     float dome = exp(-dot(dp, dp) * 1.65);
     vec3 col = mix(MID_GRAY * 0.96, CANVAS, smoothstep(1.0, 0.20, uv.y));
-    col = mix(col, PORCELAIN, 0.54 * dome + 0.16 * (1.0 - uv.y));
+    col = mix(col, PORCELAIN, 0.42 * dome + 0.14 * (1.0 - uv.y));
 
     float vig = dot(uv - 0.5, uv - 0.5);
     col = mix(col, MID_GRAY * 0.90, clamp(vig * 0.65, 0.0, 0.36));
 
-    // Calm slow curved studio light ribbons.
+    // Calm slow curved studio light ribbons, sculpted: a porcelain crest
+    // over a soft brushed-silver fold, so they read as folded satin.
     float wave1 = sin(uv.x * 3.4 + cycle(30.0) * TAU + leanX * 0.5) * 0.075 + 0.32;
     float wave2 = cos(uv.x * 2.6 - cycle(60.0) * TAU + leanX * 0.35) * 0.085 + 0.66;
-    float ribbon1 = exp(-pow((uv.y - wave1) * 5.8, 2.0));
-    float ribbon2 = exp(-pow((uv.y - wave2) * 4.8, 2.0));
-    col = mix(col, vec3(1.0), ribbon1 * 0.30 + ribbon2 * 0.20);
+    float crest = exp(-pow((uv.y - wave1) * 8.0, 2.0)) * 0.62 + exp(-pow((uv.y - wave2) * 6.5, 2.0)) * 0.48;
+    float fold = exp(-pow((uv.y - wave1 - 0.07) * 10.0, 2.0)) * 0.32 + exp(-pow((uv.y - wave2 - 0.08) * 9.0, 2.0)) * 0.26;
+    col = mix(col, STRIPE * 0.94, fold);
+    col = mix(col, vec3(0.985, 0.992, 1.0), crest);
 
     // Subtle architectural curved studio floor sweep echoing the Wii System
     // Menu's lower contour purely as brushed silver light (no fake chrome).
@@ -65,15 +67,19 @@ vec3 studioSurface(vec2 px, float leanX, float ripple) {
         }
     }
 
-    // Real hardware ambient light: Wii disc-slot cyan breathing along the
-    // foot of the screen while dictating (`voice`).
+    // Real hardware ambient light: the Wii disc slot, a crisp cyan bar
+    // with squared-off ends along the foot of the screen, breathing with
+    // the voice (`voice`) and spilling soft cyan light up the silver.
     if (voice > 0.005) {
         float fromFoot = max(resolution.y - px.y, 0.0);
-        float span = exp(-pow((uv.x - 0.5) * 2.4, 2.0));
-        float spill = exp(-fromFoot / (40.0 + 70.0 * voice)) * span * voice;
-        col = mix(col, WII_GLOW, clamp(spill * 0.74, 0.0, 0.74));
-        col = mix(col, WII_CYAN, exp(-fromFoot / 7.0) * span * voice * 0.86);
-        col = mix(col, vec3(1.0), exp(-fromFoot / 2.2) * span * voice * 0.55);
+        float across = abs(uv.x - 0.5);
+        float slot = 1.0 - smoothstep(0.20, 0.215, across);
+        float span = exp(-pow(across * 2.4, 2.0));
+        float spill = exp(-fromFoot / (40.0 + 80.0 * voice)) * span * voice;
+        col = mix(col, WII_GLOW, clamp(spill * 0.70, 0.0, 0.70));
+        col = mix(col, WII_CYAN, exp(-fromFoot / 9.0) * mix(span, slot, 0.7) * voice * 0.90);
+        col = mix(col, WII_GLOW, stroke(fromFoot, 4.0) * slot * voice);
+        col = mix(col, vec3(0.86, 0.98, 1.0), stroke(fromFoot, 1.2) * slot * voice * 0.85);
     }
 
     return col;
@@ -191,11 +197,11 @@ vec4 backdrop(vec2 px) {
         col = mix(col, vec3(1.0), min(a.x + trail, 1.0) * 0.84);
     }
 
-    // Milk-white Wii acrylic glass: let the soft frosted studio breathe
-    // subtly through the pane while keeping light high enough for 4.5:1 text,
-    // and let the focused cyan bloom bleed gently ~36 px inside the glass rim.
+    // Milk-white Wii acrylic glass: half porcelain, half the frosted studio,
+    // so the ribbons glow through the pane while ink keeps 15:1, and the
+    // focused cyan bloom bleeds gently ~36 px inside the glass rim.
     if (inside > 0.0) {
-        vec3 milk = mix(studio, PORCELAIN, 0.58);
+        vec3 milk = mix(studio, PORCELAIN, 0.50);
         col = mix(col, milk, inside);
     }
     int over = seen.over;
@@ -251,11 +257,15 @@ vec4 frame(vec2 px, Window w) {
     float line = focus
         ? (1.0 - smoothstep(1.1, 2.25, abs(d - 1.25))) * 0.98
         : (1.0 - smoothstep(0.35, 1.15, abs(d - 0.5))) * 0.88;
-    float innerLip = (1.0 - smoothstep(0.2, 1.1, abs(d + 0.8))) * (0.35 + 0.65 * topLight) * (focus ? 0.55 : 0.78);
-    float glint = line * topLight * (focus ? 0.40 : 0.52);
+    // The acrylic slab's inner lip: white where it faces the studio light,
+    // brushed silver on its underside, so every pane reads as thick.
+    float facing = dot(n, LIGHT_DIR);
+    float innerLip = (1.0 - smoothstep(0.2, 1.1, abs(d + 0.8))) * (0.45 + 0.55 * abs(facing)) * (focus ? 0.55 : 0.80);
+    vec3 lipTint = mix(BEVEL_RIM, vec3(1.0), smoothstep(-0.35, 0.25, facing));
+    float glint = line * pow(topLight, 3.0) * (focus ? 0.55 : 0.70);
     float halo = focus ? exp(-max(d, 0.0) / 9.0) * step(0.0, d) * (0.28 + 0.20 * flare + 0.16 * breath) : 0.0;
 
-    float a = clamp(max(max(edge * 0.80, max(line, innerLip * 0.65)), halo), 0.0, 1.0);
-    vec3 col = bent * edge * 0.80 * (1.0 - line) + tint * line + vec3(1.0) * (glint + innerLip * 0.58) + WII_GLOW * halo;
+    float a = clamp(max(max(edge * 0.80, max(line, innerLip * 0.70)), halo), 0.0, 1.0);
+    vec3 col = bent * edge * 0.80 * (1.0 - line) + tint * line + vec3(1.0) * glint + lipTint * innerLip * 0.62 + WII_GLOW * halo;
     return vec4(min(col, vec3(a)), a);
 }

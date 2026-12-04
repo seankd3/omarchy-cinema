@@ -1,7 +1,8 @@
 // Wii's dictation popup: a high-contrast brushed Wii silver-gray acrylic
 // capsule with a circular Wii orb button on the left, a smooth liquid Wii
-// cyan voice wave in a recessed silver channel well, and four Wii Remote
-// player LEDs below that light with loudness and chase while transcribing.
+// cyan voice wave in a recessed silver channel well, four Wii Remote player
+// LEDs below that light with loudness and chase while transcribing, and the
+// disc slot's cyan glowing along the capsule's lower lip.
 import QtQuick
 
 FilmOsd {
@@ -57,6 +58,21 @@ FilmOsd {
         ctx.roundedRect(x0 + 2, y0 + 2, w - 4, h - 4, h / 2 - 2, h / 2 - 2);
         ctx.strokeStyle = "rgba(255,255,255,0.85)";
         ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // The disc slot: the capsule's lower lip lit Wii cyan, breathing
+        // with loudness, steady while transcribing.
+        const slotA = thinking ? 0.5 : 0.25 + 0.75 * v;
+        let slot = ctx.createLinearGradient(x0 + h / 2, 0, x0 + w - h / 2, 0);
+        slot.addColorStop(0, tint(accent, 0));
+        slot.addColorStop(0.3, tint(accent, slotA));
+        slot.addColorStop(0.7, tint(accent, slotA));
+        slot.addColorStop(1, tint(accent, 0));
+        ctx.beginPath();
+        ctx.moveTo(x0 + h / 2, y0 + h - 3.5);
+        ctx.lineTo(x0 + w - h / 2, y0 + h - 3.5);
+        ctx.strokeStyle = slot;
+        ctx.lineWidth = 2;
         ctx.stroke();
 
         // Left circular Wii acrylic orb with glossy dome sheen and glowing
