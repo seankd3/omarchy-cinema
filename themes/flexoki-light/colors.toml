@@ -1,0 +1,61 @@
+mode = "light"
+
+# Flexoki Light: archival ink on vellum. Flexoki paper (#FFFCF0) and its
+# 50 and 100 bases are the glass, black ink and base-700 for text, the 600
+# hues for the terminal (green and cyan a step deeper, to 4.5:1) and the 400 hues as its bright row. Flexoki blue is
+# the cobalt ink of focus; borders are editorial hairlines, never shadows.
+accent = "#205ea6"
+selection = "#dad8ce"
+muted = "#5f5e5a"
+
+background = "#fffcf0"
+dark_background = "#f2f0e5"
+darker_background = "#e6e4d9"
+lighter_background = "#faf7ea"
+
+foreground = "#100f0f"
+dark_foreground = "#575653"
+light_foreground = "#403e3c"
+bright_foreground = "#100f0f"
+
+active_border_color = "#205ea6"
+active_tab_background = "#205ea6"
+hyprland_active_border = "rgba(205ea6ee)"
+hyprland_inactive_border = "rgba(b7b5acdd)"
+
+red = "#af3029"
+yellow = "#8a6801"
+orange = "#bc5215"
+green = "#5f780a"
+cyan = "#227d75"
+blue = "#205ea6"
+magenta = "#a02f6f"
+brown = "#683b15"
+
+bright_red = "#d14d41"
+bright_yellow = "#d0a215"
+bright_green = "#879a39"
+bright_cyan = "#3aa99f"
+bright_blue = "#4385be"
+bright_magenta = "#ce5d97"
+
+# Vellum is a heavier sheet than glass (film.lua): the desk's light shows
+# through as warmth, the ink sits on paper.
+glass = "0.84"
+frost = "4"
+
+# Reaches furthest (contract.glsl, REACH): the graphite a dragged sheet
+# smudges where its edges were 0.1 s ago.
+reach = "520"
+
+# Material tokens (tools/theme-build.py)
+radius = "6"
+control_shape = "match"
+line = "foreground"
+line_width = "1"
+elevation = "flat"
+label_font = "mono"
+label_case = "upper"
+label_tracking = "0.08"
+label_weight = "500"
+alert = "red"

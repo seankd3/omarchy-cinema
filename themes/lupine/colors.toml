@@ -1,0 +1,62 @@
+mode = "light"
+
+# Lupine: a bright Swiss editorial surface (#fafafa) under one cool cobalt
+# light plane. Neutral greys are the glass, near-black ink the text, and
+# cobalt (#3264eb) is the single signal: focus, selection, the active edge.
+# Lupine's blue-violet terminal row is kept; the bright row is deepened in
+# hue to 3:1.
+accent = "#3264eb"
+selection = "#d6e0fb"
+muted = "#5e6066"
+
+background = "#fafafa"
+dark_background = "#ececec"
+darker_background = "#dedede"
+lighter_background = "#f5f5f5"
+
+foreground = "#212121"
+dark_foreground = "#616161"
+light_foreground = "#424242"
+bright_foreground = "#000000"
+
+active_border_color = "#3264eb"
+active_tab_background = "#3264eb"
+hyprland_active_border = "rgba(3264ebee)"
+hyprland_inactive_border = "rgba(bdbdbddd)"
+
+red = "#c900c4"
+yellow = "#026fde"
+orange = "#026fde"
+green = "#4a2fd0"
+cyan = "#0c67de"
+blue = "#3264eb"
+magenta = "#8a4ad7"
+brown = "#013a6f"
+
+bright_red = "#e02ee2"
+bright_yellow = "#3088f5"
+bright_green = "#8c74d6"
+bright_cyan = "#337ef0"
+bright_blue = "#4d7bf5"
+bright_magenta = "#a85cf2"
+
+# Clear architectural glass (film.lua): the cobalt plane reads through it,
+# frosted only lightly so its edges stay crisp.
+glass = "0.74"
+frost = "2"
+
+# Reaches furthest (contract.glsl, REACH): a slab's caustic, up to 110 px
+# beside it as it lags a moving slab, and its 60 px bend of the plane.
+reach = "240"
+
+# Material tokens (tools/theme-build.py)
+radius = "4"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "flat"
+label_font = "sans"
+label_case = "upper"
+label_tracking = "0.06"
+label_weight = "600"
+alert = "red"
