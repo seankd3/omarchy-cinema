@@ -12,6 +12,22 @@ const float CELL = 40.0; // grid spacing on the floor, in floor units
 const vec2 HALO = vec2(0.25, 6.0); // how the Grid's lines glow (glowLine)
 const vec2 CRISP = vec2(0.22, 3.2); // tighter halo for fine circuits and rims
 
+// The light the glass reads: each colour's chroma raised by half in linear
+// light, then each colour brighter than KNEE folded smoothly under CEILING,
+// keeping its hue, so the Grid and the light cycles glow through the glass
+// in cyan and orange, and the glass holds muted text at 4.5:1 over all of it.
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+const float KNEE = 0.07, CEILING = 0.12;
+vec3 underGlass(vec3 c) {
+    vec3 l = c * c;
+    float y = dot(l, LUMA);
+    l = max(vec3(y) + (l - y) * 1.5, 0.0);
+    y = dot(l, LUMA);
+    float over = max(y - KNEE, 0.0);
+    float held = y - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    return sqrt(l * held / max(y, 1e-6));
+}
+
 // The floor under the point, in floor units: x across, z away from the viewer.
 // The viewer glides forward a cell every two seconds; eight cells per sixteen
 // seconds, so the hourly wrap moves the floor by whole cells. The viewer
@@ -346,9 +362,12 @@ vec4 backdrop(vec2 px) {
     }
 
     // A lens's falloff: the corners dim, so the eye rests on the windows.
+    // Drawn coarse, the world is the glass's alone (its frost and the
+    // frames' sides), and it is folded to the light the glass reads.
     vec2 lens = px / resolution - 0.5;
     light *= 1.0 - 0.6 * dot(lens, lens);
-    return vec4(col + (1.0 - exp(-light * 1.3)), 1.0);
+    col += 1.0 - exp(-light * 1.3);
+    return vec4(spread > 0.0 ? underGlass(col) : col, 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): a slab of glass standing on the

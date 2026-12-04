@@ -7,7 +7,7 @@ mode = "light"
 # 4.5:1.
 accent = "#3d9ad1"
 selection = "#cde4f3"
-muted = "#536170"
+muted = "#4a5766"
 
 background = "#f3f6f9"
 dark_background = "#e9eef3"
@@ -40,11 +40,14 @@ bright_cyan = "#007a9b"
 bright_blue = "#3172bb"
 bright_magenta = "#875abc"
 
-# Frosted ceramic glass (film.lua): clear enough that the sky, the moon and the
-# cloud deck read through every pane. The backdrop lifts what lies under the
-# panes toward white, the darker sky most, so muted text keeps 4.5:1 on all
-# four glass shades without the glass's hold (plugin/glass.glsl) stepping in.
-glass = "0.55"
+# Clear ceramic glass (film.lua): half of a window's background is the sky
+# through a light frost, so the sky, the moon and the cloud deck read through
+# every pane in their own colours. The world drawn for the frost lifts each
+# colour darker than its floor to it in its own hue, so muted text keeps
+# 4.5:1 on all four glass shades without the glass's hold (plugin/glass.glsl)
+# stepping in.
+glass = "0.48"
+frost = "2"
 
 # Reaches furthest (contract.glsl, REACH): its lift's light, exp(-d / 120).
 reach = "600"

@@ -6,8 +6,9 @@
 // brighter as you speak. Every window is a pane of dark indigo glass: a blue
 // and violet glint slides round its edge as a reflection would, it casts a
 // soft shadow down onto the wallpaper, and the focused one wears an electric
-// blue aura. Behind the glass the wallpaper settles into Storm indigo, darker
-// and still, so every pane reads as Tokyo Night glass and text reads easily
+// blue aura. Behind the glass the wallpaper leans toward Storm indigo and its
+// light folds under the glass's ceiling in its own hue, so every pane reads
+// as Tokyo Night glass with the neon clear through it and text reads easily
 // (specs/depth.md).
 
 const vec3 BLUE = vec3(0.478, 0.635, 0.969);   // #7aa2f7
@@ -15,6 +16,23 @@ const vec3 VIOLET = vec3(0.733, 0.604, 0.969); // #bb9af7
 const vec3 CYAN = vec3(0.490, 0.812, 1.0);     // #7dcfff
 const vec3 NIGHT = mix(BLUE, VIOLET, 0.3);
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// The light the glass reads: each colour's chroma raised by half in linear
+// light and drawn a quarter of the way toward Storm indigo at its own
+// luminance, so a pane over a sunset reads as Tokyo Night glass and never as
+// muddy red, then each colour brighter than KNEE folded smoothly under
+// CEILING, keeping its hue, so the neon reads through the glass and the
+// glass holds muted text at 4.5:1 over any wallpaper.
+const float KNEE = 0.03, CEILING = 0.095;
+vec3 underGlass(vec3 c) {
+    vec3 l = c * c, night = NIGHT * NIGHT;
+    float y = dot(l, LUMA);
+    l = mix(max(vec3(y) + (l - y) * 1.5, 0.0), night * (y / dot(night, LUMA)), 0.25);
+    y = dot(l, LUMA);
+    float over = max(y - KNEE, 0.0);
+    float held = y - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    return sqrt(l * held / max(y, 1e-6));
+}
 
 // Where the wallpaper is read for px: zoomed 3% so it can move, breathing
 // 0.8% every 30 s, leaning away from the focused window by 1.2% of its
@@ -112,14 +130,10 @@ vec4 backdrop(vec2 px) {
     float breath = 0.5 + 0.5 * sin(cycle(12.0) * TAU);
     float sky = 1.0 - px.y / resolution.y;
     col *= 1.0 + (0.04 + 0.05 * sky * sky) * mix(vec3(-0.6, -0.8, 1.0), vec3(0.4, -0.7, 1.0), breath);
-    // Behind the glass it settles into the night: its light kept, its hue
-    // drawn toward Storm indigo, so a pane over a sunset reads as Tokyo
-    // Night glass and never as muddy red. Shaded by the windows, a little
-    // vignetted.
+    // Shaded by the windows, a little vignetted.
     float luma = dot(col, LUMA);
-    col = mix(col, NIGHT * luma / dot(NIGHT, LUMA), 0.55 * inside);
     vec2 v = px / resolution - 0.5;
-    col *= (1.0 - 0.55 * shadow) * mix(1.0, 0.86, inside) * (1.0 - 0.35 * dot(v, v));
+    col *= (1.0 - 0.55 * shadow) * (1.0 - 0.35 * dot(v, v));
 
     // The city lights show against the dark of the sky and the street, as
     // bokeh does, and fade over bright cloud where they would read as dust.
@@ -137,7 +151,10 @@ vec4 backdrop(vec2 px) {
         light += mix(BLUE, VIOLET, 0.4) * 0.05 * glassStreak(px, o.rect) * o.alpha;
     }
 
-    return vec4(col + (1.0 - col) * (1.0 - exp(-light)), 1.0);
+    // Drawn coarse, the world is the glass's alone (its frost and the
+    // frames' sides), and all of it is folded to the light the glass reads.
+    col += (1.0 - col) * (1.0 - exp(-light));
+    return vec4(spread > 0.0 ? underGlass(col) : col, 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): a dark indigo glass bevel. Its

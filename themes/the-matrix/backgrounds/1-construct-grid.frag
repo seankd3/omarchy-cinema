@@ -206,12 +206,14 @@ vec4 backdrop(vec2 px) {
         light += mix(green, HEAD, 0.6) * trail * glowLine(abs(below), 1.6) * 1.2;
     }
 
-    // A CRT's faint scanlines and a lens's falloff to the corners.
+    // A CRT's faint scanlines and a lens's falloff to the corners. Drawn
+    // coarse, the world is the glass's alone (its frost and the frames'
+    // sides), and all of it eases toward the ceiling.
     vec2 lens = px / resolution - 0.5;
     light = (light * mix(1.0, GLASS_GAIN, inside) + air) * (0.95 + 0.05 * cos(px.y * TAU / 3.0)) * (1.0 - 0.7 * dot(lens, lens));
     vec3 shown = 1.0 - exp(-light * 1.3);
     float peak = max(shown.g, 1e-4);
-    shown *= mix(1.0, GLASS_CEILING * (1.0 - exp(-peak / GLASS_CEILING)) / peak, inside);
+    if (spread > 0.0) shown *= GLASS_CEILING * (1.0 - exp(-peak / GLASS_CEILING)) / peak;
     return vec4(background + shown, 1.0);
 }
 

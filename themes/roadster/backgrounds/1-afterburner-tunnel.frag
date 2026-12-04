@@ -13,6 +13,23 @@ const float HORIZON = 0.46;  // of the screen's height, at the tunnel's middle
 const float GATE = 640.0;    // a gate's half-height, in px, one depth unit out
 const float RUNG = 120.0;    // the pitch ladder's rungs apart, in px
 
+// The light the glass reads: each colour's chroma raised by half in linear
+// light, then each colour brighter than KNEE folded smoothly under CEILING,
+// keeping its hue, so the gates and the afterburner glow through the glass
+// in red and white-hot, and the glass holds muted text at 4.5:1 over all of
+// it.
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+const float KNEE = 0.06, CEILING = 0.10;
+vec3 underGlass(vec3 c) {
+    vec3 l = c * c;
+    float y = dot(l, LUMA);
+    l = max(vec3(y) + (l - y) * 1.5, 0.0);
+    y = dot(l, LUMA);
+    float over = max(y - KNEE, 0.0);
+    float held = y - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    return sqrt(l * held / max(y, 1e-6));
+}
+
 // Distance to four corner brackets around a rect pushed out by `gap`, each
 // arm `arm` pixels long. Folding into one quadrant draws all four at once.
 float brackets(vec2 px, vec4 rect, float gap, float arm) {
@@ -214,9 +231,12 @@ vec4 backdrop(vec2 px) {
     }
 
     // A lens's falloff, and bright light saturating toward white as on film.
+    // Drawn coarse, the world is the glass's alone (its frost and the frames'
+    // sides), and it is folded to the light the glass reads.
     vec2 lens = px / resolution - 0.5;
     light *= 1.0 - 0.6 * dot(lens, lens);
-    return vec4(background + (1.0 - exp(-light * 1.3)), 1.0);
+    vec3 col = background + (1.0 - exp(-light * 1.3));
+    return vec4(spread > 0.0 ? underGlass(col) : col, 1.0);
 }
 
 // Each window's edge: a cockpit display's bezel, a fine quiet red line,

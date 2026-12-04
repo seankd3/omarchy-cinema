@@ -36,9 +36,11 @@ bright_cyan = "#b8f1ff"
 bright_blue = "#80c4ff"
 bright_magenta = "#c9b6ff"
 
-# Clearer glass than the 0.85 default: the globe and lattice show through,
-# and muted text keeps 4.9:1 at worst.
-glass = "0.6"
+# Clear holographic glass: half of a window's background is the workshop's
+# light through a light frost, folded under a ceiling in its own hue, so the
+# globe and rings glow through every window in cyan and amber.
+glass = "0.5"
+frost = "2"
 
 # Reaches furthest (contract.glsl, REACH): its pooled light, exp(-d / 110).
 reach = "800"
