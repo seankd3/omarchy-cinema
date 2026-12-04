@@ -1,64 +1,72 @@
 // omarchy-cinema contract 17
-// Miasma: an olive-charcoal haze at dusk. Smoke-thick mist drifts slowly in
-// layers over dark ground, lichen and moss crust the low edges of the world,
-// and a warm ochre twilight smoulders low along the foot of the screen. The
-// windows are panes of smoky glass the haze curls round; a moving one stirs
-// it, and the focused one is ringed in moss olive. Dictating, the twilight
-// kindles.
+// Miasma: the theme's own wallpaper, The Nature of Fear or Crowned, alive.
+// The painting breathes slowly and leans a little away from the focused
+// window. An olive-ochre haze drifts slowly round the edges of the world and
+// gathers round every window, leaving the figure clear; the windows are
+// panes of smoky glass casting soft shadows, a moving one stirs the haze,
+// and the focused one is ringed in moss olive. Dictating, a warm ember
+// breathes round the focus and along the foot.
 
-const vec3 CHAR = vec3(0.105, 0.105, 0.095);
+const vec3 CHAR = vec3(0.060, 0.060, 0.055);
 const vec3 ASH = vec3(0.133, 0.133, 0.125);
-const vec3 HAZE = vec3(0.215, 0.212, 0.180);
 const vec3 SMOKE = vec3(0.315, 0.308, 0.262);
 const vec3 OLIVE = vec3(0.471, 0.510, 0.294);
-const vec3 MOSS = vec3(0.290, 0.400, 0.290);
 const vec3 LICHEN = vec3(0.560, 0.580, 0.400);
 const vec3 OCHRE = vec3(0.702, 0.427, 0.263);
+const vec3 EMBER = vec3(0.820, 0.480, 0.250);
 const vec3 AMBER = vec3(0.788, 0.647, 0.329);
-const vec3 BONE = vec3(0.760, 0.760, 0.690);
+// The light falls from above, through the haze.
+const vec2 LIGHT = vec2(0.10, 1.0);
+
+float luma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
 
 float fbm(vec2 p) {
     float s = 0.0, a = 0.5;
     for (int k = 0; k < 3; k++) {
         s += a * noise(p);
-        p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+        p = p * 2.03 + vec2(17.1, 9.4);
         a *= 0.5;
     }
     return s / 0.875;
 }
 
-// The haze at p: mist warped by itself, so it curls instead of tiling, in
-// two layers drifting opposite ways on slow closed loops; `stir` turns it.
-float haze(vec2 p, vec2 stir) {
-    vec2 q = p * 0.0016 + stir;
-    vec2 warp = vec2(noise(q + orbit(240.0, 0.8)), noise(q + vec2(5.2, 1.3) - orbit(180.0, 0.7)));
-    float low = fbm(q + warp * 1.6 + vec2(cycle(600.0) * 4.0, 0.0));
-    float high = noise(q * 1.9 + warp * 0.8 - orbit(120.0, 0.9));
-    return low * 0.65 + high * 0.35;
+// Haze drifting steadily `dir` noise units a minute without a seam: two
+// layers half a minute apart, each faded out as it wraps.
+float driftHaze(vec2 p, vec2 dir) {
+    float ph = cycle(60.0);
+    float a = fbm(p + dir * ph);
+    float b = fbm(p + dir * fract(ph + 0.5) + vec2(7.3, 3.1));
+    return mix(b, a, 1.0 - abs(2.0 * ph - 1.0));
 }
 
-// Lichen crusting the low edges and corners: soft-edged colonies of olive
-// and moss with a fine crust inside, eased out as the frost coarsens.
-vec3 lichen(vec2 px, vec3 col) {
-    vec2 uv = px / resolution;
-    float edge = max(smoothstep(0.62, 1.0, uv.y), smoothstep(0.30, 0.0, min(uv.x, 1.0 - uv.x)) * smoothstep(0.35, 0.9, uv.y));
-    if (edge < 0.01) return col;
-    float field = fbm(px * 0.006 + 13.0);
-    float colony = smoothstep(0.52, 0.70, field) * edge;
-    if (colony < 0.01) return col;
-    float fine = 1.0 - smoothstep(1.0, 4.0, spread);
-    float crust = noise(px * 0.12) * fine + 0.5 * (1.0 - fine);
-    vec3 tone = mix(MOSS, OLIVE, smoothstep(0.3, 0.7, noise(px * 0.02 + 4.0)));
-    tone = mix(mix(tone, HAZE, 0.45), LICHEN, smoothstep(0.6, 0.9, crust) * 0.35);
-    float ring = smoothstep(0.52, 0.58, field) - smoothstep(0.60, 0.70, field);
-    col = mix(col, tone * 0.55, colony * 0.55);
-    // A colony's rim grows paler than its heart, as lichen does.
-    return mix(col, mix(LICHEN, HAZE, 0.5) * 0.6, ring * edge * 0.35);
+// Where px reads the wallpaper: breathing 1% about the screen's middle over
+// 40 s and leaning up to 14 px away from the focused window, held 2% in from
+// the painting's edges so the lean never runs off it; `sway` moves it further.
+vec2 lens(vec2 px, vec2 sway) {
+    vec2 mid = resolution * 0.5;
+    float zoom = 1.025 + 0.005 * sin(cycle(40.0) * TAU);
+    vec2 lean = (focused.xy + focused.zw * 0.5 - mid) * vec2(0.012, 0.008) * focusAlpha;
+    return mid + (px - mid) / zoom + lean + sway;
 }
 
-// One-shot answers: x = mist light, y = olive ink, z = ochre dust.
-vec3 answers(vec2 px) {
+// What the glass shows of the painting: its colour kept, its light held near
+// the background's depth so text over it reads.
+vec3 underGlass(vec3 photo, float hold) {
+    return mix(photo, background, clamp(hold + luma(photo) * 0.9 - 0.2, hold, 0.9));
+}
+
+// The ember's breath: slow, kindled by the voice.
+float ember() {
+    return (0.5 + 0.5 * sin(cycle(6.0) * TAU)) * (0.3 + 0.7 * voice);
+}
+
+// One-shot answers: x = haze light, y = olive ink, z = ochre dust; `bend`
+// moves where the painting is read, the dust's wave through it.
+vec3 answers(vec2 px, out vec2 bend) {
     vec3 a = vec3(0.0);
+    bend = vec2(0.0);
     for (int k = impulseCount - 1; k >= 0; k--) {
         vec4 e = impulses[k];
         int kind = impulseKinds[k];
@@ -83,9 +91,10 @@ vec3 answers(vec2 px) {
             a.y += (1.0 - smoothstep(0.6, 2.2, on)) * 0.6 * g;
             a.x += exp(-on / 30.0) * 0.35 * g;
         } else if (kind == LAND) {
-            // Dust lifts where it settled and rolls out, lit by the twilight.
+            // Dust lifts where it settled and rolls out, lit by the ember.
             float f = d - age * 220.0;
             float g = (1.0 - smoothstep(0.0, 1.6, age)) * exp(-age * 1.2) * e.w;
+            bend += normalize(px - e.xy + 1e-3) * sin(clamp(f / 34.0, -3.14159, 3.14159)) * exp(-abs(f) / 70.0) * 3.0 * g;
             a.z += exp(-abs(f) / 55.0) * 0.9 * g;
             a.x += exp(-abs(f) / 90.0) * 0.4 * g;
         } else if (kind == FOCUS) {
@@ -96,7 +105,7 @@ vec3 answers(vec2 px) {
     return a;
 }
 
-// A moving pane stirs the haze: the mist turns behind it and a smoky trail
+// A moving pane stirs the haze: the haze turns behind it and a smoky trail
 // pulls from its corners.
 void wake(vec2 px, Window w, inout float trail, inout vec2 stir) {
     float speed = length(w.velocity);
@@ -116,93 +125,89 @@ void wake(vec2 px, Window w, inout float trail, inout vec2 stir) {
 
 vec4 backdrop(vec2 px) {
     Seen seen = UNSEEN;
-    float near = 0.0, lifted = 0.0, focusRounding = 0.0;
+    float near = 0.0, around_ = 0.0, focusRounding = 0.0, shadow = 0.0, trail = 0.0;
+    vec2 stir = vec2(0.0);
     uint left = windowsAt(px);
     for (int i = -1; next(left, i);) {
         Window w = window(px, i);
         see(seen, w);
         float d = max(w.d, 0.0);
-        near += exp(-d / 55.0) * w.alpha;
-        if (w.lift > 0.0) lifted = max(lifted, w.lift * exp(-d / 110.0) * w.alpha);
+        near += exp(-d / 60.0) * w.alpha;
+        around_ = max(around_, exp(-d / 110.0) * w.alpha);
         if (w.i == focusedIndex) focusRounding = w.rounding;
+        shadow = max(shadow, windowShadow(px, w, LIGHT, 14.0 + 24.0 * w.lift, 22.0 + 30.0 * w.lift));
+        wake(px, w, trail, stir);
     }
     float nearest = seen.nearest;
     float inside = 1.0 - smoothstep(-1.0, 1.0, nearest);
     near = clamp(near, 0.0, 1.0);
 
-    float shadow = 0.0, trail = 0.0;
-    vec2 stir = vec2(0.0);
+    vec2 bend;
+    vec3 a = answers(px, bend);
+    vec3 photo = wallpaperAt(lens(px, bend));
+
+    // Under the smoky glass the painting shows held low, so text reads.
+    vec3 col = underGlass(photo, 0.30);
     if (nearest > -1.0) {
-        left = windowsAt(px);
-        for (int i = -1; next(left, i);) {
-            Window w = window(px, i);
-            shadow = max(shadow, windowShadow(px, w, vec2(0.0, 1.0), 16.0 + 26.0 * w.lift, 26.0 + 34.0 * w.lift));
-            wake(px, w, trail, stir);
-        }
-    }
-    vec3 a = answers(px);
-    vec2 uv = px / resolution;
+        vec2 uv = px / resolution;
+        vec3 world = photo;
 
-    // Ground and twilight: dark ash, and the ochre smouldering low, kindled
-    // by the voice. Under the smoky glass only this and the haze's broadest
-    // drift show; the mist and lichen are drawn only where they are seen.
-    vec3 ground = mix(ASH, CHAR, smoothstep(0.55, 1.0, uv.y));
-    float glow = 0.85 + 0.15 * sin(cycle(30.0) * TAU);
-    float dusk = exp(-pow((uv.y - 0.94) * 4.5, 2.0)) * exp(-pow((uv.x - 0.62) * 1.4, 2.0));
-    float drift = noise(px * 0.0011 + orbit(240.0, 0.8));
-    vec3 col = mix(ground, HAZE, smoothstep(0.3, 0.8, drift) * 0.4);
-    col = mix(col, OCHRE, dusk * (0.20 * glow + 0.30 * voice) * 0.8);
-    col = mix(col, ASH, 0.5);
+        // Olive-ochre haze drifts round the edges of the world and gathers
+        // round the windows, leaving the painting's middle clear.
+        float haze = driftHaze(px * vec2(0.0012, 0.0022) + stir, vec2(0.7, -0.12));
+        float tint = noise(px * 0.0009 + orbit(120.0, 0.8));
+        vec2 off = abs(uv - 0.5) * 2.0;
+        float rim = smoothstep(0.45, 1.0, max(off.x, off.y * 0.9));
+        float where = max(rim * 0.8, around_) * smoothstep(0.40, 0.85, haze);
+        world = mix(world, mix(OLIVE, OCHRE, tint) * 0.85, where * 0.20);
 
-    if (nearest > -1.0) {
-        // The haze, pooling lighter in the middle air.
-        float h = haze(px, stir + vec2(0.0, voice * 0.15));
-        float band = exp(-pow((uv.y - 0.55) * 2.2, 2.0));
-        vec3 world = mix(ground, HAZE, smoothstep(0.30, 0.75, h) * (0.55 + 0.35 * band));
-        world = mix(world, SMOKE, smoothstep(0.62, 0.90, h) * 0.45 * band);
-        world = mix(world, OCHRE, dusk * (0.20 * glow + 0.30 * voice) * (0.6 + 0.4 * h));
-        world = mix(world, AMBER, dusk * voice * 0.20);
-        world = lichen(px, world);
+        // Grounded: the painting dims as a pane nears it and lies in its
+        // smoky shadow.
+        world *= 1.0 - near * 0.10;
+        world = mix(world, CHAR, shadow * 0.50);
 
-        // The haze curls round the panes and dims under their shadows.
-        world = mix(world, HAZE, near * 0.12);
-        world = mix(world, SMOKE, lifted * 0.06);
-        world = mix(world, CHAR * 0.6, shadow * 0.55);
-
-        // Moss olive round the focused pane, low and soft.
+        // Moss olive round the focused pane, an ember breathing in it.
         float fd = focusAlpha > 0.0 ? rectDistance(px, focused, focusRounding) : FAR;
-        if (fd > -1.0 && fd < 60.0) {
+        if (fd > -1.0 && fd < 80.0) {
             float flare = focusedIndex >= 0 ? windowFlare(focusedIndex, 0.4) : 0.0;
-            world = mix(world, OLIVE, exp(-max(fd, 0.0) / 18.0) * (0.22 + 0.16 * flare) * focusAlpha);
+            float glow = exp(-max(fd, 0.0) / 16.0);
+            world = mix(world, OLIVE, glow * (0.20 + 0.16 * flare) * focusAlpha);
+            world += EMBER * exp(-max(fd, 0.0) / 34.0) * ember() * 0.16 * focusAlpha;
         }
 
         float clear = smoothstep(4.0, 14.0, nearest);
-        world = mix(world, mix(OLIVE, LICHEN, 0.4), min(a.y, 1.0) * 0.7 * clear);
-        world = mix(world, OCHRE, min(a.z, 1.0) * 0.35 * clear);
-        world = mix(world, SMOKE * 1.25, min(a.x + trail, 1.0) * 0.55 * clear);
+        world = mix(world, SMOKE * 1.4, min(a.x + trail, 1.0) * 0.40 * clear);
+        world = mix(world, LICHEN, min(a.y, 1.0) * 0.65 * clear);
+        world = mix(world, AMBER, min(a.z, 1.0) * 0.30 * clear);
+
+        // Voice: the ember smoulders along the foot.
+        if (voice > 0.005) {
+            float foot = resolution.y - px.y;
+            world += EMBER * exp(-foot / (30.0 + 80.0 * voice)) * ember() * 0.30 * clear;
+        }
         col = mix(world, col, inside);
     }
     int over = seen.over;
     if (over >= 0) {
         Window o = window(px, over);
         vec4 r = o.rect;
-        float foot = exp(-max(r.y + r.w - px.y, 0.0) / 120.0);
-        col = mix(col, OCHRE, 0.05 * foot * o.alpha * inside);
-        col = mix(col, SMOKE, 0.05 * glassStreak(px, r) * o.alpha * inside);
+        float top = exp(-max(px.y - r.y, 0.0) / 100.0);
+        col = mix(col, SMOKE, (0.05 * glassStreak(px, r) + 0.04 * top) * o.alpha * inside);
     }
 
     float below;
     if (atBar(px, below)) {
-        col = mix(col, CHAR, 0.4 * step(below, 0.0));
-        col = mix(col, mix(OLIVE, HAZE, 0.5), (1.0 - smoothstep(0.3, 1.1, abs(below))) * 0.75);
+        col = mix(col, ASH, 0.4 * step(below, 0.0));
+        col = mix(col, OLIVE, (1.0 - smoothstep(0.3, 1.1, abs(below))) * 0.55);
+        col = mix(col, OLIVE, exp(-max(below, 0.0) / 14.0) * step(0.0, below) * 0.06);
     }
     return vec4(col, 1.0);
 }
 
-// Each pane's edge: smoked glass with an earthy, tactile rim. The haze
+// Each pane's edge: smoked glass with an earthy, tactile rim. The painting
 // outside bends through its outer pixels; an ash hairline holds it at rest,
-// warmer on the side the twilight reaches from below; the focused pane
-// wears one moss-olive line in a low olive glow.
+// warmer on its lower side; the focused pane wears one moss-olive line in a
+// low olive glow, an ember breathing in it as you speak.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 20.0) return vec4(0.0);
@@ -220,8 +225,9 @@ vec4 frame(vec2 px, Window w) {
         ? (1.0 - smoothstep(0.8, 1.8, abs(d - 0.9))) * 0.95
         : (1.0 - smoothstep(0.35, 1.2, abs(d - 0.5))) * 0.78;
     float halo = focus ? exp(-max(d, 0.0) / 10.0) * step(0.0, d) * (0.22 + 0.18 * flare) : 0.0;
+    float warm = focus ? halo * ember() * voice : 0.0;
 
     float a = clamp(max(max(edge * 0.6, line), halo), 0.0, 1.0);
-    vec3 col = bent * edge * 0.6 * (1.0 - line) + tint * line + OLIVE * halo;
+    vec3 col = bent * edge * 0.6 * (1.0 - line) + tint * line + mix(OLIVE, EMBER, warm) * halo;
     return vec4(min(col, vec3(a)), a);
 }

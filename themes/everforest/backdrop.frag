@@ -1,18 +1,16 @@
 // omarchy-cinema contract 17
-// Everforest: a misty Pacific Northwest cedar forest seen from the canopy.
-// Rows of cedar tops recede into cool fog, the nearest darkest; mist drifts
-// slowly between the rows and sage-gold light falls in shafts through
-// the gaps. Every window is a pane of slate-moss glass resting in the
-// canopy, its edge a soft rounded bevel, the focused one ringed in calm sage.
+// Everforest: the theme's own wallpaper, misty pine tops on a mountainside,
+// alive. The photo breathes slowly and leans a little away from the focused
+// window, as the eye leans toward it. Mist drifts where the photo's mist
+// already hangs, sage-gold light dapples the canopy, and the treetops sway
+// in the wind. Every window is a pane of slate-moss glass resting over the
+// forest, its shadow on the trees, the focused one ringed in calm sage.
 // Dictating wakes fireflies along the forest floor.
 
-const vec3 FLOOR = vec3(0.078, 0.098, 0.100);
+const vec3 FLOOR = vec3(0.060, 0.078, 0.080);
 const vec3 MOSS = vec3(0.176, 0.208, 0.231);
-const vec3 FOG = vec3(0.300, 0.345, 0.338);
+const vec3 MIST = vec3(0.700, 0.740, 0.720);
 const vec3 HIGH_FOG = vec3(0.420, 0.468, 0.428);
-const vec3 CEDAR_FAR = vec3(0.218, 0.258, 0.256);
-const vec3 CEDAR_MID = vec3(0.160, 0.198, 0.196);
-const vec3 CEDAR_NEAR = vec3(0.088, 0.112, 0.108);
 const vec3 SAGE = vec3(0.655, 0.753, 0.502);
 const vec3 SHAFT = vec3(0.880, 0.880, 0.700);
 const vec3 TEAL = vec3(0.514, 0.753, 0.573);
@@ -20,6 +18,10 @@ const vec3 PARCHMENT = vec3(0.827, 0.776, 0.667);
 const vec3 FIREFLY = vec3(0.860, 0.930, 0.560);
 // The sun is high to the upper left, behind the canopy.
 const vec2 SUN_DIR = vec2(0.42, 0.907);
+
+float luma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
 
 float fbm(vec2 p) {
     float s = 0.0, a = 0.5;
@@ -31,70 +33,29 @@ float fbm(vec2 p) {
     return s / 0.875;
 }
 
-// One row of cedar tops: how much of a cedar covers px. Each tree is a
-// narrow cone with tiers of drooping boughs; `base` is where the row's
-// trunks vanish into the fog, `tall` its tallest top, `spacing` the trees'
-// spacing, all in px; `seed` keeps rows apart.
-float cedars(vec2 px, float base, float tall, float spacing, float seed, float soft) {
-    float cover = 0.0;
-    float cell = floor(px.x / spacing);
-    for (int k = -1; k <= 1; k++) {
-        float c = cell + float(k);
-        float h = tall * (0.55 + 0.45 * hash(vec2(c, seed)));
-        float cx = (c + 0.5 + 0.6 * (hash(vec2(c, seed + 3.1)) - 0.5)) * spacing;
-        float top = base - h;
-        float up = (px.y - top) / h;
-        if (up < 0.0) continue;
-        // Tiers of boughs: each widens and droops, so the cone's edge is a
-        // soft saw-tooth instead of a straight line.
-        float tier = fract(up * (5.0 + 3.0 * hash(vec2(c, seed + 7.7))));
-        float half_ = spacing * 0.58 * pow(min(up, 1.0), 0.72) * (0.74 + 0.26 * tier);
-        float edge = abs(px.x - cx) - half_;
-        cover = max(cover, 1.0 - smoothstep(-soft, soft + spread, edge));
-    }
-    return cover;
+// Mist drifting steadily `dir` noise units a minute without a seam: two
+// layers half a minute apart, each faded out as it wraps.
+float driftMist(vec2 p, vec2 dir) {
+    float ph = cycle(60.0);
+    float a = fbm(p + dir * ph);
+    float b = fbm(p + dir * fract(ph + 0.5) + vec2(7.3, 3.1));
+    return mix(b, a, 1.0 - abs(2.0 * ph - 1.0));
 }
 
-// The forest's broad light: fog thickening toward the canopy's light above
-// and shafts of it falling through, drifting slowly on closed loops as the
-// canopy parts. This is all the glass shows of the forest. `lift`
-// brightens the shafts (voice, a landing); `shafts` says where they fall.
-vec3 canopyLight(vec2 px, float lift, out float shafts) {
-    vec2 uv = px / resolution;
-    vec3 col = mix(HIGH_FOG, FOG, smoothstep(0.0, 0.45, uv.y));
-    col = mix(col, MOSS, smoothstep(0.35, 1.0, uv.y));
-    vec2 across = vec2(SUN_DIR.y, -SUN_DIR.x);
-    float u = dot(px, across) / resolution.x;
-    float gaps = noise(vec2(u * 7.0, 0.0) + orbit(120.0, 1.6));
-    float fine = noise(vec2(u * 19.0, 3.0) + orbit(60.0, 1.2));
-    shafts = pow(smoothstep(0.42, 0.95, gaps * 0.75 + fine * 0.35), 1.6) * smoothstep(1.05, 0.05, uv.y);
-    return mix(col, SHAFT, shafts * (0.10 + 0.10 * lift));
+// Where px reads the wallpaper: breathing 1% about the screen's middle over
+// 40 s and leaning up to 14 px away from the focused window, held 2% in from
+// the photo's edges so the lean never runs off it; `sway` moves it further.
+vec2 lens(vec2 px, vec2 sway) {
+    vec2 mid = resolution * 0.5;
+    float zoom = 1.025 + 0.005 * sin(cycle(40.0) * TAU);
+    vec2 lean = (focused.xy + focused.zw * 0.5 - mid) * vec2(0.012, 0.008) * focusAlpha;
+    return mid + (px - mid) / zoom + lean + sway;
 }
 
-// The forest in that light: three rows of cedars receding into the fog,
-// mist drifting between the rows, the shafts showing in the air between the
-// trees. `stir` pushes the mist (a moving pane parting it).
-vec3 forest(vec2 px, vec3 light, float shafts, vec2 stir, float lift) {
-    vec2 uv = px / resolution;
-    vec2 m = px * vec2(0.0016, 0.0042) + stir;
-    float mist = fbm(m + orbit(180.0, 1.4) + vec2(cycle(360.0) * 6.0, 0.0));
-    float mist2 = noise(m * 1.7 + vec2(4.0, 1.0) - orbit(120.0, 1.1));
-
-    float far = cedars(px, resolution.y * 0.74, resolution.y * 0.34, 84.0, 1.0, 3.0);
-    float mid = cedars(px + vec2(31.0, 0.0), resolution.y * 0.92, resolution.y * 0.38, 140.0, 2.0, 1.8);
-    float near = cedars(px + vec2(57.0, 0.0), resolution.y * 1.10, resolution.y * 0.44, 240.0, 3.0, 1.2);
-
-    vec3 col = mix(light, CEDAR_FAR, far * 0.80);
-    col = mix(col, FOG, smoothstep(0.35, 0.85, mist) * 0.38 * smoothstep(0.25, 0.75, uv.y));
-    col = mix(col, CEDAR_MID, mid * 0.90);
-    col = mix(col, mix(FOG, HIGH_FOG, 0.3), smoothstep(0.40, 0.90, mist2) * 0.26 * smoothstep(0.45, 0.95, uv.y));
-    col = mix(col, CEDAR_NEAR, near);
-    col = mix(col, FLOOR, smoothstep(0.82, 1.0, uv.y) * 0.6);
-
-    // The shafts glow in the air between the trees, softer on the boughs,
-    // and catch the tips of the middle row in sage.
-    col = mix(col, SHAFT, shafts * (1.0 - 0.55 * max(near, mid * 0.7)) * (0.08 + 0.06 * lift));
-    return mix(col, mix(SAGE, SHAFT, 0.4), shafts * mid * (1.0 - near) * (0.10 + 0.08 * lift));
+// What the glass shows of the photo: its colour kept, its light held near
+// the background's depth so text over it reads.
+vec3 underGlass(vec3 photo, float hold) {
+    return mix(photo, background, clamp(hold + luma(photo) * 0.9 - 0.2, hold, 0.9));
 }
 
 // Fireflies along the forest floor while dictating: soft points rising and
@@ -117,9 +78,11 @@ float fireflies(vec2 px) {
     return sum * smoothstep(resolution.y * 0.55, resolution.y * 0.25, rise);
 }
 
-// One-shot answers: x = mist light, y = sage ink, z = shaft light.
-vec3 answers(vec2 px) {
+// One-shot answers: x = mist light, y = sage ink, z = sun light; `bend`
+// moves where the photo is read, a landing's ripple through the canopy.
+vec3 answers(vec2 px, out vec2 bend) {
     vec3 a = vec3(0.0);
+    bend = vec2(0.0);
     for (int k = impulseCount - 1; k >= 0; k--) {
         vec4 e = impulses[k];
         int kind = impulseKinds[k];
@@ -145,9 +108,11 @@ vec3 answers(vec2 px) {
             a.y += (1.0 - smoothstep(0.6, 2.2, on)) * 0.80 * g;
             a.x += exp(-on / 22.0) * 0.30 * g;
         } else if (kind == LAND) {
-            // Light shivers out through the canopy from where it settled.
+            // The canopy ripples out from where it settled, light shivering
+            // along the ripple's crest.
             float f = d - age * 300.0;
             float g = (1.0 - smoothstep(0.0, 1.4, age)) * exp(-age * 1.4) * e.w;
+            bend += normalize(px - e.xy + 1e-3) * sin(clamp(f / 26.0, -3.14159, 3.14159)) * exp(-abs(f) / 60.0) * 4.0 * g;
             a.z += exp(-abs(f) / 60.0) * 1.2 * g;
             a.x += exp(-abs(f) / 26.0) * 0.45 * g;
             a.y += (1.0 - smoothstep(0.8, 2.6, abs(f - 18.0))) * 0.45 * g;
@@ -160,7 +125,7 @@ vec3 answers(vec2 px) {
 }
 
 // A moving pane parts the mist: pale ribbons trailing from its corners and
-// the fog it pushes aside.
+// the mist it pushes aside.
 void wake(vec2 px, Window w, inout float trail, inout vec2 stir) {
     float speed = length(w.velocity);
     if (speed < 40.0) return;
@@ -179,59 +144,67 @@ void wake(vec2 px, Window w, inout float trail, inout vec2 stir) {
 
 vec4 backdrop(vec2 px) {
     Seen seen = UNSEEN;
-    float near = 0.0, lifted = 0.0, focusRounding = 0.0;
+    float near = 0.0, lifted = 0.0, focusRounding = 0.0, shadow = 0.0, trail = 0.0;
+    vec2 stir = vec2(0.0);
     uint left = windowsAt(px);
     for (int i = -1; next(left, i);) {
         Window w = window(px, i);
         see(seen, w);
         float d = max(w.d, 0.0);
-        near += exp(-d / 70.0) * w.alpha;
+        near += exp(-d / 60.0) * w.alpha;
         if (w.lift > 0.0) lifted = max(lifted, w.lift * exp(-d / 110.0) * w.alpha);
         if (w.i == focusedIndex) focusRounding = w.rounding;
+        shadow = max(shadow, windowShadow(px, w, SUN_DIR, 14.0 + 26.0 * w.lift, 22.0 + 30.0 * w.lift));
+        wake(px, w, trail, stir);
     }
     float nearest = seen.nearest;
     float inside = 1.0 - smoothstep(-1.0, 1.0, nearest);
     near = clamp(near, 0.0, 1.0);
 
-    // Second look at the windows, only outside them: shadows and wakes.
-    float shadow = 0.0, trail = 0.0;
-    vec2 stir = vec2(0.0);
-    if (nearest > -1.0) {
-        left = windowsAt(px);
-        for (int i = -1; next(left, i);) {
-            Window w = window(px, i);
-            shadow = max(shadow, windowShadow(px, w, SUN_DIR, 14.0 + 26.0 * w.lift, 22.0 + 30.0 * w.lift));
-            wake(px, w, trail, stir);
-        }
-    }
-
-    vec3 a = answers(px);
+    vec2 bend;
+    vec3 a = answers(px, bend);
     float lift = voice * 0.8 + min(a.z, 1.5);
-    float shafts;
-    vec3 light = canopyLight(px, lift, shafts);
 
-    // Under the glass only the canopy's broad light shows, held low so
-    // text reads; the forest itself is drawn only where it is seen.
-    vec3 col = mix(light, MOSS, 0.45);
+    // The treetops sway: a slow wave through the lower canopy, gusting.
+    vec2 uv = px / resolution;
+    float gust = noise(px * 0.0016 + orbit(60.0, 1.3));
+    float sway = sin(px.y * 0.045 + px.x * 0.006 + cycle(6.0) * TAU) * (0.3 + 1.1 * gust) * smoothstep(0.30, 0.75, uv.y);
+    vec3 photo = wallpaperAt(lens(px, vec2(sway, 0.0) + bend));
+
+    // Under the glass the photo shows held low, so text reads.
+    vec3 col = underGlass(photo, 0.30);
     if (nearest > -1.0) {
-        vec3 world = forest(px, light, shafts, stir, lift);
+        float l = luma(photo);
+        vec3 world = photo;
 
-        // Mist gathers softly round the panes; a lifted pane catches more light.
-        world = mix(world, FOG, near * 0.10);
-        world = mix(world, SHAFT, lifted * 0.08);
-        world = mix(world, FLOOR, shadow * 0.45);
+        // Mist drifts across where the photo's mist already hangs, thinner
+        // over the dark pines; a moving pane stirs it.
+        float mist = driftMist(px * vec2(0.0011, 0.0028) + stir, vec2(0.9, 0.08));
+        world = mix(world, MIST, smoothstep(0.45, 0.85, mist) * (0.06 + 0.14 * smoothstep(0.12, 0.40, l)));
+
+        // Sage-gold light dapples the canopy through the gaps, brighter
+        // when something lifts it.
+        float dapple = noise(px * 0.005 + orbit(30.0, 1.1)) * noise(px * 0.012 - orbit(20.0, 0.9));
+        world += mix(SAGE, SHAFT, 0.5) * smoothstep(0.30, 0.65, dapple) * (0.035 + 0.06 * lift) * (1.0 - l);
+
+        // Grounded: the trees darken where a pane nears them and lie in its
+        // shadow; a lifted pane catches the light.
+        world *= 1.0 - near * 0.10;
+        world = mix(world, FLOOR, shadow * 0.50);
+        world = mix(world, SHAFT, lifted * 0.05);
 
         // Calm sage glow round the focused pane, following its rounding.
         float fd = focusAlpha > 0.0 ? rectDistance(px, focused, focusRounding) : FAR;
         if (fd > -1.0 && fd < 60.0) {
             float flare = focusedIndex >= 0 ? windowFlare(focusedIndex, 0.4) : 0.0;
-            world = mix(world, SAGE, exp(-max(fd, 0.0) / 18.0) * (0.20 + 0.16 * flare) * focusAlpha);
+            world = mix(world, SAGE, exp(-max(fd, 0.0) / 18.0) * (0.20 + 0.16 * flare + 0.10 * voice) * focusAlpha);
         }
 
         // Answers and wakes, sage ink kept off the glass.
         float clear = smoothstep(4.0, 14.0, nearest);
         world = mix(world, SAGE, min(a.y, 1.0) * 0.75 * clear);
-        world = mix(world, mix(HIGH_FOG, PARCHMENT, 0.3), min(a.x + trail, 1.0) * 0.60 * clear);
+        world = mix(world, mix(HIGH_FOG, PARCHMENT, 0.3), min(a.x + trail, 1.0) * 0.55 * clear);
+        world += SHAFT * min(a.z, 1.0) * 0.08 * clear;
         world += FIREFLY * fireflies(px) * 0.8 * clear;
         col = mix(world, col, inside);
     }
@@ -254,9 +227,9 @@ vec4 backdrop(vec2 px) {
 }
 
 // Each pane's edge: a soft rounded bevel of slate-moss glass. The forest just
-// outside bends through its outer pixels, the edge facing the canopy's light
-// catches a parchment glint, a calm moss-grey hairline holds it at rest, and
-// the focused pane wears one sage line in a soft sage glow.
+// outside bends through its outer pixels, the edge facing the light catches a
+// parchment glint, a calm moss-grey hairline holds it at rest, and the
+// focused pane wears one sage line in a soft sage glow.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 20.0) return vec4(0.0);
