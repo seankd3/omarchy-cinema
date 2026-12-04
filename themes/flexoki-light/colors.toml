@@ -1,12 +1,13 @@
 mode = "light"
 
 # Flexoki Light: archival ink on vellum. Flexoki paper (#FFFCF0) and its
-# 50 and 100 bases are the glass, black ink and base-700 for text, the 600
-# hues for the terminal (green and cyan a step deeper, to 4.5:1) and the 400 hues as its bright row. Flexoki blue is
-# the cobalt ink of focus; borders are editorial hairlines, never shadows.
+# 50 and 100 bases are the glass, black ink for text and base-700 for muted
+# text, the 600 hues for the terminal (green and cyan a step deeper, to
+# 4.5:1) and the 400 hues as its bright row. Flexoki blue is the cobalt ink
+# of focus; borders are editorial hairlines, never shadows.
 accent = "#205ea6"
 selection = "#dad8ce"
-muted = "#5f5e5a"
+muted = "#575653"
 
 background = "#fffcf0"
 dark_background = "#f2f0e5"
@@ -39,10 +40,11 @@ bright_cyan = "#3aa99f"
 bright_blue = "#4385be"
 bright_magenta = "#ce5d97"
 
-# Vellum is a heavier sheet than glass (film.lua): the desk's light shows
-# through as warmth, the ink sits on paper.
-glass = "0.84"
-frost = "4"
+# Vellum (film.lua): the wallpaper reads through each sheet as soft
+# graphite. The glass holds muted text at 4.5:1, so muted and backdrop.frag's
+# CEILING set how clear.
+glass = "0.55"
+frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the graphite a dragged sheet
 # smudges where its edges were 0.1 s ago.
