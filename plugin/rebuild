@@ -1,0 +1,18 @@
+#!/bin/bash
+# The engine rebuilt for a new Hyprland, as omarchy-cinema-rebuild.service
+# runs it (./install wires it to Hyprland's version.h): once pacman is done,
+# when the headers are not the ones the last build named, `make install`
+# builds against them and renames the new plugin over the old. The running
+# Hyprland keeps the plugin it loaded; the new one loads at the next login.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+while [[ -e /var/lib/pacman/db.lck ]]; do sleep 5; done
+sha256sum "$(pkg-config --variable=prefix hyprland)/hyprland/src/version.h" | cmp -s - build/hyprland && exit 0
+say() { omarchy-notification-send "$1" "$2" 2>/dev/null || notify-send "$1" "$2" 2>/dev/null || true; }
+if make -s install; then
+  say "Omarchy Live Themes rebuilt for new Hyprland" "Log out and back in to activate."
+else
+  say "Omarchy Live Themes did not rebuild for new Hyprland" "Run $(cd .. && pwd)/install to see why."
+  exit 1
+fi
