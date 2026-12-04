@@ -37,6 +37,26 @@ editor themes and skipping hardware-gated themes on non-matching machines), and
 - **Sci-fi, retro, and atmospheric:** `lumon`, `retro-82`, `hackerman`, `starship`, `ethereal`
 - **Monochrome, obsidian, and tactical:** `matte-black`, `vantablack`, `solitude`, `last-horizon`, `anduril-bluechip`
 
+## Material icon sets
+
+Three app icon sets that follow every theme: `glass` (a frosted squircle with
+a lens highlight and a lit rim), `hud` (a chamfered obsidian tile with a lit
+bevel and reticle ticks) and `porcelain` (a glazed ceramic tile with a silver
+lip). Each one lays every glyph of Omarchy's papercraft set, about 180 apps, in
+its tile. `./install` also tiles each installed app that papercraft does not
+draw, from that app's own SVG or PNG, so no app icon is left unstyled.
+
+The sets are Omarchy templates in its icon roles (`icon_main`, `icon_paper`,
+`icon_contrast` and the rest), so one set takes the colors of whichever theme
+is applied, all 32 here and every stock one. `./install` puts them in
+`~/.config/omarchy/icons/`. Pick one in the icon set switcher, or with
+`omarchy icons set glass` (`hud`, `porcelain`, or `papercraft` to go back).
+
+`tools/live-theme icons build` writes them again after Omarchy adds icons or
+you install an app. `tools/live-theme icons list-gaps` lists the installed apps
+papercraft does not draw, with the icon each one has, as a starting point for a
+vector glyph sent upstream to Omarchy.
+
 ## Install
 
 Needs Omarchy's edge channel, with Hyprland 0.57: Omarchy stable still

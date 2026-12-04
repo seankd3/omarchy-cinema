@@ -9,6 +9,7 @@
 #   tools/live-theme preview <theme-dir> [seconds|--answers]
 #   tools/live-theme osd <theme-dir>
 #   tools/live-theme publish <slug> <out-dir>
+#   tools/live-theme icons [build|list-gaps] [icon-sets.py options]
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -217,8 +218,16 @@ case "$cmd" in
     exec "$here/tools/osd-preview" "$@" ;;
   publish)
     exec "$here/tools/theme-repo" "$@" ;;
+  icons)
+    action=${1:-build}
+    shift || true
+    case "$action" in
+      build) exec python3 "$here/tools/icon-sets.py" --fill-gaps "$@" ;;
+      list-gaps) exec python3 "$here/tools/icon-sets.py" --list-gaps "$@" ;;
+      *) echo "live-theme: icons build|list-gaps, not '$action'" >&2; exit 2 ;;
+    esac ;;
   help | -h | --help)
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+    sed -n '2,/^[^#]/{/^#/s/^# \{0,1\}//p}' "$0" ;;
   *)
     echo "live-theme: unknown command '$cmd' (try 'live-theme help')" >&2
     exit 2 ;;
