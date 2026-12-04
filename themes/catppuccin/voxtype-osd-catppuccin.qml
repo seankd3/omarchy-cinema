@@ -1,71 +1,149 @@
-// Catppuccin's dictation popup: a soft pill of frosted glass in a warm mauve
-// halo. A soft orb glows in its middle, swelling with the voice, and the
-// voice drifts out either side as a row of pastel beads, lavender to mauve
-// to pink, each as big as the voice was. While the words are worked out the
-// beads settle and a gentle wave runs through them.
+// Catppuccin's dictation popup: a cozy capsule of Mocha velvet glass, Mantle
+// at its foot and Base at its top, a rosewater sheen across its upper half
+// and a rim lit lavender through mauve to pink. Inside, the voice is three
+// soft ribbons of light, sapphire, lavender and mauve, flowing over each
+// other: the newest sound in the middle and older sound out to either side,
+// each ribbon swaying at its own pace. A pink lamp at the left glows while
+// it records. While the words are worked out the lamp turns peach, the
+// ribbons settle into a slow tide and a rosewater shimmer drifts through
+// them.
 import QtQuick
 
 FilmOsd {
     id: osd
-    box: Qt.size(520, 140)
+    box: Qt.size(540, 130)
 
+    readonly property color mantle: "#181825"
     readonly property color lavender: "#b4befe"
+    readonly property color sapphire: "#74c7ec"
     readonly property color pink: "#f5c2e7"
+    readonly property color red: "#f38ba8"
     readonly property color peach: "#fab387"
-
-    function pastel(k) {
-        return k < 0.5 ? Qt.tint(lavender, Qt.rgba(accent.r, accent.g, accent.b, k * 2))
-                       : Qt.tint(accent, Qt.rgba(pink.r, pink.g, pink.b, (k - 0.5) * 2));
-    }
+    readonly property color rosewater: "#f5e0dc"
 
     draw: function (ctx) {
         const w = box.width, h = box.height;
-        const t = time, a = appear, v = level;
-        const tau = Math.PI * 2;
-        const cx = w / 2, cy = h / 2;
-        const pw = (w - 40) * (0.7 + 0.3 * a), ph = h - 44;
-        const x0 = cx - pw / 2, y0 = cy - ph / 2;
+        const t = time, a = appear;
+        const x0 = 22, y0 = 25, pw = w - 44, ph = h - 50, r = ph / 2;
+        const cx = w / 2, cy = y0 + r;
 
-        // The frosted pill, so it reads over any window, in a warm halo.
-        ctx.beginPath();
-        ctx.roundedRect(x0, y0, pw, ph, ph / 2, ph / 2);
-        ctx.fillStyle = tint(background, 0.88 * a);
+        const capsule = () => {
+            ctx.beginPath();
+            ctx.roundedRect(x0, y0, pw, ph, r, r);
+        };
+
+        // The velvet glass, so it reads over any window.
+        capsule();
+        let glass = ctx.createLinearGradient(0, y0, 0, y0 + ph);
+        glass.addColorStop(0, tint(Qt.lighter(background, 1.3), 0.93 * a));
+        glass.addColorStop(1, tint(mantle, 0.93 * a));
+        ctx.fillStyle = glass;
         ctx.fill();
-        ctx.beginPath();
-        ctx.roundedRect(x0 - 3, y0 - 3, pw + 6, ph + 6, ph / 2 + 3, ph / 2 + 3);
-        light(ctx, peach, 4, 0.16 * a);
-        ctx.beginPath();
-        ctx.roundedRect(x0, y0, pw, ph, ph / 2, ph / 2);
-        light(ctx, accent, 1.2, 0.55 * a);
+        ctx.save();
+        capsule();
+        ctx.clip();
+        let sheen = ctx.createLinearGradient(0, y0, 0, cy);
+        sheen.addColorStop(0, tint(rosewater, 0.09 * a));
+        sheen.addColorStop(1, tint(rosewater, 0));
+        ctx.fillStyle = sheen;
+        ctx.fillRect(x0, y0, pw, r);
+        ctx.restore();
 
-        // The orb, breathing gently, swelling with the voice.
-        const r = (9 + 10 * v + 1.5 * Math.sin(t * 2.4)) * (0.6 + 0.4 * a);
-        let orb = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.2);
-        orb.addColorStop(0, tint("#f5e0dc", 0.95 * a));
-        orb.addColorStop(0.35, tint(thinking ? peach : accent, 0.8 * a));
-        orb.addColorStop(1, tint(accent, 0));
+        // The rim, lavender through mauve to pink, brighter as you speak.
+        let rim = ctx.createLinearGradient(x0, 0, x0 + pw, 0);
+        rim.addColorStop(0, tint(lavender, 1));
+        rim.addColorStop(0.5, tint(accent, 1));
+        rim.addColorStop(1, tint(pink, 1));
+        capsule();
+        light(ctx, rim, 1.2, (0.5 + 0.35 * level) * a);
+
+        // The lamp at the left: pink while it records, breathing with the
+        // voice; peach while it thinks.
+        const dot = x0 + r * 0.72, glowR = 4 + 2.5 * (thinking ? 0.5 + 0.5 * Math.sin(t * 3) : level);
+        const lamp = thinking ? peach : red;
+        let halo = ctx.createRadialGradient(dot, cy, 0, dot, cy, glowR * 3);
+        halo.addColorStop(0, tint(lamp, 0.9 * a));
+        halo.addColorStop(0.3, tint(lamp, 0.5 * a));
+        halo.addColorStop(1, tint(lamp, 0));
         ctx.globalCompositeOperation = "lighter";
-        ctx.fillStyle = orb;
+        ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.arc(cx, cy, r * 2.2, 0, tau);
+        ctx.arc(dot, cy, glowR * 3, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = tint(Qt.lighter(lamp, 1.1), a);
+        ctx.beginPath();
+        ctx.arc(dot, cy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
 
-        // The beads either side, newest at the orb.
-        const step = 13;
-        const n = Math.max(0, Math.floor((pw / 2 - ph / 2 - 26) / step));
-        for (const side of [-1, 1]) {
-            for (let j = 0; j < n; j++) {
-                const i0 = samples - 1 - j * 3;
-                const s = thinking ? 0.25 + 0.2 * Math.sin(t * 4 - j * 0.6) : Math.max(voice(i0), voice(i0 - 1), voice(i0 - 2));
-                const fade = 1 - j / Math.max(n, 1);
-                const br = 1.6 + 4.2 * s * (0.5 + 0.5 * fade);
-                const bx = cx + side * (30 + j * step);
-                ctx.beginPath();
-                ctx.arc(bx, cy, br, 0, tau);
-                ctx.fillStyle = tint(pastel(j / Math.max(n - 1, 1)), (0.35 + 0.6 * fade) * a);
-                ctx.fill();
-            }
+        // The voice's envelope: n points either side of the middle, each the
+        // loudest of the frames it covers, smoothed with its neighbours and
+        // tapered to nothing at the ends.
+        const span = (pw / 2 - r * 1.35) * (0.4 + 0.6 * a);
+        const n = 36, step = span / n, per = Math.floor(samples / n);
+        let raw = [];
+        for (let j = 0; j <= n; j++) {
+            let s = 0;
+            if (thinking)
+                s = 0.36 + 0.1 * Math.sin(t * 1.6 - j * 0.12);
+            else
+                for (let k = 0; k < per; k++) s = Math.max(s, voice(samples - 1 - j * per - k));
+            raw.push(s);
         }
+        let amp = [];
+        for (let j = 0; j <= n; j++) {
+            const s = (raw[Math.max(j - 1, 0)] + 2 * raw[j] + raw[Math.min(j + 1, n)]) / 4;
+            const taper = 1 - Math.pow(j / n, 2.2);
+            amp.push((1.8 + (r - 8) * Math.min(1, s * 1.6)) * taper);
+        }
+        const at = i => cx + i * step;
+
+        // The ribbons: each the envelope swayed by its own slow wave, its
+        // upper and lower edges out of step, so they fold over each other.
+        const ribbons = [
+            { ink: sapphire, k: 0.22, speed: 1.7, phase: 0.0, size: 0.8 },
+            { ink: lavender, k: 0.17, speed: -1.3, phase: 2.1, size: 1.0 },
+            { ink: accent,   k: 0.27, speed: 2.2, phase: 4.2, size: 0.9 },
+        ];
+        ctx.globalCompositeOperation = "lighter";
+        for (const b of ribbons) {
+            const edge = (i, sign) => {
+                const wave = 0.6 + 0.4 * Math.sin(i * b.k + t * b.speed + b.phase + (sign > 0 ? 0 : 1.3));
+                return cy - sign * amp[Math.abs(i)] * b.size * wave;
+            };
+            ctx.beginPath();
+            ctx.moveTo(at(-n), cy);
+            for (let i = -n + 1; i <= n; i++)
+                ctx.quadraticCurveTo(at(i - 1), edge(i - 1, 1), (at(i - 1) + at(i)) / 2, (edge(i - 1, 1) + edge(i, 1)) / 2);
+            ctx.lineTo(at(n), cy);
+            for (let i = n - 1; i >= -n; i--)
+                ctx.quadraticCurveTo(at(i + 1), edge(i + 1, -1), (at(i + 1) + at(i)) / 2, (edge(i + 1, -1) + edge(i, -1)) / 2);
+            ctx.closePath();
+            let fill = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+            fill.addColorStop(0, tint(b.ink, 0.04 * a));
+            fill.addColorStop(0.5, tint(b.ink, 0.3 * a));
+            fill.addColorStop(1, tint(b.ink, 0.04 * a));
+            ctx.fillStyle = fill;
+            ctx.fill();
+            ctx.strokeStyle = tint(b.ink, 0.22 * a);
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // Thinking: a rosewater shimmer drifts along the ribbons and back,
+        // as tall as they are where it is.
+        if (thinking) {
+            const run = 0.5 - 0.5 * Math.cos(t * 1.6);
+            const gx = at(-n) + 2 * span * run, tall = amp[Math.round(Math.abs(2 * run - 1) * n)] + 2;
+            let glint = ctx.createLinearGradient(gx - 36, 0, gx + 36, 0);
+            glint.addColorStop(0, tint(pink, 0));
+            glint.addColorStop(0.5, tint(rosewater, 0.55 * a));
+            glint.addColorStop(1, tint(pink, 0));
+            ctx.fillStyle = glint;
+            ctx.beginPath();
+            ctx.ellipse(gx - 36, cy - tall, 72, 2 * tall);
+            ctx.fill();
+        }
+        ctx.globalCompositeOperation = "source-over";
     }
 }
