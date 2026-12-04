@@ -98,7 +98,12 @@ the theme's first still background while that is a video, at every theme
 read and at most every 200 ms, and decodes it only when its file changed, so
 another wallpaper (Super+Ctrl+Space) reaches the world and its frost at once.
 A stock theme's overlay ships no backgrounds of its own, so Omarchy's
-wallpapers for that theme show through it.
+wallpapers for that theme show through it. A live theme may also pair any
+background image `<stem>.png` in `backgrounds/` (or in the user's
+`~/.config/omarchy/backgrounds/<theme>/`) with a sibling `<stem>.frag`: when
+that background is selected (via Super+Ctrl+Space or `omarchy background`),
+the plugin swaps in `<stem>.frag` seamlessly, falling back to `backdrop.frag`
+for any background without a sibling shader.
 
 **Loaded once a session.** `~/.config/hypr/hyprland.lua` runs the engine's
 `film.lua`, which loads the plugin beside it only while Hyprland starts (its

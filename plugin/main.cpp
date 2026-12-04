@@ -513,14 +513,16 @@ void main() {
         std::vector<uint8_t>                    wallpaperPixels;
         GLuint                                  wallpaper = 0;
         std::string                             wallpaperStamp, wallpaperSeen;
+        std::string                             shaderPath, shaderStamp;
         Clock::time_point                       wallpaperChecked;
     };
 
     UP<SState> g;
 
-    void settle();
-    void redraw(PHLMONITOR monitor);
-    void ownWords();
+    void        settle();
+    void        redraw(PHLMONITOR monitor);
+    void        ownWords();
+    std::string contractOf(std::string_view line);
 
     // Something the user must act on, said in red.
     void warn(const std::string& text) {
@@ -593,12 +595,78 @@ void main() {
         cairo_surface_destroy(image);
     }
 
+    // The shader for the active background: a sibling <stem>.frag beside the
+    // selected background image when present (letting a live theme ship
+    // multiple reactive shader scenes cycled with Super+Ctrl+Space), else the
+    // theme's own backdrop.frag.
+    std::string resolveShaderPath(const std::string& dir, const std::string& bgPath) {
+        if (!bgPath.empty()) {
+            std::error_code error;
+            auto            sibling = std::filesystem::path(bgPath);
+            sibling.replace_extension(".frag");
+            if (std::filesystem::is_regular_file(sibling, error))
+                return sibling.string();
+        }
+        return dir + "/backdrop.frag";
+    }
+
+    // Loads and validates one film shader file against this engine's contract,
+    // updating g->source, g->framed, the theme's fallback feed text, and
+    // g->generation when the shader path or content changed.
+    void loadShader(const std::string& dir, const std::string& shaderPath, bool force = false) {
+        std::error_code error;
+        const bool      exists = std::filesystem::is_regular_file(shaderPath, error);
+        const auto      stamp  = exists ? std::format("{}:{}:{}", shaderPath, std::filesystem::file_size(shaderPath, error),
+                                                      std::filesystem::last_write_time(shaderPath, error).time_since_epoch().count())
+                                        : std::string();
+        if (!force && shaderPath == g->shaderPath && stamp == g->shaderStamp)
+            return;
+        g->shaderPath  = shaderPath;
+        g->shaderStamp = stamp;
+        auto              shader  = exists ? readFile(shaderPath) : std::string();
+        static const auto ours    = contractOf(std::string_view(CONTRACT).substr(std::string_view(CONTRACT).find('\n') + 1));
+        const auto        written = contractOf(shader);
+        if (exists && written != ours) {
+            const auto refused = readFile(dir + ".name") + "\n" + shaderPath + "\n" + written;
+            if (refused != g->refused) {
+                const bool newer = written.size() != ours.size() ? written.size() > ours.size() : written > ours;
+                const auto said  = written.empty() ? std::string("does not say which contract it is written for") : std::format("is written for contract {}", written);
+                const auto fix   = newer ? "log in again to run the engine installed now, or update omarchy-cinema" : "update the theme";
+                warn(std::format("{} {}, and this engine draws contract {}: {}", std::filesystem::path(shaderPath).filename().string(), said, ours, fix));
+            }
+            g->refused = refused;
+            shader.clear();
+        } else
+            g->refused.reset();
+        g->source = shader.empty() ? "" : std::string(CONTRACT) + "\n#line 1\n" + shader;
+        static const std::regex FRAME(R"(\bvec4\s+frame\s*\()");
+        g->framed = std::regex_search(shader, FRAME);
+
+        std::string words;
+        for (const char c : shader)
+            if (c > ' ' && c <= '~')
+                words += c;
+            else if (!words.empty() && words.back() != ' ')
+                words += ' ';
+        if (!words.empty() && words.back() == ' ')
+            words.pop_back();
+        words       = words.substr(words.size() - std::min(words.size(), FEED_RING));
+        g->ownCount = words.size();
+        std::ranges::fill(g->own, ' ');
+        std::ranges::copy(words, g->own.begin());
+        if (!g->agents)
+            ownWords();
+        g->generation++;
+    }
+
     // The wallpaper Omarchy shows (current/background), or, while that is
     // no still image (a video loop), the theme's first still one by name
     // (omarchy.webp is Omarchy's own, no theme's). Looked at again only when
     // the link's file or the theme changed, and decoded only when the file
-    // it settles on did; a new one draws the world again everywhere. Cairo
-    // hands it over as premultiplied ARGB, the texture takes straight RGBA.
+    // it settles on did; a new one draws the world again everywhere. If the
+    // selected background has a sibling <stem>.frag, that scene shader swaps
+    // in seamlessly too. Cairo hands it over as premultiplied ARGB, the
+    // texture takes straight RGBA.
     void readWallpaper() {
         std::error_code error;
         auto            path  = std::filesystem::canonical(stateDir() + "/current/background", error).string();
@@ -615,10 +683,22 @@ void main() {
                     Hyprgraphics::CImage::isImageFile(name))
                     path = name;
         }
+        const auto dir          = themeDir();
+        const auto wantedShader = resolveShaderPath(dir, path);
+        const bool shaderSwapped = wantedShader != g->shaderPath;
+        if (shaderSwapped && std::filesystem::is_regular_file(dir + "/backdrop.frag", error)) {
+            loadShader(dir, wantedShader);
+            g->wallpaperSeen = std::format("{}:{}:{}", g->generation, path, mtime.time_since_epoch().count());
+            settle();
+        }
         const auto size  = path.empty() ? 0 : std::filesystem::file_size(path, error);
         const auto stamp = path.empty() || error ? std::string() : std::format("{}:{}:{}", path, size, std::filesystem::last_write_time(path, error).time_since_epoch().count());
-        if (stamp == g->wallpaperStamp)
+        if (stamp == g->wallpaperStamp) {
+            if (shaderSwapped)
+                for (const auto& monitor : State::monitorState()->monitors())
+                    redraw(monitor);
             return;
+        }
         g->wallpaperStamp = stamp;
         g->wallpaperPixels.clear();
         g->wallpaperWidth = g->wallpaperHeight = 0;
@@ -689,28 +769,11 @@ void main() {
     // compiled: it would not draw what its film means, so the plugin says why
     // and draws nothing.
     void readTheme() {
-        const auto        dir     = themeDir();
-        const bool        film    = std::filesystem::exists(dir + "/backdrop.frag");
-        auto              shader  = readFile(dir + "/backdrop.frag");
-        static const auto ours    = contractOf(std::string_view(CONTRACT).substr(std::string_view(CONTRACT).find('\n') + 1));
-        const auto        written = contractOf(shader);
-        if (film && written != ours) {
-            // Said once for each theme and the contract it claims.
-            const auto refused = readFile(dir + ".name") + "\n" + written;
-            if (refused != g->refused) {
-                // Digits without leading zeros: the longer is the larger.
-                const bool newer = written.size() != ours.size() ? written.size() > ours.size() : written > ours;
-                const auto said  = written.empty() ? std::string("does not say which contract it is written for") : std::format("is written for contract {}", written);
-                const auto fix   = newer ? "log in again to run the engine installed now, or update omarchy-cinema" : "update the theme";
-                warn(std::format("this theme's backdrop.frag {}, and this engine draws contract {}: {}", said, ours, fix));
-            }
-            g->refused = refused;
-            shader.clear();
-        } else
-            g->refused.reset();
-        g->source         = shader.empty() ? "" : std::string(CONTRACT) + "\n#line 1\n" + shader;
-        static const std::regex FRAME(R"(\bvec4\s+frame\s*\()");
-        g->framed         = std::regex_search(shader, FRAME);
+        const auto      dir = themeDir();
+        std::error_code error;
+        const auto      bgPath = std::filesystem::canonical(stateDir() + "/current/background", error).string();
+        const bool      isFilm = std::filesystem::is_regular_file(dir + "/backdrop.frag", error);
+        loadShader(dir, isFilm ? resolveShaderPath(dir, bgPath) : dir + "/backdrop.frag", true);
 
         static const std::regex PALETTE(R"re(^\s*([a-z_]+)\s*=\s*"#([0-9a-fA-F]{6})")re");
         static const std::regex SETTING(R"re(^\s*(glass|reach)\s*=\s*"\s*([^"\s]*)\s*")re");
@@ -739,25 +802,6 @@ void main() {
         }
 
         readGlyphs(dir + "/glyphs.png");
-        // The theme's own words, for its text while no agent's is read: its
-        // backdrop.frag as printable ASCII (anything else a space, runs of
-        // space as one), its last FEED_RING characters, as the feed cuts an
-        // agent's (cinema-feed.py, printable() and snapshot()).
-        std::string words;
-        for (const char c : readFile(dir + "/backdrop.frag"))
-            if (c > ' ' && c <= '~')
-                words += c;
-            else if (!words.empty() && words.back() != ' ')
-                words += ' ';
-        if (!words.empty() && words.back() == ' ')
-            words.pop_back();
-        words       = words.substr(words.size() - std::min(words.size(), FEED_RING));
-        g->ownCount = words.size();
-        std::ranges::fill(g->own, ' ');
-        std::ranges::copy(words, g->own.begin());
-        if (!g->agents)
-            ownWords();
-        g->generation++;
         if (!g->source.empty())
             readWallpaper();
         settle();
