@@ -1,0 +1,6 @@
+# The CPU graph climbs as Catppuccin's own Latte btop theme does: teal,
+# sapphire, then lavender at full load. tools/theme-build.py lays it on the
+# glass and holds each color to its contrast floor.
+theme[cpu_start]="#179299"
+theme[cpu_mid]="#209fb5"
+theme[cpu_end]="#7287fd"

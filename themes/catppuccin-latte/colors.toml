@@ -1,7 +1,7 @@
 mode = "light"
 
-# Catppuccin Latte: warm sunlit café-cream glass over a soft pastel daylight
-# wash of peach, pink, lavender and sky, porcelain bevels and rounded cozy
+# Catppuccin Latte: clear sunlit latte glass over the stock pastel fade of
+# peach, pink, lavender and sky, porcelain bevels and rounded cozy
 # controls. Latte's own base, mantle and crust are the glass; Latte text and
 # subtext ink stay above 4.5:1 on every pane, and Latte blue is reserved for
 # focus and the active selection.
@@ -42,9 +42,12 @@ bright_cyan = "#179299"
 bright_blue = "#7287fd"
 bright_magenta = "#ea76cb"
 
-# Café-cream glass (film.lua): the daylight wash glows through, the ink holds.
-glass = "0.78"
-frost = "3"
+# Clear latte glass (film.lua): about half of each window is the pastel fade
+# behind it. The backdrop lifts anything darker than the fade to its
+# lightness with its hue kept (steamed()), so muted ink holds at least 4.6:1 on all
+# four glass shades and the glass never greys it.
+glass = "0.50"
+frost = "2"
 
 # Reaches furthest (contract.glsl, REACH): a lifted window's porcelain light,
 # exp(-d / 110), and a dragged window's pull on the foam, exp(-d / 150).

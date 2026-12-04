@@ -1,6 +1,8 @@
 {
   "inherits": "Yaru,Adwaita,hicolor",
   "outline": "M6 18a8 8 0 0 1 8-8h8.5c2.6 0 3.9 1.1 5.4 2.8S30.6 16 33.2 16H50a8 8 0 0 1 8 8v22a9 9 0 0 1-9 9H15a9 9 0 0 1-9-9z",
-  "fill": ["#7287fd", 0.34, 0.14],
-  "accent": "#7287fd"
+  "stroke": "#7287fd",
+  "fill": ["#7287fd", 0.42, 0.16],
+  "glow": "#ffffff",
+  "accent": "#8839ef"
 }
