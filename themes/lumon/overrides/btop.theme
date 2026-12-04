@@ -1,5 +1,7 @@
-# Omarchy's hand-crafted lumon btop.theme. tools/theme-build.py lays it on the
-# glass and holds each color to its contrast floor.
+# Omarchy's hand-crafted lumon btop.theme, with the CPU graph and the
+# temperature climbing as the terminal's phosphor heats: deep MDR blue, the
+# phosphor, then ice at full load. tools/theme-build.py lays it on the glass
+# and holds each color to its contrast floor.
 theme[main_fg]="#c7d2de"
 theme[title]="#9fcfe9"
 theme[hi_fg]="#b5deef"
@@ -12,12 +14,12 @@ theme[mem_box]="#79abd2"
 theme[net_box]="#79abd2"
 theme[proc_box]="#79abd2"
 theme[div_line]="#355066"
-theme[temp_start]="#b5deef"
-theme[temp_mid]="#92c7e7"
-theme[temp_end]="#79abd2"
-theme[cpu_start]="#b5deef"
-theme[cpu_mid]="#92c7e7"
-theme[cpu_end]="#79abd2"
+theme[temp_start]="#4d86b0"
+theme[temp_mid]="#8bc9eb"
+theme[temp_end]="#d1eef8"
+theme[cpu_start]="#4d86b0"
+theme[cpu_mid]="#8bc9eb"
+theme[cpu_end]="#d1eef8"
 theme[free_start]="#92c7e7"
 theme[free_mid]="#86b6da"
 theme[free_end]="#86b6da"
@@ -36,3 +38,12 @@ theme[download_end]="#92c7e7"
 theme[upload_start]="#86b6da"
 theme[upload_mid]="#b5deef"
 theme[upload_end]="#92c7e7"
+# Load climbs Lumon's own blues, from the selection's to ice.
+theme[gradient_color_0]="#243d56"
+theme[gradient_color_1]="#304860"
+theme[gradient_color_2]="#355066"
+theme[gradient_color_3]="#456475"
+theme[gradient_color_4]="#4d86b0"
+theme[gradient_color_5]="#6fa4c9"
+theme[gradient_color_6]="#9dcae5"
+theme[gradient_color_7]="#d1eef8"

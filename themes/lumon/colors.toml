@@ -5,9 +5,10 @@ mode = "dark"
 # Severance has no red: every ANSI colour stays in the cool blues.
 accent = "#8bc9eb"
 selection = "#243d56"
-# Brighter than Omarchy's stock #304860, so muted text holds 4.5:1 on every
-# glass shade and the glass can stay clear.
-muted = "#7a9fba"
+# Lumon's own bright green, brighter than Omarchy's stock #304860: muted text
+# holds 4.5:1 on every glass shade, and the glass can let the wallpaper's
+# light through up to a linear 0.135 (backdrop.frag).
+muted = "#86b7d8"
 
 background = "#16242d"
 dark_background = "#101b21"
@@ -40,9 +41,10 @@ bright_cyan = "#d1eef8"
 bright_blue = "#f2fcff"
 bright_magenta = "#b1d8ee"
 
-# The terminal's glass: the Severance wallpaper reads through it, and a
-# light frost keeps its fine lines and lettering from smearing.
-glass = "0.55"
+# The terminal's glass: the Severance wallpaper reads through it, its light
+# eased under the glass's 4.5:1 limit in its own colours (backdrop.frag), and
+# a light frost keeps its fine lines and lettering from smearing.
+glass = "0.5"
 frost = "2"
 
 # Reaches furthest (contract.glsl, REACH): a moving window bending the
