@@ -7,6 +7,7 @@
 // beyond it; the holograms are light and cast no shadow.
 
 const vec3 AMBER = vec3(1.0, 0.66, 0.22);
+const vec3 GOLD = vec3(1.0, 0.80, 0.46); // amber's molten core
 const vec3 HOT = vec3(0.88, 0.98, 1.0); // the reactor's white-hot core
 const vec2 HALO = vec2(0.28, 5.0); // how the holograms' lines glow (glowLine)
 const vec2 CRISP = vec2(0.20, 2.6); // tighter halo for fine telemetry ticks
@@ -23,6 +24,11 @@ float dashes(float a, float r, float count, float duty, float turn) {
     float f = fract(a / TAU * count + turn);
     float aa = count / (TAU * max(r, 1.0)) * 1.5;
     return smoothstep(0.0, aa, f) * (1.0 - smoothstep(duty, duty + aa, f));
+}
+
+// A reticle's corner: arms `arm` px long along +x and +y from q = 0.
+float bracket(vec2 q, float arm) {
+    return min(segment(q, vec2(0.0), vec2(arm, 0.0)), segment(q, vec2(0.0), vec2(0.0, arm)));
 }
 
 // Dots on a hexagonal lattice, `size` pixels apart.
@@ -319,6 +325,15 @@ vec4 backdrop(vec2 px) {
         light += mix(cyan, HOT, 0.5) * (0.1 * glassStreak(px, r) + 0.3 * low) * o.alpha;
     }
 
+    // The workshop's corners, below the bar: a reticle bracket with a short
+    // tick off each arm, framing the screen as a HUD frames the view.
+    vec2 corner = vec2(min(px.x, resolution.x - px.x), min(px.y - reserved.x, resolution.y - px.y)) - 22.0;
+    if (max(corner.x, corner.y) < 56.0) {
+        float arms = bracket(corner, 44.0);
+        float ticks = min(segment(corner, vec2(44.0, 0.0), vec2(44.0, 5.0)), segment(corner, vec2(0.0, 44.0), vec2(5.0, 44.0)));
+        light += cyan * (glowLine(arms, 1.0, CRISP) * 0.5 + glowLine(ticks, 0.8, CRISP) * 0.4) * shade;
+    }
+
     // The bar's lower edge: a thin holographic line, a tick every 40 pixels
     // hanging from it, and an amber marker sweeping across.
     float below;
@@ -352,23 +367,32 @@ vec4 frame(vec2 px, Window w) {
     bool focus = w.i == focusedIndex;
     float flare = windowFlare(w.i, 1.2);
     float diag = clamp(dot(px - r.xy, vec2(0.7071)) / max((r.z + r.w) * 0.7071, 1.0), 0.0, 1.0);
-    vec3 tint = focus ? mix(vec3(0.28, 0.84, 1.0), AMBER, smoothstep(0.15, 0.92, diag)) : vec3(0.15, 0.38, 0.56);
+    float warm = focus ? smoothstep(0.15, 0.92, diag) : 0.0;
+    vec3 tint = focus ? mix(vec3(0.28, 0.84, 1.0), AMBER, warm) : vec3(0.15, 0.38, 0.56);
     vec3 col = tint * exp(-max(d, 0.0) / 9.0) * step(0.0, d) * (focus ? 0.22 + 0.12 * flare : 0.05);
-    float a = 0.0;
+    // A reticle bracket round each corner, 10 px out where the hold lines
+    // meet: molten gold on the focused window, dim cyan on the rest.
+    vec2 cq = abs(px - r.xy - r.zw * 0.5) - r.zw * 0.5;
+    float br = glowLine(bracket(10.0 - cq, 22.0), 1.3, CRISP) * (focus ? 1.0 + 0.4 * flare : 0.5);
+    col += 1.0 - exp(-(focus ? mix(AMBER, GOLD, 0.45) : vec3(0.2, 0.55, 0.78)) * br * 1.2);
+    float a = min(br, 1.0);
     if (d < 12.0) {
         vec2 n = edgeNormal(px, r, w.rounding);
         float toward = 0.62 + 0.38 * max(dot(n, normalize(reactor() - r.xy - r.zw * 0.5 + vec2(0.0, 1e-3))), 0.0);
         // One look at the world 12 px in behind the glass: what the edge
         // bends into view, and what light is passing there.
         vec3 behind = worldAt(px - n * 12.0).rgb;
-        float passing = smoothstep(0.12, 0.5, dot(behind, vec3(0.3, 0.5, 0.2)));
+        float bright = dot(behind, vec3(0.3, 0.5, 0.2));
         float rim = glowLine(abs(d - 0.5), 0.95, CRISP) * toward * (focus ? 0.92 : 0.58) * (1.0 + 0.45 * w.lift + 0.55 * flare);
         float edge = glassSide(d, 5.0);
-        vec3 rimLight = tint * rim + mix(tint, behind, 0.45) * rim * passing * 1.4;
-        // Soft highlight compression keeps cyan electric and amber molten instead of clipping to cream.
-        rimLight = 1.0 - exp(-rimLight * 1.15);
-        col += behind * 1.08 * edge * 0.9 + rimLight;
-        a = clamp(max(edge * 0.9, min(rim, 1.0)), 0.0, 1.0);
+        // Light passing behind runs into the rim and makes it burn: the rim
+        // keeps its own hue and rolls off toward a hot core, white-cyan on
+        // the cool side and molten gold on the warm, never cream.
+        float e = 1.0 - exp(-rim * (1.0 + 1.4 * smoothstep(0.12, 0.5, bright) * bright * 2.0) * 1.15);
+        vec3 rimLight = mix(tint, mix(HOT, GOLD, warm), 0.45 * e * e) * e;
+        // The rim covers the bent world where it burns, so its colour holds.
+        col += behind * 1.08 * edge * 0.9 * (1.0 - 0.75 * min(rim, 1.0)) + rimLight;
+        a = clamp(max(max(edge * 0.9, min(rim, 1.0)), a), 0.0, 1.0);
     }
     return vec4(col, a);
 }
