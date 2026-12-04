@@ -1,0 +1,150 @@
+// omarchy-cinema contract 16
+// Vantablack: a near-absolute void. Nothing in it gives light of its own; the
+// only light there is is what the windows cast. Each window is a slab of
+// polished obsidian glass, and light passing through its edge folds into
+// razor-clean silver caustics on the black just outside it, curves that
+// crawl slowly along the edge and add where two windows' light meets. The
+// window in hand casts the brightest, and a single glint circles its rim.
+// An empty screen is black.
+
+const vec3 SILVER = vec3(0.88, 0.89, 0.91);
+const vec3 GRAPHITE = vec3(0.36, 0.37, 0.39);
+
+// The caustic window w casts at px, `d` px outside its edge: crescents of
+// light its edge bends, each springing from the edge, bowing out up to 14 px
+// and folding back into it, in whole lobes round the window (so they close
+// on themselves) that crawl round once every two minutes. Each is brightest
+// on its fold, sharp outside it and soft inside, as a caustic is. Drawn
+// coarse for the frost, the fold softens by the spread so it never beats
+// against the frost's pixels.
+float caustic(vec2 px, Window w, float d, float phase) {
+    vec4 r = w.rect;
+    float lobes = max(floor((r.z + r.w) / 300.0), 2.0);
+    float s = around(px, r) * TAU;
+    float wave = 0.5 + 0.5 * cos(lobes * s + cycle(120.0) * TAU + phase);
+    float bow = wave * wave * wave;
+    float fold = 14.0 * bow;
+    float x = fold - d;
+    float soft = 0.8 + spread;
+    float inner = 0.35 / sqrt(max(x, 0.0) / soft + 0.35);
+    float outer = exp(min(x, 0.0) / soft);
+    return mix(outer, inner, step(0.0, x)) * sqrt(bow) * exp(-d / 26.0);
+}
+
+// The void answering what happened lately, briefly: silver light at px.
+float answers(vec2 px) {
+    float a = 0.0;
+    for (int k = impulseCount - 1; k >= 0; k--) {
+        vec4 e = impulses[k];
+        int kind = impulseKinds[k];
+        float age = e.z;
+        if (age > 1.2) break;
+        if (age > 1.0 && kind != LAND) continue;
+        if (kind == CLOSE) {
+            // The last of its light leaves as one thin ring into the dark.
+            float front = closingFront(px, e);
+            if (front > 40.0) continue;
+            a += glowLine(front, 0.7, vec2(0.15, 4.0)) * 0.7 * swell(age, 0.05, 0.9);
+            continue;
+        }
+        float d = impulseDistance(px, k);
+        if (d < 0.0 || d > 420.0) continue;
+        if (kind == OPEN) {
+            // Light finds the new slab's edge: a razor line settles on it.
+            if (age > 0.7) continue;
+            a += glowLine(openingFront(d, age), 0.7, vec2(0.15, 4.0)) * 0.9 * swell(age, 0.1, 0.7);
+        } else if (kind == LAND) {
+            // The slab sets down and its light shivers out once: a thin
+            // ring runs off its edge and is gone, and the edge flares.
+            float f = abs(d - age * 360.0);
+            float glow = (1.0 - smoothstep(0.0, 1.2, age)) * exp(-age * 2.2) * e.w;
+            a += (glowLine(f, 0.8, vec2(0.2, 6.0)) * 0.9 + exp(-d / 6.0) * 1.2 * exp(-age * 4.0)) * glow;
+        } else if (kind == FOCUS) {
+            a += 0.4 * focusWarmth(d, e);
+        }
+    }
+    return a;
+}
+
+vec4 backdrop(vec2 px) {
+    // One pass over the windows: the one this point is under, and the light
+    // each casts outside itself: its caustic, brighter as focus lifts it and
+    // while you speak to it, and a moving slab's streaks, razor lines drawn
+    // back from its corners along its last 0.25 s.
+    Seen seen = UNSEEN;
+    float light = 0.0, rims = 0.0, streaks = 0.0;
+    uint left = windowsAt(px);
+    for (int i = -1; next(left, i);) {
+        Window w = window(px, i);
+        see(seen, w);
+        if (w.d <= 0.0) continue;
+        bool focus = w.i == focusedIndex;
+        float power = (0.30 + 0.45 * w.lift + (focus ? 0.35 * voice : 0.0)) * w.alpha;
+        if (w.d < 150.0) {
+            rims += caustic(px, w, w.d, float(w.i) * 2.3) * power * 1.4;
+            light += exp(-w.d / 1.6) * 0.55 * power;
+        }
+        float speed = length(w.velocity);
+        if (speed >= 40.0) {
+            float k = wakeStrength(w, 1300.0);
+            vec4 r = w.rect;
+            vec2 tail = -w.velocity * 0.25;
+            for (int c = 0; c < 4; c++) {
+                vec2 a = r.xy + r.zw * vec2(float(c & 1), float(c >> 1));
+                float t = clamp(dot(px - a, tail) / max(dot(tail, tail), 1e-3), 0.0, 1.0);
+                streaks += glowLine(segment(px, a, a + tail), 0.7 + spread * 0.5, vec2(0.12, 5.0)) * (1.0 - t) * (1.0 - t) * k;
+            }
+        }
+    }
+    float inside = 1.0 - smoothstep(-1.0, 1.0, seen.nearest);
+
+    // Where two windows' caustics cross, the light adds and the curve goes
+    // white-hot; alone, it is graphite fading into silver at the fold.
+    vec3 col = background;
+    vec3 lit = GRAPHITE * rims + SILVER * (light + rims * rims * 0.6);
+    lit += SILVER * (answers(px) + 0.8 * streaks) * mix(1.0, 0.45, inside);
+
+    // Under the glass the void stays void: only a whisper of the slab's own
+    // reflection, a streak that slides with it.
+    int over = seen.over;
+    if (over >= 0) {
+        Window o = window(px, over);
+        lit += GRAPHITE * 0.035 * glassStreak(px, o.rect) * o.alpha * inside;
+    }
+
+    // The bar's lower edge: one graphite hairline, silvering as you speak.
+    float below;
+    if (atBar(px, below)) {
+        float line = 1.0 - smoothstep(0.25, 1.0, abs(below));
+        lit += mix(GRAPHITE, SILVER, voice) * line * (0.32 + 0.5 * voice);
+        lit += SILVER * exp(-abs(below) / 8.0) * 0.05 * voice;
+    }
+    return vec4(col + (1.0 - exp(-lit * 1.2)), 1.0);
+}
+
+// Each slab's edge (specs/depth.md, part 2): polished obsidian. Its outer
+// three pixels show the void bent through it, which is black but where a
+// caustic or an answer passes behind; one razor hairline traces it, graphite
+// at rest and silver on the slab in hand, where a single glint circles the
+// rim once every sixteen seconds with a short fading tail.
+vec4 frame(vec2 px, Window w) {
+    float d = edgeDistance(w);
+    if (d < -2.0 || d > 10.0) return vec4(0.0);
+    bool focus = w.i == focusedIndex;
+    vec2 n = edgeNormal(px, w.rect, w.rounding);
+    vec3 behind = worldAt(px + n * 9.0).rgb;
+    float passing = smoothstep(0.08, 0.45, dot(behind, vec3(0.33)));
+    float hair = 1.0 - smoothstep(0.3, 1.1, abs(d - 0.5));
+    float glint = 0.0;
+    if (focus) {
+        float perim = 2.0 * (w.rect.z + w.rect.w);
+        float behindGlint = fract(cycle(16.0) - around(px, w.rect)) * perim;
+        glint = exp(-behindGlint / 140.0) * (1.0 - smoothstep(0.0, 2.0, behindGlint) * 0.4);
+    }
+    vec3 tint = focus ? mix(SILVER * 0.8, vec3(1.0), glint) : GRAPHITE * (0.75 + 0.35 * w.lift);
+    float rim = min(hair * ((focus ? 0.85 : 0.6) + 0.8 * passing + 0.6 * glint), 1.0);
+    float side = glassSide(d, 3.0);
+    vec3 col = behind * 1.25 * side * 0.9 * (1.0 - hair) + tint * rim;
+    float a = clamp(max(side * 0.9, rim), 0.0, 1.0);
+    return vec4(min(col, vec3(a)), a);
+}

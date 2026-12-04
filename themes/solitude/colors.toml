@@ -1,0 +1,63 @@
+mode = "dark"
+
+# Solitude: quiet architectural concrete-slate under an overcast sky, its
+# light the mist-silver of stock Solitude's border gradient. Stock palette,
+# with muted lifted to a mist grey that reads 4.5:1, and the raised shade a
+# step off the background so it is its own pane of glass.
+accent = "#798186"
+selection = "#343d41"
+muted = "#878d91"
+
+background = "#101315"
+dark_background = "#0c0e10"
+darker_background = "#080a0b"
+lighter_background = "#171b1e"
+
+foreground = "#cacccc"
+dark_foreground = "#4b4e55"
+light_foreground = "#cbc2be"
+bright_foreground = "#a5aeb4"
+
+active_border_color = "#a8adb0"
+active_tab_background = "#798186"
+hyprland_active_border = "rgba(798186ee) rgba(caccccee) 45deg"
+hyprland_inactive_border = "rgb(1e1e1e)"
+
+red = "#565d60"
+yellow = "#d9dbdc"
+orange = "#de6145"
+green = "#9fa5a9"
+cyan = "#707070"
+blue = "#798186"
+magenta = "#aeaeae"
+brown = "#5d6367"
+
+bright_red = "#de6145"
+bright_yellow = "#c9c2b4"
+bright_green = "#343d41"
+bright_cyan = "#707070"
+bright_blue = "#5d6367"
+bright_magenta = "#9a9a9a"
+
+# Overcast glass: misted, half the slate behind it.
+glass = "0.62"
+
+# A wide mist (film.lua): the rain behind the glass dissolves to light.
+frost = "5"
+
+# Reaches furthest (contract.glsl, REACH): the soft overhead shadows,
+# windowShadow 70 px down and 60 px soft.
+reach = "560"
+
+# Material tokens (tools/theme-build.py). Rounding 6, as stock Solitude's
+# hyprland.lua has it.
+radius = "6"
+control_shape = "match"
+line = "foreground"
+line_width = "1"
+elevation = "shadow"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.02"
+label_weight = "400"
+alert = "orange"

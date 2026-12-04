@@ -1,0 +1,4 @@
+# Last Horizon's dictation popup. Voxtype's Quickshell OSD loads it from the
+# current theme, in the colours of its colors.toml.
+name = "last-horizon"
+qml_entry = "voxtype-osd-last-horizon.qml"
