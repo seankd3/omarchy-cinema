@@ -211,11 +211,18 @@ install        the developer's install: the engine into ~/.local/lib/omarchy-cin
                (a new file, then renamed: Hyprland maps the old one), link each
                theme into ~/.config/omarchy/themes/<slug> (never over a real
                directory), add film.lua's line to the Hyprland config
-               (in a session too: it takes effect at the next login)
+               (in a session too: it takes effect at the next login), and
+               wire omarchy-cinema-rebuild.path to Hyprland's version.h
 ```
 
-A Hyprland update needs `./install` again, or the package rebuilt for it: the
-plugin refuses to load into another version and says so.
+A Hyprland update needs the engine rebuilt for it: the plugin refuses to load
+into another version and says so. For a developer install,
+`omarchy-cinema-rebuild.path` sees the new `version.h` and its oneshot service
+runs `plugin/rebuild` at idle priority: once pacman lets go of its lock, it
+builds only when the headers differ from the `build/hyprland` stamp, renames
+the new plugin over the old, and sends one notification to log in again. It
+never loads or unloads the plugin. With the package installed, or the checkout
+gone, the service does nothing; the package is rebuilt for the new Hyprland.
 
 ## What it deletes
 

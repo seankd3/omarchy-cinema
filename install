@@ -2,10 +2,10 @@
 # The developer's install: builds the engine from this checkout into
 # ~/.local/lib/omarchy-cinema (the package puts the same in
 # /usr/lib/omarchy-cinema) and links the themes into Omarchy. Run it again
-# after changing anything and after every Hyprland update: the plugin refuses
-# to load into a Hyprland it was not built for. A new build takes effect at
-# the next login: never load or unload it in the running Hyprland (that hung
-# the desktop on 2026-10-28).
+# after changing anything. A Hyprland update rebuilds it on its own
+# (plugin/rebuild): the plugin refuses to load into a Hyprland it was not
+# built for. A new build takes effect at the next login: never load or unload
+# it in the running Hyprland (that hung the desktop on 2026-10-28).
 #
 # `./install --uninstall` takes away what this added, and only that.
 set -euo pipefail
@@ -329,6 +329,46 @@ else
   if ours "$feed" && ! systemctl --user enable --now omarchy-cinema-feed.service >/dev/null 2>&1; then
     echo "omarchy-cinema-feed did not start: systemctl --user status omarchy-cinema-feed" >&2
   fi
+fi
+
+# A Hyprland update rebuilds this checkout's engine (plugin/rebuild): a path
+# unit watches the version file the Makefile names the headers by, and its
+# service builds at idle priority and says to log in again. The package's
+# engine is pacman's to rebuild, so with it installed, or this checkout gone,
+# the service does nothing, and an install for the package takes them away.
+rebuild=~/.config/systemd/user/omarchy-cinema-rebuild
+if [[ -z $remove && $other == /usr/lib/omarchy-cinema/ ]]; then
+  made "$rebuild.service" <<EOF
+[Unit]
+Description=Omarchy Cinema: the engine rebuilt for a new Hyprland
+ConditionPathExists=!/usr/lib/omarchy-cinema/backdrop.so
+ConditionFileIsExecutable=$here/plugin/rebuild
+
+[Service]
+Type=oneshot
+ExecStart=$here/plugin/rebuild
+Nice=19
+IOSchedulingClass=idle
+EOF
+  made "$rebuild.path" <<EOF
+[Unit]
+Description=Omarchy Cinema: watch for a new Hyprland
+
+[Path]
+PathChanged=$(pkg-config --variable=prefix hyprland)/hyprland/src/version.h
+
+[Install]
+WantedBy=default.target
+EOF
+  systemctl --user daemon-reload >/dev/null 2>&1 || true
+  if ours "$rebuild.path" && ours "$rebuild.service" && ! systemctl --user enable --now omarchy-cinema-rebuild.path >/dev/null 2>&1; then
+    echo "Hyprland updates do not rebuild the engine: systemctl --user status omarchy-cinema-rebuild.path" >&2
+  fi
+else
+  if ours "$rebuild.path"; then systemctl --user disable --now omarchy-cinema-rebuild.path >/dev/null 2>&1 || true; fi
+  for unit in "$rebuild.path" "$rebuild.service"; do
+    if [[ -z $remove ]] && ours "$unit"; then rm "$unit"; fi
+  done
 fi
 
 # The applied film's folder icons go live: Omarchy runs the hook after every

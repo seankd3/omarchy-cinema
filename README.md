@@ -51,8 +51,10 @@ starts only at a login:
 3. Log out and in.
 4. Pick a theme in the theme menu (Super+Ctrl+T), or `omarchy theme set wii`.
 
-After a Hyprland update, run `~/omarchy-live-themes/install` again, then log out
-and in: the plugin loads only into the Hyprland it was built for.
+After a Hyprland update the plugin rebuilds itself in the background and a
+notification says to log out and in: the plugin loads only into the Hyprland
+it was built for. If the notification says the rebuild failed, run
+`~/omarchy-live-themes/install` to see why.
 
 Omarchy's own toggles tune it: *Glassy windows* or *Opaque windows*, and
 *No animations*, which holds the backdrop still.
