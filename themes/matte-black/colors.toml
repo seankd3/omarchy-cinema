@@ -1,7 +1,7 @@
 mode = "dark"
 
-# Matte Black: anodized stealth charcoal, bead-blasted, with one warm
-# industrial safety-amber reserved for what is in hand. Stock Matte Black's
+# Matte Black: Omarchy's own Matte Black wallpapers under machined charcoal
+# glass, with one warm industrial safety-amber reserved for what is in hand. Stock Matte Black's
 # palette, with muted lifted to the stock light_foreground grey so secondary
 # text reads 4.5:1 on every shade of the glass.
 accent = "#e68e0d"
@@ -39,10 +39,11 @@ bright_cyan = "#eaeaea"
 bright_blue = "#f59e0b"
 bright_magenta = "#B91C1C"
 
-# Satin glass over a matte world: more of the window's charcoal stays.
+# Satin glass over the picture: more of the window's charcoal stays.
 glass = "0.66"
 
-# A heavy bead-blasted frost (film.lua): the grain never reads through.
+# A heavy satin frost (film.lua): the picture's fine linework never reads
+# through behind text.
 frost = "4"
 
 # Reaches furthest (contract.glsl, REACH): the sheen pooled round lifted

@@ -1,8 +1,8 @@
 mode = "dark"
 
-# Anduril Bluechip: precision defense hardware. Matte carbon, a disciplined
-# micro-grid that holds still until something moves, warm tungsten-titanium
-# edge light, and tactical cobalt for what is in hand. Stock palette, with
+# Anduril Bluechip: precision defense hardware over Omarchy's own Anduril
+# photographs. Stealth glass, warm tungsten-titanium edge light, and
+# tactical cobalt for what is in hand. Stock palette, with
 # muted lifted so secondary text reads 4.5:1 on every shade.
 accent = "#3d7bff"
 selection = "#12254d"
@@ -39,16 +39,16 @@ bright_cyan = "#6fc6ec"
 bright_blue = "#7aa5ff"
 bright_magenta = "#ababde"
 
-# Carbon glass: the grid reads through in the seams, calm behind text.
+# Stealth glass: the photograph reads through it, calm behind text.
 glass = "0.6"
 
-# Hyprland's own blur size (film.lua): enough that the micro-grid behind the
-# glass is an even sheen.
+# Hyprland's own blur size (film.lua): enough that the photograph behind
+# the glass is an even wash.
 frost = "3"
 
-# Reaches furthest (contract.glsl, REACH): the grid lit round a moving or
-# focused window, exp(-d / 120).
-reach = "600"
+# Reaches furthest (contract.glsl, REACH): the cobalt path a moving window
+# sweeps, 0.14 exp(-d / 30).
+reach = "240"
 
 # Material tokens (tools/theme-build.py)
 radius = "0"

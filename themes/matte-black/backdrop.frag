@@ -1,37 +1,42 @@
 // omarchy-cinema contract 17
-// Matte Black: anodized stealth charcoal. One plate of bead-blasted,
-// black-anodized aluminium under a long soft light that sways across it and
-// back every four minutes. The windows are machined panels resting on it:
-// each casts a short shadow away from the light and catches a steel glint on
-// the chamfer that faces it, and the one in hand is traced in warm industrial
-// safety amber. Lifting or dragging a panel lifts the sheen round it; a
-// landing rings the plate once. Nothing else moves.
+// Matte Black: Omarchy's own Matte Black wallpapers (the ship at sea, the
+// dark waters, the dot hands) kept as they are, brought alive. The picture
+// breathes a percent nearer and back every 45 s and leans toward the window
+// in hand, and a long soft light, combed like brushed metal, sways across it
+// and back every four minutes. The windows are machined panels resting over
+// it: each casts a short dark shadow away from the light and catches a steel
+// glint on the chamfer that faces it, and the one in hand is traced in warm
+// industrial safety amber. A dragged panel leaves a wake like heat off a
+// cut; a landing rings the picture once.
 
 const vec2 TO_LIGHT = vec2(-0.5812, -0.8137); // the soft-box, up and to the left
 const vec3 STEEL = vec3(0.80, 0.81, 0.83);
 const vec3 HOT = vec3(1.0, 0.78, 0.42); // amber run hot, where light is brightest
 
-// Bead blasting: a fine even tooth about a pixel and a half across, -0.5 to
-// 0.5. Drawn coarse for the frost a pixel takes the mean of many beads, so
-// the tooth fades with spread instead of beating against it.
-float grain(vec2 px) {
-    float n = noise(px * 0.66) + 0.5 * noise(px * 1.31 + 17.0) - 0.75;
-    return n / (1.0 + 0.9 * spread);
+// The wallpaper, alive: drawn 0.5% to 1.5% nearer, breathing every 45 s, and
+// leaning toward the focused window within the margin that leaves, so its
+// edge never shows.
+vec3 wall(vec2 px) {
+    float zoom = 1.01 + 0.005 * sin(cycle(45.0) * TAU);
+    vec2 mid = resolution * 0.5;
+    vec2 toward = (focused.xy + focused.zw * 0.5 - mid) / mid * focusAlpha;
+    return wallpaperAt(mid + (px - mid) / zoom + toward * mid * (1.0 - 1.0 / zoom) * 0.8);
 }
 
-// The soft-box's reflection on matte metal: a broad band of light lying
-// across the plate, swaying every four minutes; `lean` slides it after a
-// dragged panel.
+// The soft-box's reflection on the picture: a broad band of light lying
+// across it, swaying every four minutes, combed into fine streaks along its
+// length as light lies on brushed metal; `lean` slides it after a dragged
+// panel. Drawn coarse for the frost, the streaks fade with the spread.
 float sheen(vec2 px, float lean) {
-    vec2 uv = px / resolution - 0.5;
-    float across = dot(uv, vec2(0.86, 0.51));
-    float centre = 0.30 * sin(cycle(240.0) * TAU) + lean;
-    float x = across - centre;
-    return 0.75 * exp(-x * x / 0.045) + 0.25 * exp(-x * x / 0.004);
+    vec2 dir = vec2(0.86, 0.51);
+    float x = dot(px / resolution - 0.5, dir) - 0.30 * sin(cycle(240.0) * TAU) - lean;
+    float band = 0.75 * exp(-x * x / 0.045) + 0.25 * exp(-x * x / 0.004);
+    float brushed = (noise(vec2(dot(px, dir) * 0.7, dot(px, vec2(-dir.y, dir.x)) * 0.004)) - 0.5) / (1.0 + spread);
+    return band * (1.0 + 0.9 * brushed);
 }
 
-// The plate answering what happened lately, briefly: steel light (x), amber
-// light (y), and how far it dims, as a dent in the sheen (z).
+// The picture answering what happened lately, briefly: steel light (x),
+// amber light (y), and how far it dims, as a dent in the sheen (z).
 vec3 answers(vec2 px) {
     vec3 a = vec3(0.0);
     for (int k = impulseCount - 1; k >= 0; k--) {
@@ -55,11 +60,10 @@ vec3 answers(vec2 px) {
         if (kind == OPEN) {
             // A precision line settles onto the new panel's edge.
             if (age > 0.7) continue;
-            float on = openingFront(d, age);
-            a.y += glowLine(on, 1.0) * 0.55 * swell(age, 0.12, 0.7);
+            a.y += glowLine(openingFront(d, age), 1.0) * 0.55 * swell(age, 0.12, 0.7);
         } else if (kind == LAND) {
-            // The plate rings once: a broad steel swell runs out from the
-            // panel, and its edge sparks amber where it met the plate.
+            // The picture rings once: a broad steel swell runs out from the
+            // panel, and its edge sparks amber where it met it.
             float f = d - age * 520.0;
             float glow = (1.0 - smoothstep(0.0, 1.4, age)) * exp(-age * 1.8) * e.w;
             a.x += (exp(-abs(f) / 34.0) * 0.32 + exp(-abs(f) / 120.0) * 0.1) * glow;
@@ -72,23 +76,18 @@ vec3 answers(vec2 px) {
 }
 
 vec4 backdrop(vec2 px) {
-    float lean = focusVelocity().x * 0.00004;
-    float g = grain(px);
-
-    // One pass over the panels: which one this point is under, how near any
-    // is, how lifted the nearest are (the sheen gathers under a lifted
-    // panel), the shadow they cast away from the light, and the warm wake a
-    // dragged panel leaves, like heat off a cut, four of its last 0.12 s.
+    // One pass over the panels: which one this point is under, how lifted the
+    // nearest are (the sheen gathers under a lifted panel), the shadow they
+    // cast away from the light, and the warm wake a dragged panel leaves over
+    // its last 0.15 s.
     Seen seen = UNSEEN;
-    float shadow = 0.0, lifted = 0.0, near = 0.0;
+    float shadow = 0.0, lifted = 0.0;
     vec3 wake = vec3(0.0);
     uint left = windowsAt(px);
     for (int i = -1; next(left, i);) {
         Window w = window(px, i);
         see(seen, w);
-        float d = max(w.d, 0.0);
-        near += exp(-d / 60.0) * w.alpha;
-        lifted = max(lifted, (0.35 + 0.65 * w.lift) * exp(-d / 110.0) * w.alpha);
+        lifted = max(lifted, (0.35 + 0.65 * w.lift) * exp(-max(w.d, 0.0) / 110.0) * w.alpha);
         shadow = max(shadow, windowShadow(px, w, -TO_LIGHT, 10.0 + 22.0 * w.lift, 12.0 + 30.0 * w.lift));
         float speed = length(w.velocity);
         if (speed >= 40.0 && w.d > 0.0 && edgeDistance(w) < 40.0 + speed * 0.15) {
@@ -101,36 +100,32 @@ vec4 backdrop(vec2 px) {
             float along = clamp(dot(px - r.xy - r.zw * 0.5, -n) - ext, 0.0, reachBack);
             float t = rectDistance(px + n * along, r, w.rounding);
             float fade = 1.0 - along / reachBack;
-            vec3 tint = w.i == focusedIndex ? accent : STEEL * 0.6;
-            wake += tint * exp(-max(t, 0.0) / 9.0) * fade * fade * 0.4 * wakeStrength(w, 1400.0);
+            vec3 tint = w.i == focusedIndex ? mix(accent, HOT, 0.3) : STEEL * 0.6;
+            wake += tint * exp(-max(t, 0.0) / 9.0) * fade * fade * 0.5 * wakeStrength(w, 1400.0);
         }
     }
     float inside = 1.0 - smoothstep(-1.0, 1.0, seen.nearest);
-    near = min(near, 1.0);
 
     vec3 a = answers(px);
     float dent = min(a.z, 0.8);
 
-    // The plate: charcoal with its tooth, the soft-box's sheen raised by
-    // lifted panels and dimmed in their shadow and in a dent, the tooth
-    // showing most where the light is, as it does on bead-blasted metal.
-    float s = sheen(px, lean) * (1.0 + 0.9 * lifted) * (1.0 - dent);
+    // The picture, grounded: darker in the panels' shadows and in a dent.
+    vec3 col = wall(px) * (1.0 - 0.6 * shadow) * (1.0 - 0.3 * dent);
+
+    // The soft-box's brushed sheen over it, raised by lifted panels.
     float shade = 1.0 - 0.6 * shadow;
-    vec3 col = background * (1.0 + 0.10 * g) * shade;
-    vec3 light = STEEL * s * (0.045 + 0.03 * g) * shade;
-    light += STEEL * 0.025 * near * (1.0 - inside) * shade;
+    vec3 light = STEEL * sheen(px, focusVelocity().x * 0.00004) * (1.0 + 0.9 * lifted) * (1.0 - dent) * 0.05 * shade;
 
     // The focused panel's precision glow, warm and close to its edge, as
     // present as the focus and a little brighter while you dictate.
-    if (focusAlpha > 0.0 && inside < 1.0) {
-        float fd = rectDistance(px, focused, focusedIndex >= 0 ? window(px, focusedIndex).rounding : 0.0);
+    if (focusAlpha > 0.0 && inside < 1.0 && focusedIndex >= 0) {
+        float fd = rectDistance(px, focused, window(px, focusedIndex).rounding);
         if (fd > -1.0 && fd < 120.0)
-            light += accent * exp(-max(fd, 0.0) / 16.0) * 0.10 * (1.0 + 0.8 * voice) * focusAlpha * (1.0 - inside);
+            light += accent * exp(-max(fd, 0.0) / 16.0) * 0.12 * (1.0 + 0.8 * voice) * focusAlpha * (1.0 - inside);
     }
 
     // The answers and wakes read through the glass at half strength.
-    float through = mix(1.0, 0.5, inside);
-    light += (STEEL * a.x + accent * a.y + wake) * through;
+    light += (STEEL * a.x + accent * a.y + wake) * mix(1.0, 0.5, inside);
 
     // Under the glass only an even satin shows: a soft steel streak that
     // slides with the panel and a cool line of light along its upper glass.
@@ -138,8 +133,7 @@ vec4 backdrop(vec2 px) {
     if (over >= 0) {
         Window o = window(px, over);
         vec4 r = o.rect;
-        float top = exp(-(px.y - r.y) / 70.0);
-        light += STEEL * (0.022 * glassStreak(px, r) + 0.02 * top) * o.alpha * inside;
+        light += STEEL * (0.022 * glassStreak(px, r) + 0.02 * exp(-(px.y - r.y) / 70.0)) * o.alpha * inside;
     }
 
     // The bar sits in a milled slot: a dark groove under it, then a fine
@@ -148,24 +142,23 @@ vec4 backdrop(vec2 px) {
     if (atBar(px, below)) {
         col *= 1.0 - 0.45 * exp(-max(below, 0.0) / 3.0) * step(0.0, below);
         float line = 1.0 - smoothstep(0.3, 1.1, abs(below));
-        float swayX = 0.5 + 0.5 * sin(cycle(20.0) * TAU);
-        float warm = exp(-abs(px.x / resolution.x - swayX) * 3.0);
+        float warm = exp(-abs(px.x / resolution.x - 0.5 - 0.5 * sin(cycle(20.0) * TAU)) * 3.0);
         light += accent * line * (0.30 + 0.20 * warm + 0.9 * voice);
         light += accent * exp(-abs(below) / 10.0) * 0.06 * voice;
     }
 
     // A lens's falloff: the corners rest darker.
     vec2 lens = px / resolution - 0.5;
-    light *= 1.0 - 0.5 * dot(lens, lens);
-    return vec4(col + (1.0 - exp(-light * 1.25)), 1.0);
+    float fall = 1.0 - 0.5 * dot(lens, lens);
+    return vec4(1.0 - (1.0 - col * fall) * exp(-light * fall * 1.25), 1.0);
 }
 
-// Each panel's edge (specs/depth.md, part 2): a machined chamfer. The world
+// Each panel's edge (specs/depth.md, part 2): a machined chamfer. The picture
 // bends through its outer four pixels; one crisp hairline traces it, steel
 // on the side facing the light and graphite on the far side; on the panel in
 // hand that hairline is safety amber, running hot where it turns a corner,
-// with a close warm glow outside it. Light passing behind the edge, a ring
-// or a spark, catches it.
+// with a close warm glow outside it. Light passing behind the edge catches
+// it.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 26.0) return vec4(0.0);
@@ -174,13 +167,13 @@ vec4 frame(vec2 px, Window w) {
     vec2 n = edgeNormal(px, r, w.rounding);
     float facing = 0.5 + 0.5 * dot(n, TO_LIGHT);
     vec3 behind = worldAt(px - n * 8.0).rgb;
-    float passing = smoothstep(0.10, 0.4, max(behind.r, behind.g));
+    float passing = smoothstep(0.25, 0.7, max(behind.r, behind.g));
     // How close to a corner, along the edge: 1 at the corner.
     vec2 q = abs(px - r.xy - r.zw * 0.5) - r.zw * 0.5;
     float corner = exp(-max(-max(q.x, q.y), 0.0) / 6.0) * exp(-max(-min(q.x, q.y), 0.0) / 22.0);
     vec3 tint = focus ? mix(accent, HOT, 0.35 * corner) : mix(vec3(0.17), STEEL * 0.55, facing);
     float hair = 1.0 - smoothstep(0.35, 1.25, abs(d - 0.5));
-    float rim = min(hair * (focus ? 0.85 + 0.15 * corner : 0.55 + 0.25 * w.lift) * (1.0 + 1.2 * passing), 1.0);
+    float rim = min(hair * (focus ? 0.85 + 0.15 * corner : 0.55 + 0.25 * w.lift) * (1.0 + 0.6 * passing), 1.0);
     float side = glassSide(d, 4.0);
     float halo = focus ? exp(-max(d, 0.0) / 6.0) * step(0.0, d) * 0.22 * (1.0 + 0.6 * voice) : 0.0;
     vec3 col = behind * 1.1 * side * 0.85 * (1.0 - hair) + tint * rim + accent * halo;

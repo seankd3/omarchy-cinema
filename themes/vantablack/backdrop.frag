@@ -1,14 +1,47 @@
 // omarchy-cinema contract 17
-// Vantablack: a near-absolute void. Nothing in it gives light of its own; the
-// only light there is is what the windows cast. Each window is a slab of
-// polished obsidian glass, and light passing through its edge folds into
-// razor-clean silver caustics on the black just outside it, curves that
-// crawl slowly along the edge and add where two windows' light meets. The
-// window in hand casts the brightest, and a single glint circles its rim.
-// An empty screen is black.
+// Vantablack: Omarchy's own Vantablack wallpapers (the dot hands, the
+// twisted stairs, the deep and stacked layers) kept as they are, stark and
+// monochrome, brought alive. The picture breathes a percent nearer and back
+// every 60 s and leans toward the window in hand, and a single silver light
+// circles that window once every 24 s, glinting off the ridges and edges of
+// the picture's own relief as it passes, so the architecture turns in it.
+// Each window is a slab of polished obsidian glass, and light passing
+// through its edge folds into razor-clean silver caustics just outside it,
+// curves that crawl slowly along the edge and add where two windows' light
+// meets. The window in hand casts the brightest, and a glint circles its rim.
 
 const vec3 SILVER = vec3(0.88, 0.89, 0.91);
 const vec3 GRAPHITE = vec3(0.36, 0.37, 0.39);
+
+// The wallpaper, alive: drawn 0.5% to 1.5% nearer, breathing every 60 s, and
+// leaning toward the focused window within the margin that leaves, so its
+// edge never shows.
+vec3 wall(vec2 px) {
+    float zoom = 1.01 + 0.005 * sin(cycle(60.0) * TAU);
+    vec2 mid = resolution * 0.5;
+    vec2 toward = (focused.xy + focused.zw * 0.5 - mid) / mid * focusAlpha;
+    return wallpaperAt(mid + (px - mid) / zoom + toward * mid * (1.0 - 1.0 / zoom) * 0.8);
+}
+
+float luma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// The circling light on the picture's relief at px, where the wallpaper is
+// `seen`: the slope of its brightness, read a step away (wider where the
+// world is drawn coarse for the frost), turned toward a light that circles
+// the focused window (the middle of the screen with none). Ridges that face
+// the light glint; the light reaches furthest near it.
+float relief(vec2 px, vec3 seen) {
+    float s = max(1.5, spread);
+    float l = luma(seen);
+    vec2 slope = vec2(luma(wall(px + vec2(s, 0.0))) - l, luma(wall(px + vec2(0.0, s))) - l) / s;
+    vec2 centre = focused.xy + focused.zw * 0.5;
+    vec2 lamp = centre + orbit(24.0, 0.5 * length(focused.zw) + 120.0);
+    vec2 to = lamp - px;
+    float near = exp(-length(to) / 520.0);
+    return max(dot(slope, normalize(to)), 0.0) * 22.0 * (0.25 + 0.75 * near * mix(0.4, 1.0, focusAlpha));
+}
 
 // The caustic window w casts at px, `d` px outside its edge: crescents of
 // light its edge bends, each springing from the edge, bowing out up to 14 px
@@ -23,15 +56,14 @@ float caustic(vec2 px, Window w, float d, float phase) {
     float s = around(px, r) * TAU;
     float wave = 0.5 + 0.5 * cos(lobes * s + cycle(120.0) * TAU + phase);
     float bow = wave * wave * wave;
-    float fold = 14.0 * bow;
-    float x = fold - d;
+    float x = 14.0 * bow - d;
     float soft = 0.8 + spread;
     float inner = 0.35 / sqrt(max(x, 0.0) / soft + 0.35);
     float outer = exp(min(x, 0.0) / soft);
     return mix(outer, inner, step(0.0, x)) * sqrt(bow) * exp(-d / 26.0);
 }
 
-// The void answering what happened lately, briefly: silver light at px.
+// The picture answering what happened lately, briefly: silver light at px.
 float answers(vec2 px) {
     float a = 0.0;
     for (int k = impulseCount - 1; k >= 0; k--) {
@@ -41,7 +73,7 @@ float answers(vec2 px) {
         if (age > 1.2) break;
         if (age > 1.0 && kind != LAND) continue;
         if (kind == CLOSE) {
-            // The last of its light leaves as one thin ring into the dark.
+            // The last of its light leaves as one thin ring.
             float front = closingFront(px, e);
             if (front > 40.0) continue;
             a += glowLine(front, 0.7, vec2(0.15, 4.0)) * 0.7 * swell(age, 0.05, 0.9);
@@ -67,16 +99,18 @@ float answers(vec2 px) {
 }
 
 vec4 backdrop(vec2 px) {
-    // One pass over the windows: the one this point is under, and the light
-    // each casts outside itself: its caustic, brighter as focus lifts it and
-    // while you speak to it, and a moving slab's streaks, razor lines drawn
-    // back from its corners along its last 0.25 s.
+    // One pass over the windows: the one this point is under, the shadow
+    // each casts straight down, and the light each casts outside itself: its
+    // caustic, brighter as focus lifts it and while you speak to it, and a
+    // moving slab's streaks, razor lines drawn back from its corners along
+    // its last 0.25 s.
     Seen seen = UNSEEN;
-    float light = 0.0, rims = 0.0, streaks = 0.0;
+    float light = 0.0, rims = 0.0, streaks = 0.0, shadow = 0.0;
     uint left = windowsAt(px);
     for (int i = -1; next(left, i);) {
         Window w = window(px, i);
         see(seen, w);
+        shadow = max(shadow, windowShadow(px, w, vec2(0.0, 1.0), 14.0 + 26.0 * w.lift, 20.0 + 30.0 * w.lift));
         if (w.d <= 0.0) continue;
         bool focus = w.i == focusedIndex;
         float power = (0.30 + 0.45 * w.lift + (focus ? 0.35 * voice : 0.0)) * w.alpha;
@@ -98,14 +132,18 @@ vec4 backdrop(vec2 px) {
     }
     float inside = 1.0 - smoothstep(-1.0, 1.0, seen.nearest);
 
-    // Where two windows' caustics cross, the light adds and the curve goes
-    // white-hot; alone, it is graphite fading into silver at the fold.
-    vec3 col = background;
-    vec3 lit = GRAPHITE * rims + SILVER * (light + rims * rims * 0.6);
+    // The picture, deeper in the slabs' shadows, its relief catching the
+    // circling light. Where two windows' caustics cross, the light adds and
+    // the curve goes white-hot; alone, it is graphite fading into silver at
+    // the fold.
+    vec3 col = wall(px);
+    float glint = relief(px, col) * (1.0 - shadow) * mix(1.0, 0.4, inside);
+    col *= 1.0 - 0.7 * shadow;
+    vec3 lit = SILVER * glint + GRAPHITE * rims + SILVER * (light + rims * rims * 0.6);
     lit += SILVER * (answers(px) + 0.8 * streaks) * mix(1.0, 0.45, inside);
 
-    // Under the glass the void stays void: only a whisper of the slab's own
-    // reflection, a streak that slides with it.
+    // Under the glass: a whisper of the slab's own reflection, a streak that
+    // slides with it.
     int over = seen.over;
     if (over >= 0) {
         Window o = window(px, over);
@@ -119,14 +157,14 @@ vec4 backdrop(vec2 px) {
         lit += mix(GRAPHITE, SILVER, voice) * line * (0.32 + 0.5 * voice);
         lit += SILVER * exp(-abs(below) / 8.0) * 0.05 * voice;
     }
-    return vec4(col + (1.0 - exp(-lit * 1.2)), 1.0);
+    return vec4(1.0 - (1.0 - col) * exp(-lit * 1.2), 1.0);
 }
 
 // Each slab's edge (specs/depth.md, part 2): polished obsidian. Its outer
-// three pixels show the void bent through it, which is black but where a
-// caustic or an answer passes behind; one razor hairline traces it, graphite
-// at rest and silver on the slab in hand, where a single glint circles the
-// rim once every sixteen seconds with a short fading tail.
+// three pixels show the picture bent through it, dark but where a caustic,
+// an answer or the picture's own light passes behind; one razor hairline
+// traces it, graphite at rest and silver on the slab in hand, where a single
+// glint circles the rim once every sixteen seconds with a short fading tail.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 10.0) return vec4(0.0);
