@@ -1,0 +1,58 @@
+mode = "dark"
+
+# Nord: arctic polar twilight. Polar Night for the glass, Frost's ice cyan for
+# focus and selection, Snow Storm for text, and Aurora's green and violet for
+# the ribbons in the sky. Muted text is lifted to 4.5:1 on the glass.
+accent = "#88c0d0"
+selection = "#434c5e"
+muted = "#a9b3c6"
+
+background = "#2e3440"
+dark_background = "#282d38"
+darker_background = "#21252e"
+lighter_background = "#3b4252"
+
+foreground = "#d8dee9"
+dark_foreground = "#b6bfcf"
+light_foreground = "#e5e9f0"
+bright_foreground = "#eceff4"
+
+active_border_color = "#88c0d0"
+active_tab_background = "#88c0d0"
+hyprland_active_border = "rgba(88c0d0ee) rgba(8fbcbbee) 90deg"
+hyprland_inactive_border = "rgba(4c566aaa)"
+
+red = "#d57780"
+yellow = "#ebcb8b"
+orange = "#d99a80"
+green = "#a3be8c"
+cyan = "#88c0d0"
+blue = "#81a1c1"
+magenta = "#b48ead"
+brown = "#a07a62"
+
+bright_red = "#e0939a"
+bright_yellow = "#f0d7a4"
+bright_green = "#b6cea2"
+bright_cyan = "#8fbcbb"
+bright_blue = "#9cb8d4"
+bright_magenta = "#c7a6c1"
+
+# Cold glass, clear enough for the aurora to read through (film.lua).
+glass = "0.66"
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the ice glow, exp(-d / 90).
+reach = "650"
+
+# Material tokens (tools/theme-build.py)
+radius = "4"
+control_shape = "match"
+line = "foreground"
+line_width = "1"
+elevation = "flat"
+label_font = "sans"
+label_case = "upper"
+label_tracking = "0.1"
+label_weight = "500"
+alert = "red"

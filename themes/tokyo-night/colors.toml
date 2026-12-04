@@ -1,0 +1,59 @@
+mode = "dark"
+
+# Tokyo Night: a rain-slicked midnight skyline. Storm indigo glass, the
+# night's blue for focus and selection, its violet and cyan neon reflected in
+# the wet street. Muted text is the comment grey lifted to 4.5:1 on the glass.
+accent = "#7aa2f7"
+selection = "#2e3c64"
+muted = "#8b94c2"
+
+background = "#1a1b26"
+dark_background = "#16161e"
+darker_background = "#101016"
+lighter_background = "#24283b"
+
+foreground = "#c0caf5"
+dark_foreground = "#a9b1d6"
+light_foreground = "#c0caf5"
+bright_foreground = "#e1e7ff"
+
+active_border_color = "#7aa2f7"
+active_tab_background = "#7aa2f7"
+hyprland_active_border = "rgba(7aa2f7ee) rgba(bb9af7ee) 45deg"
+hyprland_inactive_border = "rgba(3b4261aa)"
+
+red = "#f7768e"
+yellow = "#e0af68"
+orange = "#ff9e64"
+green = "#9ece6a"
+cyan = "#7dcfff"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+brown = "#a3664e"
+
+bright_red = "#ff899d"
+bright_yellow = "#faba4a"
+bright_green = "#b9f27c"
+bright_cyan = "#a4daff"
+bright_blue = "#8db0ff"
+bright_magenta = "#c7a9ff"
+
+# Dark glass, clear enough for the neon to read through it (film.lua).
+glass = "0.62"
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the neon pooling in the seams,
+# exp(-d / 100).
+reach = "700"
+
+# Material tokens (tools/theme-build.py)
+radius = "6"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "glow"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.03"
+label_weight = "500"
+alert = "red"
