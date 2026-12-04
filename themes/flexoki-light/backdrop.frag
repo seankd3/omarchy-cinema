@@ -3,7 +3,8 @@
 // wallpaper Omarchy shows is the sheet on the desk, breathing a hair closer
 // and back and leaning toward the focus; its fibres breathe faintly in the
 // light and a slow sunbeam sweeps across it through a mullioned window.
-// Windows are vellum sheets lying on the desk with long soft sun shadows.
+// Windows are vellum sheets lying on the desk with long soft sun shadows,
+// the artwork reading through each as soft graphite.
 // Opening one, a pen inks its outline; closing one leaves a fading ink wash;
 // a landing lifts the grain; dragging smudges graphite behind the sheet;
 // dictation sets dust motes glinting in the sunbeam. Focus is cobalt ink,
@@ -17,6 +18,14 @@ const vec3 COBALT = vec3(0.125, 0.369, 0.651);
 const vec3 OCHRE = vec3(0.816, 0.635, 0.082);
 const vec3 SUNLIGHT = vec3(1.0, 0.982, 0.918);
 const vec2 SUN = vec2(-0.55, -0.83);
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// How deep the ink may be under the vellum, 0 paper to 1 black ink: at glass
+// 0.55 over Flexoki paper, muted text (base-700) keeps 4.5:1 on the frost of
+// ink this deep with room for the dither. Ink deeper than KNEE bends
+// smoothly toward CEILING; paper and pencil-light work stay as drawn.
+const float KNEE = 0.2;
+const float CEILING = 0.36;
 
 // How much of the fine work (grain, stipple, motes) the frost can carry:
 // none once a pixel takes the mean over a few px.
@@ -67,6 +76,18 @@ vec3 desk(vec2 px, vec2 q, out float beam) {
     beam = sunbeam(px);
     col = mix(col * vec3(0.975, 0.968, 0.950), min(col * vec3(1.02, 1.01, 0.985), SUNLIGHT) + SUNLIGHT * 0.02, beam * 0.9);
     return col;
+}
+
+// Vellum: under a sheet the artwork reads through as it is drawn, and only
+// its deepest ink lifts toward the paper, along the line from paper to that
+// ink, so black stays warm graphite and never turns grey. It lifts as far
+// out round each sheet as the frost reads, so the glass's blur never finds
+// unlifted ink at its edge; the film's own strokes draw over it as they are.
+vec3 vellum(vec3 col, float nearest) {
+    float depth = dot(PAPER - col, LUMA) / dot(PAPER - INK, LUMA);
+    if (depth <= KNEE) return col;
+    float held = KNEE + (CEILING - KNEE) * (1.0 - exp(-(depth - KNEE) / (CEILING - KNEE)));
+    return mix(col, PAPER - (PAPER - col) * (held / depth), 1.0 - smoothstep(24.0, 72.0, nearest));
 }
 
 // Brief answers: x paper light, y cobalt ink, z graphite wash, w ochre dust.
@@ -129,8 +150,8 @@ vec4 backdrop(vec2 px) {
     }
 
     float beam;
-    vec3 world = desk(px, px - lean(), beam);
-    vec3 col = world;
+    float nearest = seen.nearest;
+    vec3 col = vellum(desk(px, px - lean(), beam), nearest);
     float fine = fineness();
 
     // Dictation: dust motes glinting in the sunbeam, the beam warming.
@@ -143,8 +164,6 @@ vec4 backdrop(vec2 px) {
         col = mix(col, mix(SUNLIGHT, OCHRE, 0.25), mix(0.06, mote, fine) * beam * voice * 0.9);
     }
 
-    float nearest = seen.nearest;
-    float inside = 1.0 - smoothstep(-1.0, 1.0, nearest);
     vec4 a = answers(px);
     if (nearest > -1.0) {
         col *= mix(vec3(1.0), vec3(0.87, 0.85, 0.81), shadow * (0.62 - 0.22 * beam));
@@ -164,12 +183,6 @@ vec4 backdrop(vec2 px) {
         col = mix(col, mix(INK, COBALT, 0.3), min(a.z, 1.0) * 0.35 * clear);
         col = mix(col, OCHRE, min(a.w, 1.0) * 0.35 * clear);
         col = mix(col, SUNLIGHT, min(a.x, 1.0) * 0.7);
-    }
-
-    // Vellum: the desk shows through as warmth and the sunbeam's drift,
-    // never as ink.
-    if (inside > 0.0) {
-        col = mix(col, mix(world, PAPER, 0.62) + vec3(0.012, 0.01, 0.0) * beam, inside);
     }
 
     // The bar: a strip of the same paper ruled off with one ink hairline.
