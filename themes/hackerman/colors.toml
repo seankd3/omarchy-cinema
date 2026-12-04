@@ -1,0 +1,61 @@
+mode = "dark"
+
+# Neon phosphor mint over midnight indigo: a signal analyst's bench at 3 am,
+# with the cool blues of a network map for the second voice.
+accent = "#82FB9C"
+selection = "#1f253a"
+# Brighter than Omarchy's stock #2d3450, so muted text holds 4.5:1 on every
+# glass shade.
+muted = "#8288b0"
+
+background = "#0B0C16"
+dark_background = "#080910"
+darker_background = "#06060c"
+lighter_background = "#151828"
+
+foreground = "#ddf7ff"
+dark_foreground = "#6a6e95"
+light_foreground = "#b5c5db"
+bright_foreground = "#ddf7ff"
+
+active_border_color = "#82fb9c"
+active_tab_background = "#82fb9c"
+hyprland_active_border = "rgba(82fb9cee) rgba(7cf8f7ee) 45deg"
+hyprland_inactive_border = "rgba(2d3450aa)"
+
+red = "#50f872"
+yellow = "#50f7d4"
+orange = "#50f7a3"
+green = "#4fe88f"
+cyan = "#7cf8f7"
+blue = "#829dd4"
+magenta = "#86a7df"
+brown = "#287b51"
+
+bright_red = "#85ff9d"
+bright_yellow = "#a4ffec"
+bright_green = "#9cf7c2"
+bright_cyan = "#d1fffe"
+bright_blue = "#c4d2ed"
+bright_magenta = "#cddbf4"
+
+# Clear glass (film.lua), so the signal mesh and its traces read through.
+glass = "0.45"
+# Hyprland's usual frost: the mesh reads through as a faint glow.
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the mesh waking round a window,
+# exp(-d / 70) lighting its packets at 0.8 (glowReach 580 px).
+reach = "600"
+
+# Material tokens (tools/theme-build.py)
+radius = "0"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "glow"
+label_font = "mono"
+label_case = "none"
+label_tracking = "0.04"
+label_weight = "400"
+alert = "cyan"
