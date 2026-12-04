@@ -2,11 +2,12 @@ mode = "dark"
 
 # Solitude: Omarchy's own overcast monochrome photographs under drifting
 # mist, the light the mist-silver of stock Solitude's border gradient. Stock palette,
-# with muted lifted to a mist grey that reads 4.5:1, and the raised shade a
-# step off the background so it is its own pane of glass.
+# with muted lifted until the glass can show the paper's light and still hold
+# it at 4.5:1, and the raised shade a step off the background so it is its
+# own pane of glass.
 accent = "#798186"
 selection = "#343d41"
-muted = "#878d91"
+muted = "#9aa0a4"
 
 background = "#101315"
 dark_background = "#0c0e10"
@@ -39,11 +40,13 @@ bright_cyan = "#707070"
 bright_blue = "#5d6367"
 bright_magenta = "#9a9a9a"
 
-# Overcast glass: misted, half the picture behind it.
-glass = "0.62"
+# Overcast glass: the photograph reads through it in its own paper and ink.
+# The glass holds muted text at 4.5:1, so muted and backdrop.frag's CEILING
+# set how clear.
+glass = "0.52"
 
-# A wide mist (film.lua): the rain behind the glass dissolves to light.
-frost = "5"
+# A soft mist (film.lua): the figures keep their shapes behind the glass.
+frost = "4"
 
 # Reaches furthest (contract.glsl, REACH): the soft overhead shadows,
 # windowShadow 70 px down and 60 px soft.
