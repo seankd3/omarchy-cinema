@@ -3,14 +3,14 @@
 // blue silk wave, kept bright and clear in one cool light. It breathes a
 // hair closer and back and leans toward the focus while soft airy bokeh
 // drifts up through it. Windows are clear glass slabs standing in that air:
-// they bend the wallpaper round their edges and cast a crisp caustic line of
-// light beside them, which lags behind a dragged slab. Opening draws a crisp
+// the wallpaper reads through them in daylight, only its darker tones lifted,
+// and they bend it round their edges and cast a soft caustic of light beside
+// them, which lags behind a dragged slab. Opening draws a crisp
 // cobalt outline in, closing sends a square front out, a landing throws
 // alignment guides out along the window's edges, and dictation brightens the
 // bokeh over a cobalt baseline. Focus is one crisp cobalt rule and a caustic
 // tinted cobalt.
 
-const vec3 PLANE = vec3(0.980, 0.980, 0.980);
 const vec3 WHITE = vec3(1.0);
 const vec3 RULE = vec3(0.741, 0.741, 0.741);
 const vec3 COBALT = vec3(0.196, 0.392, 0.922);
@@ -61,6 +61,17 @@ vec3 plane(vec2 px, vec2 q) {
     float lift = 1.0 + 0.8 * voice;
     col = mix(col, WHITE, min(b.x * 0.11 + b.y * 0.08, 1.0) * lift);
     return col;
+}
+
+// The wallpaper as the glass frosts it: each tone darker than FLOOR (luma)
+// lifted toward white in its own hue, on a soft knee, so the frost behind
+// muted ink always holds 4.5:1 by itself; lighter tones pass as they are.
+const float FLOOR = 0.56;
+vec3 daylight(vec3 c) {
+    float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float low = max(y, FLOOR - 0.12), d = clamp(FLOOR + 0.12 - low, 0.0, 0.24);
+    float t = low + d * d / 0.48;
+    return 1.0 - (1.0 - c) * (1.0 - t) / max(1.0 - y, 0.001);
 }
 
 // Brief answers: x plane light, y cobalt line.
@@ -123,13 +134,13 @@ vec4 backdrop(vec2 px) {
         // The slab bends the plane round its edges.
         if (edge > 0.0 && edge < 60.0) bend += edgeNormal(px, w.rect, w.rounding) * 6.0 * exp(-edge / 14.0) * w.alpha;
         shadow = max(shadow, windowShadow(px, w, LIGHT, 6.0 + 10.0 * w.lift, 5.0 + 12.0 * w.lift));
-        // Its caustic: a sliver of light thrown beside it along the light,
-        // trailing a moving slab.
+        // Its caustic: soft light thrown beside it along the light, trailing
+        // a moving slab.
         vec2 lag = -w.velocity * 0.05;
         float lagLength = length(lag);
         lag *= lagLength > 90.0 ? 90.0 / lagLength : 1.0;
         float c = rectDistance(px - LIGHT * (12.0 + 8.0 * w.lift) - lag, w.rect, w.rounding);
-        float line = exp(-abs(c) / 2.6) * smoothstep(2.0, 8.0, edge) * w.alpha;
+        float line = exp(-abs(c) / 5.0) * smoothstep(2.0, 8.0, edge) * w.alpha;
         caustic = max(caustic, line);
         if (w.i == focusedIndex) {
             focusCaustic = line;
@@ -152,8 +163,8 @@ vec4 backdrop(vec2 px) {
 
     if (nearest > -1.0) {
         col *= mix(vec3(1.0), vec3(0.86, 0.88, 0.94), shadow * 0.5);
-        col = mix(col, WHITE, caustic * (1.0 - focusCaustic) * 0.6);
-        col = mix(col, mix(SKY, WHITE, 0.25), focusCaustic * 0.5 * focusAlpha);
+        col = mix(col, WHITE, caustic * (1.0 - focusCaustic) * 0.35);
+        col = mix(col, mix(SKY, WHITE, 0.4), focusCaustic * 0.3 * focusAlpha);
 
         float fd = focusAlpha > 0.0 ? rectDistance(px, focused, focusRounding) : FAR;
         if (fd > -1.0 && fd < 40.0) {
@@ -167,9 +178,9 @@ vec4 backdrop(vec2 px) {
         col = mix(col, WHITE, min(a.x, 1.0) * 0.7);
     }
 
-    // Clear architectural glass: the wallpaper reads through, calm.
+    // Under the glass, daylight: the wallpaper itself, its darker tones lifted.
     if (inside > 0.0) {
-        col = mix(col, mix(world, PLANE, 0.5), inside);
+        col = mix(col, daylight(world), inside);
     }
 
     // The bar: white, ruled off in cobalt.

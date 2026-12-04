@@ -4,10 +4,11 @@ mode = "light"
 # light plane. Neutral greys are the glass, near-black ink the text, and
 # cobalt (#3264eb) is the single signal: focus, selection, the active edge.
 # Lupine's blue-violet terminal row is kept; the bright row is deepened in
-# hue to 3:1.
+# hue to 3:1. Muted is a cool grey that holds 4.5:1 on every glass shade and
+# surface as written.
 accent = "#3264eb"
 selection = "#d6e0fb"
-muted = "#5e6066"
+muted = "#4d4f53"
 
 background = "#fafafa"
 dark_background = "#ececec"
@@ -40,9 +41,10 @@ bright_cyan = "#337ef0"
 bright_blue = "#4d7bf5"
 bright_magenta = "#a85cf2"
 
-# Clear architectural glass (film.lua): the cobalt plane reads through it,
-# frosted only lightly so its edges stay crisp.
-glass = "0.74"
+# Clear daylight glass (film.lua): the wallpaper reads through it, frosted
+# only lightly so petals and silk stay crisp. The backdrop lifts what is under
+# a window just enough that muted ink never needs holding.
+glass = "0.55"
 frost = "2"
 
 # Reaches furthest (contract.glsl, REACH): a slab's caustic, up to 110 px
