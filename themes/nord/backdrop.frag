@@ -5,14 +5,23 @@
 // along the top of the frame, brighter as you speak, and frost crystals
 // glint here and there across it. Every window is a pane of clear ice glass
 // casting a crisp shadow; a calm frost line traces each, and the focused one
-// glows a clean ice cyan. Behind the glass the wallpaper settles darker and
-// still, so text reads easily (specs/depth.md).
+// glows a clean ice cyan. Behind the glass the wallpaper keeps its own
+// colors and its darks, and only its bright sky folds down under the glass's
+// 4.5:1 hold, so the art reads through every pane and never flattens to grey
+// (specs/depth.md).
 
 const vec3 SNOW = vec3(0.925, 0.937, 0.957);    // nord6
 const vec3 FROST = vec3(0.533, 0.753, 0.816);   // nord8
 const vec3 GLACIER = vec3(0.506, 0.631, 0.757); // nord9
 const vec3 AURORA = vec3(0.639, 0.745, 0.549);  // nord14
 const vec3 VIOLET = vec3(0.706, 0.557, 0.678);  // nord15
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// The brightest the wallpaper may be under glass: at glass 0.55 over nord0,
+// muted text (#aeb7c9) keeps 4.5:1 on it with room for the dither. Lighter
+// than KNEE it bends smoothly toward CEILING.
+const float CEILING = 0.36;
+const float KNEE = 0.2;
 
 // Where the wallpaper is read for px: zoomed 3% so it can move, breathing
 // 0.8% every 30 s, leaning away from the focused window by 1.2% of its
@@ -99,9 +108,20 @@ vec4 backdrop(vec2 px) {
     }
     float inside = 1.0 - smoothstep(-1.0, 1.0, seen.nearest);
 
+    // Under the glass its light above KNEE folds toward CEILING, in its own
+    // hue, so a bright sky stays sky and its clouds and stars stay drawn. A
+    // white that folds that far would read as grey, so the more it folds the
+    // more it cools toward Frost, as snow under ice does. It folds as far as
+    // the frost reaches out round each window, 20 px, so the glass's blur
+    // never reads unfolded light at its edge.
     vec3 col = wallpaperAt(recessed(px));
+    float luma = dot(col, LUMA), over = max(luma - KNEE, 0.0);
+    float held = luma - over + (CEILING - KNEE) * (1.0 - exp(-over / (CEILING - KNEE)));
+    float fold = 1.0 - held / max(luma, 1e-4);
+    vec3 under = mix(col * (1.0 - fold), GLACIER * (held / dot(GLACIER, LUMA)), 0.7 * fold);
+    col = mix(col, under, 1.0 - smoothstep(-1.0, 20.0, seen.nearest));
     vec2 v = px / resolution - 0.5;
-    col *= (1.0 - 0.5 * shadow) * mix(1.0, 0.8, inside) * (1.0 - 0.3 * dot(v, v));
+    col *= (1.0 - 0.5 * shadow) * (1.0 - 0.3 * dot(v, v));
 
     float calm = 1.0 - inside;
     light += aurora(px) * (0.16 + 0.16 * voice) * calm;

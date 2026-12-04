@@ -2,11 +2,11 @@ mode = "dark"
 
 # Nord: arctic polar twilight. Polar Night for the glass, Frost's ice cyan for
 # focus and selection, Snow Storm for text, and Aurora's green and violet for
-# the veil of light along the top of the sky. Muted text is lifted to 4.5:1
-# on the glass.
+# the veil of light along the top of the sky. Muted text is Snow Storm lifted
+# until the glass can show the wallpaper and still hold it at 4.5:1.
 accent = "#88c0d0"
 selection = "#434c5e"
-muted = "#a9b3c6"
+muted = "#aeb7c9"
 
 background = "#2e3440"
 dark_background = "#282d38"
@@ -39,8 +39,9 @@ bright_cyan = "#8fbcbb"
 bright_blue = "#9cb8d4"
 bright_magenta = "#c7a6c1"
 
-# Cold glass, clear enough for the wallpaper to read through (film.lua).
-glass = "0.66"
+# Clear ice glass: the wallpaper reads through it (film.lua). The glass holds
+# muted text at 4.5:1, so muted and backdrop.frag's CEILING set how clear.
+glass = "0.55"
 frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the ice glow, exp(-d / 20) at
