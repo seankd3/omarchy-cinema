@@ -46,12 +46,29 @@ var Scene = (function () {
     return /^[0-9]{1,5}(\.[0-9]{0,3})?$/.test(v) ? parseFloat(v) : Infinity;
   }
 
+  // Narrow/portrait screens cannot fit two columns side by side without
+  // crushing the right stack; stack the three windows in one column instead.
+  function isNarrow(size) {
+    return size[0] <= 768 && (size[0] < size[1] || size[0] < 520);
+  }
+
   // Workspace 1 as Omarchy tiles three windows under the bar: one on the
-  // left, two stacked on the right.
+  // left and two stacked on the right when wide, or three stacked when narrow.
   function layout(size, bar, gap) {
     const [w, h] = size, top = bar + gap;
+    const full = Math.max(1, h - top - gap);
+    if (isNarrow(size)) {
+      const inner = Math.max(1, w - 2 * gap);
+      const each = Math.max(1, Math.floor((full - 2 * gap) / 3));
+      const last = Math.max(1, full - 2 * (each + gap));
+      return [
+        [gap, top, inner, each],
+        [gap, top + each + gap, inner, each],
+        [gap, top + 2 * (each + gap), inner, last],
+      ];
+    }
     const left = Math.round((w - 3 * gap) * 0.62), right = gap + left + gap;
-    const full = h - top - gap, half = (full - gap) / 2;
+    const half = (full - gap) / 2;
     return [[gap, top, left, full], [right, top, w - right - gap, half], [right, top + half + gap, w - right - gap, half]];
   }
 
@@ -196,5 +213,5 @@ var Scene = (function () {
     return source.replace(/[^!-~]+/g, " ").trim().slice(-RING);
   }
 
-  return { OPEN, CLOSE, LAND, FOCUS, palette, shades, setting, reach, layout, storyboard, flare, uniforms, frostWidth, frost, words };
+  return { OPEN, CLOSE, LAND, FOCUS, palette, shades, setting, reach, isNarrow, layout, storyboard, flare, uniforms, frostWidth, frost, words };
 })();
