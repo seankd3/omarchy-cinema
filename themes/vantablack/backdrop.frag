@@ -169,11 +169,12 @@ vec4 backdrop(vec2 px) {
     float answer = answers(px, absorb);
     col *= (1.0 - 0.7 * shadow) * (1.0 - min(absorb, 0.85));
     col = 1.0 - (1.0 - col) * exp(-SILVER * glint * 1.2);
-    // Out to 16 px round each window, as far as its frost reaches, the
-    // picture and its glints fold, so the blur reads no unfolded light at
-    // the edge, and the slabs' light is cast over them. Under a window the
-    // slabs' light folds with the picture, at the end.
-    col = mix(col, underGlass(col), (1.0 - smoothstep(-1.0, 16.0, seen.nearest)) * (1.0 - inside));
+    // Drawn coarse (spread above 0), the world is the glass's alone: round
+    // the windows the picture and its glints fold, so the blur reads no
+    // unfolded light at an edge, and the slabs' light is cast over them; the
+    // screen shows the picture as it is. Under a window the slabs' light
+    // folds with the picture, at the end.
+    if (spread > 0.0) col = mix(col, underGlass(col), 1.0 - inside);
     vec3 lit = GRAPHITE * rims + SILVER * (light + rims * rims * 0.6);
     lit += SILVER * (answer + 0.8 * streaks) * mix(1.0, 0.45, inside);
 

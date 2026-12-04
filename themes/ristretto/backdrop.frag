@@ -215,9 +215,12 @@ vec4 backdrop(vec2 px) {
         float top = exp(-max(px.y - r.y, 0.0) / 90.0);
         col = mix(col, FOAM, (0.05 * glassStreak(px, r) + 0.05 * top) * o.alpha * inside);
     }
-    // Settled behind the glass, and fading out over 24 px round it, where the
-    // glass's frost (sigma 9 px at frost 3) still blurs it in.
-    if (nearest < 24.0) col = mix(col, settled(col), 1.0 - smoothstep(-1.0, 24.0, nearest));
+    // Settled behind the glass. Drawn coarse (spread above 0), the world is
+    // the glass's alone, so all of it settles there and the frost never
+    // blurs unsettled light in at an edge; the screen round each window
+    // shows the picture as it is.
+    float settle = spread > 0.0 ? 1.0 : inside;
+    if (settle > 0.0) col = mix(col, settled(col), settle);
 
     float below;
     if (atBar(px, below)) {

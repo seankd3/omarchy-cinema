@@ -174,7 +174,12 @@ vec4 backdrop(vec2 px) {
     vec2 lens = px / resolution - 0.5;
     float fall = 1.0 - 0.5 * dot(lens, lens);
     col = 1.0 - (1.0 - col * fall) * exp(-light * fall * 1.25);
-    if (inside > 0.0) col = mix(col, underGlass(col), inside);
+    // Drawn coarse (spread above 0), the world is the smoked glass's alone,
+    // so all of it shows as the glass does and the frost never blurs
+    // unfolded light in at an edge; the screen round each panel shows the
+    // picture as it is.
+    float smoke = spread > 0.0 ? 1.0 : inside;
+    if (smoke > 0.0) col = mix(col, underGlass(col), smoke);
     return vec4(col, 1.0);
 }
 

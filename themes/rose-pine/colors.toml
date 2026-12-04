@@ -40,11 +40,12 @@ bright_cyan = "#d7827e"
 bright_blue = "#56949f"
 bright_magenta = "#907aa9"
 
-# Parchment glass (film.lua): clear enough that the dawn artwork glows
-# through, frosted wide so it stays soft. The film lifts the artwork's darks
-# under each pane so muted ink keeps 4.5:1 on every shade without the hold.
-glass = "0.58"
-frost = "4"
+# Parchment glass (film.lua): clear enough that the dawn artwork's shapes
+# and plants read through, frosted just enough that they stay soft. The film
+# lifts the artwork's darks under each pane so muted ink keeps 4.5:1 on every
+# shade without the hold.
+glass = "0.52"
+frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): a lifted pane's petal light,
 # exp(-d / 130), and the petal trail behind a dragged pane.

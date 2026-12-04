@@ -146,9 +146,13 @@ vec4 backdrop(vec2 px) {
         light += mix(TUNGSTEN * 0.5, COBALT, voice) * line * (0.6 + 0.5 * voice);
     }
     col = 1.0 - (1.0 - col) * exp(-light * 1.3);
-    // Under the glass, and nearly two frost widths (sigma 9 px) round it, the
-    // picture shows smoked, so the glass never has to hold it.
-    if (seen.nearest < 16.0) col = mix(col, smoked(col), 1.0 - smoothstep(-1.0, 16.0, seen.nearest));
+    // Under the glass the picture shows smoked, so the glass never has to
+    // hold it. Drawn coarse (spread above 0), the world is the glass's alone,
+    // so all of it is smoked there and the frost never blurs unsmoked light
+    // in at an edge; the screen round each window shows the photograph as it
+    // is.
+    float smoke = spread > 0.0 ? 1.0 : inside;
+    if (smoke > 0.0) col = mix(col, smoked(col), smoke);
     return vec4(col, 1.0);
 }
 

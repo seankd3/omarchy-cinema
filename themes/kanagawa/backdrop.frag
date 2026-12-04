@@ -16,8 +16,9 @@ const vec3 GOLD = vec3(0.863, 0.843, 0.729);
 const vec3 CARP = vec3(0.902, 0.765, 0.518);
 const vec3 HAIRLINE = vec3(0.330, 0.330, 0.427);
 // The brightest the print shows under the glass (sRGB luma): paper white at
-// glass 0.52 then sits just under where glass.glsl holds muted text at 4.5:1.
-const float CEILING = 0.295;
+// glass 0.52 then sits under where glass.glsl holds muted text at 4.5:1 on
+// the lightest shade, lighter_background (0.282), with room for the dither.
+const float CEILING = 0.26;
 // The light falls from above and a little to the left.
 const vec2 LIGHT = vec2(0.25, 1.0);
 
@@ -149,9 +150,8 @@ vec4 backdrop(vec2 px) {
     vec2 a = answers(px, bend);
     vec3 photo = wallpaperAt(lens(px, swellAt(px) + flow + bend));
 
-    // Under the sumi glass the whole print shows, eased so text reads.
     float foam = foamOf(photo);
-    vec3 col = underGlass(photo, foam);
+    vec3 col = photo;
     if (nearest > -1.0) {
         vec3 world = photo;
         vec2 uv = px / resolution;
@@ -186,6 +186,11 @@ vec4 backdrop(vec2 px) {
         }
         col = mix(world, col, inside);
     }
+    // Under the sumi glass the whole print shows, eased so text reads. Drawn
+    // coarse (spread above 0), the world is the glass's alone, so all of it
+    // eases there and the frost never blurs paper white in at an edge; the
+    // screen round each window shows the print as it is.
+    col = mix(col, underGlass(col, foam), spread > 0.0 ? 1.0 : inside);
     int over = seen.over;
     if (over >= 0) {
         Window o = window(px, over);

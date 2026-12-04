@@ -16,11 +16,12 @@ const vec3 TITANIUM = vec3(0.56, 0.56, 0.58);
 const vec3 RAPTOR = vec3(1.0, 0.44, 0.1);
 // Where the sun strikes the focused rim: amber heated nearly white.
 const vec3 WHITE_HOT = vec3(1.0, 0.9, 0.76);
-// The brightest the frost under the glass may be, in linear light, for the
-// glass to keep muted text at 4.5:1 without dimming it (plugin/glass.glsl):
-// (limit - glass * background) / (1 - glass), with colors.toml's glass 0.5,
-// background #1c1c1e and muted #98989d, is 0.0496.
-const float UNDER_GLASS = 0.049;
+// How bright the frost under the glass shows white, in linear light, and
+// the most it may show, for the glass to keep muted text at 4.5:1 without
+// dimming it (plugin/glass.glsl): (limit - glass * shade) / (1 - glass),
+// with colors.toml's glass 0.5, muted #98989d and lighter_background
+// #2c2c2e, the lightest shade, is 0.038; CEILING leaves the dither room.
+const float UNDER_GLASS = 0.049, CEILING = 0.034;
 
 // Where the wallpaper is read for px: zoomed 3% so it can move, breathing
 // 0.8% every 20 s, leaning away from the focused window by 1.2% of its
@@ -49,15 +50,16 @@ float sparks(vec2 px) {
     return step(0.93, seed) * exp(-length(p - at) / (1.1 + spread)) * twinkle / (1.0 + 0.5 * spread);
 }
 
-// The wallpaper as it shows under the glass: its light brought under
-// UNDER_GLASS in its own hue, white at it, by a power that keeps light to
-// shade ratios (a cloud twice the sky's light stays half again as bright), so
-// the rocket, the plume and the sky keep their shapes and colours there
-// instead of the glass clipping them flat.
+// The wallpaper as it shows under the glass: its light brought toward
+// UNDER_GLASS in its own hue by a power that keeps light to shade ratios (a
+// cloud twice the sky's light stays half again as bright), its brightest
+// rolled smoothly under CEILING, so the rocket, the plume and the sky keep
+// their shapes and colours there instead of the glass clipping them flat.
 vec3 underGlass(vec3 col) {
     vec3 lin = pow(col, vec3(2.2));
     float y = max(dot(lin, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
-    lin = max(mix(vec3(y), lin, 1.3), 0.0) * UNDER_GLASS * pow(y, 0.6) / y;
+    float held = pow(pow(UNDER_GLASS * pow(y, 0.6), -4.0) + pow(CEILING, -4.0), -0.25);
+    lin = max(mix(vec3(y), lin, 1.3), 0.0) * held / y;
     return pow(lin, vec3(1.0 / 2.2));
 }
 
@@ -154,10 +156,9 @@ vec4 backdrop(vec2 px) {
                        0.4 * sin(px.x * 0.05 + cycle(3.0) * TAU)) * heat * (1.1 + 1.5 * voice);
     vec2 at = recessed(px) + ripple;
     vec3 col = wallpaperAt(at);
-    // Shaded by the windows, a little vignetted, and settled under the glass.
+    // Shaded by the windows, and a little vignetted.
     vec2 v = px / resolution - 0.5;
     col *= (1.0 - 0.55 * shadow) * (1.0 - 0.35 * dot(v, v));
-    col = mix(col, underGlass(col), inside);
 
     // The fire in the plume flickers, and burns brighter as you speak.
     float flicker = 0.5 + 0.5 * sin(cycle(0.7) * TAU) * sin(cycle(0.43) * TAU + 1.3);
@@ -185,7 +186,12 @@ vec4 backdrop(vec2 px) {
     float below;
     if (atBar(px, below)) light += TITANIUM * hairline(below, 1.0) * 0.4;
 
-    return vec4(col + (1.0 - col) * (1.0 - exp(-light)), 1.0);
+    // Settled under the glass. Drawn coarse (spread above 0), the world is
+    // the glass's alone, so all of it settles there and the frost never
+    // blurs unsettled light in at an edge; the screen round each window
+    // shows the wallpaper as it is.
+    col += (1.0 - col) * (1.0 - exp(-light));
+    return vec4(mix(col, underGlass(col), spread > 0.0 ? 1.0 : inside), 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): a machined stainless bezel, a

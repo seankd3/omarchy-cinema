@@ -173,10 +173,13 @@ vec4 backdrop(vec2 px) {
     }
 
     // Parchment glass: the dawn itself under the pane, its darks lifted just
-    // far enough that muted ink keeps 4.5:1 on every glass shade, out to the
-    // frost's reach past the edge; a faint rose light along the pane's top.
+    // far enough that muted ink keeps 4.5:1 on every glass shade; a faint
+    // rose light along the pane's top. Drawn coarse (spread above 0), the
+    // world is the glass's alone, so all of it lifts there and the frost
+    // never blurs an unlifted dark in at an edge; the screen round each pane
+    // shows the dawn as it is.
     col = mix(col, world, inside);
-    col = morning(col, 0.76 * (1.0 - smoothstep(0.0, 32.0, nearest)));
+    col = morning(col, 0.76 * (spread > 0.0 ? 1.0 : inside));
     if (inside > 0.0) {
         int over = seen.over;
         if (over >= 0) {

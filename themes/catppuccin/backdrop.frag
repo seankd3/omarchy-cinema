@@ -165,10 +165,12 @@ vec4 backdrop(vec2 px) {
         light += ROSEWATER * 0.05 * glassStreak(px, o.rect) * o.alpha;
     }
 
-    // Settled behind the glass, and fading out over 24 px round it, where
-    // the glass's frost (sigma 9 px at frost 3) still blurs it in.
+    // Settled behind the glass. Drawn coarse (spread above 0), the world is
+    // the glass's alone, so all of it settles there and the frost never
+    // blurs unsettled light in at an edge; the screen round each window
+    // shows the wallpaper as it is.
     col += (1.0 - col) * (1.0 - exp(-light));
-    return vec4(mix(col, settled(col), 1.0 - smoothstep(-1.0, 24.0, seen.nearest)), 1.0);
+    return vec4(mix(col, settled(col), spread > 0.0 ? 1.0 : inside), 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): a soft frosted bevel that

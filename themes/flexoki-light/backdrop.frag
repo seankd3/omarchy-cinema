@@ -80,14 +80,16 @@ vec3 desk(vec2 px, vec2 q, out float beam) {
 
 // Vellum: under a sheet the artwork reads through as it is drawn, and only
 // its deepest ink lifts toward the paper, along the line from paper to that
-// ink, so black stays warm graphite and never turns grey. It lifts as far
-// out round each sheet as the frost reads, so the glass's blur never finds
-// unlifted ink at its edge; the film's own strokes draw over it as they are.
+// ink, so black stays warm graphite and never turns grey. Drawn coarse
+// (spread above 0), the world is the glass's alone, so all its ink lifts
+// there and the glass's blur never finds unlifted ink at an edge; the
+// screen round each sheet shows the artwork as it is drawn. The film's own
+// strokes draw over it as they are.
 vec3 vellum(vec3 col, float nearest) {
     float depth = dot(PAPER - col, LUMA) / dot(PAPER - INK, LUMA);
     if (depth <= KNEE) return col;
     float held = KNEE + (CEILING - KNEE) * (1.0 - exp(-(depth - KNEE) / (CEILING - KNEE)));
-    return mix(col, PAPER - (PAPER - col) * (held / depth), 1.0 - smoothstep(24.0, 72.0, nearest));
+    return mix(col, PAPER - (PAPER - col) * (held / depth), spread > 0.0 ? 1.0 : 1.0 - smoothstep(-1.0, 1.0, nearest));
 }
 
 // Brief answers: x paper light, y cobalt ink, z graphite wash, w ochre dust.
