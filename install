@@ -145,13 +145,6 @@ if [[ -z $remove && ${#lines[@]} == 2 ]] && ! grep -qxF "$plugin" "$hypr" && run
   exit 1
 fi
 
-# A film applied when its theme goes would stay applied as Omarchy's copy:
-# the uninstall applies Omarchy's first theme in its place.
-if [[ -n $remove ]] && grep -qxF -f <(cd "$here/themes" && ls) ~/.local/state/omarchy/current/theme.name 2>/dev/null; then
-  omarchy-theme-set "Tokyo Night"
-  echo "applied Tokyo Night in place of the film" >&2
-fi
-
 # The engine's lines go into the config's target just after Omarchy's
 # defaults, the plugin's first, and a plugin line it no longer needs goes:
 # the reload that follows finds the plugin loaded, and film.lua keeps it.
@@ -192,6 +185,12 @@ if [[ -z $remove ]]; then
   link "$icons" "$cinema"
   for theme in "$here"/themes/*/; do
     theme=${theme%/}
+    slug=$(basename "$theme")
+    # Hardware-gated stock themes stay hidden on machines that do not match,
+    # matching omarchy-theme-list.
+    if [[ -f /usr/share/omarchy/themes/$slug/hardware ]] && command -v omarchy-theme-available >/dev/null && ! omarchy-theme-available "$slug"; then
+      continue
+    fi
     # A film still being built stays out of Omarchy's theme list until it has
     # everything a film theme has.
     missing=""
@@ -199,7 +198,7 @@ if [[ -z $remove ]]; then
       [[ -f $theme/$file ]] || missing+=" $file"
     done
     if [[ -n $missing ]]; then
-      echo "skipped $(basename "$theme"): no$missing" >&2
+      echo "skipped $slug: no$missing" >&2
       continue
     fi
     python3 "$here/tools/theme-build.py" "$theme" >/dev/null
@@ -207,7 +206,7 @@ if [[ -z $remove ]]; then
     # A film's dictation popup builds on FilmOsd, which must sit beside it:
     # Omarchy copies the theme on its own when it applies it.
     [[ -f $theme/voxtype-osd.toml ]] && install -m 644 "$here/osd/FilmOsd.qml" "$theme/FilmOsd.qml"
-    link "$theme" ~/.config/omarchy/themes/"$(basename "$theme")"
+    link "$theme" ~/.config/omarchy/themes/"$slug"
   done
 fi
 
@@ -227,6 +226,17 @@ for old in ~/.config/omarchy/themes/* ~/.local/share/icons/*; do
     if [[ -n $was ]]; then ln -sfn "$was" "$old"; else rm "$old"; fi
   fi
 done
+
+# A standalone film applied when its theme goes would stay applied as Omarchy's
+# copy: switch to stock Tokyo Night once our symlinks are gone. An overlaid
+# stock theme refreshes back to its stock self at the end of uninstall.
+if [[ -n $remove && -f ~/.local/state/omarchy/current/theme.name ]]; then
+  current=$(<~/.local/state/omarchy/current/theme.name)
+  if [[ -d $here/themes/$current && ! -d /usr/share/omarchy/themes/$current ]]; then
+    omarchy-theme-set "Tokyo Night"
+    echo "applied Tokyo Night in place of the film" >&2
+  fi
+fi
 
 # GTK reads one stylesheet per user. It imports the applied theme's, which a
 # film theme ships and every other theme gets empty from this template, so a
