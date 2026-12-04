@@ -2,10 +2,11 @@ mode = "dark"
 
 # Tokyo Night: neon twilight. Storm indigo glass over the stock wallpapers,
 # the night's blue for focus and selection, its violet and cyan neon caught on
-# the wet glass. Muted text is the comment grey lifted to 4.5:1 on the glass.
+# the wet glass. Muted text is the comment grey lifted until the glass can
+# show the wallpaper and still hold it at 4.5:1.
 accent = "#7aa2f7"
 selection = "#2e3c64"
-muted = "#8b94c2"
+muted = "#9aa3d0"
 
 background = "#1a1b26"
 dark_background = "#16161e"
@@ -38,8 +39,9 @@ bright_cyan = "#a4daff"
 bright_blue = "#8db0ff"
 bright_magenta = "#c7a9ff"
 
-# Dark glass, clear enough for the neon to read through it (film.lua).
-glass = "0.62"
+# Indigo glass, clear enough that the wallpaper reads through it (film.lua).
+# The glass holds muted text at 4.5:1, so muted sets how clear it can be.
+glass = "0.56"
 frost = "3"
 
 # Reaches furthest (contract.glsl, REACH): the focused window's aura,

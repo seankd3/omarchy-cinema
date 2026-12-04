@@ -1,4 +1,5 @@
 {
+  "accent": "#bb9af7",
   "inherits": "Yaru-blue-dark,Yaru-dark,Yaru,hicolor",
   "outline": "M6 14l5-6h13l4 5h28l2 2v33l-6 6H8l-2-2z"
 }

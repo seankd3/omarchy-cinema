@@ -6,12 +6,15 @@
 // brighter as you speak. Every window is a pane of dark indigo glass: a blue
 // and violet glint slides round its edge as a reflection would, it casts a
 // soft shadow down onto the wallpaper, and the focused one wears an electric
-// blue aura. Behind the glass the wallpaper settles darker and still, so text
-// reads easily (specs/depth.md).
+// blue aura. Behind the glass the wallpaper settles into Storm indigo, darker
+// and still, so every pane reads as Tokyo Night glass and text reads easily
+// (specs/depth.md).
 
 const vec3 BLUE = vec3(0.478, 0.635, 0.969);   // #7aa2f7
 const vec3 VIOLET = vec3(0.733, 0.604, 0.969); // #bb9af7
 const vec3 CYAN = vec3(0.490, 0.812, 1.0);     // #7dcfff
+const vec3 NIGHT = mix(BLUE, VIOLET, 0.3);
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 // Where the wallpaper is read for px: zoomed 3% so it can move, breathing
 // 0.8% every 30 s, leaning away from the focused window by 1.2% of its
@@ -56,14 +59,14 @@ vec3 answers(vec2 px) {
         if (kind == CLOSE) {
             // A violet ring spreads where the window was.
             float front = closingFront(px, e);
-            light += VIOLET * glowLine(front, 1.5) * 0.5 * swell(age, 0.1, 1.2);
+            light += VIOLET * glowLine(front, 1.5) * 0.7 * swell(age, 0.1, 1.2);
             continue;
         }
         float d = impulseDistance(px, k);
         if (d < 0.0) continue;
         if (kind == LAND) {
             // A ripple spreads across the wet street from where it landed.
-            light += CYAN * glowLine(abs(d - age * 260.0), 1.5) * 0.45 * (1.0 - smoothstep(0.0, 1.2, age)) * e.w;
+            light += CYAN * glowLine(abs(d - age * 260.0), 1.5) * 0.6 * (1.0 - smoothstep(0.0, 1.2, age)) * e.w;
         } else if (kind == OPEN) {
             light += BLUE * glowLine(openingFront(d, min(age, 0.7)), 1.5) * 0.6 * swell(age, 0.1, 0.7);
         } else if (kind == FOCUS) {
@@ -109,11 +112,18 @@ vec4 backdrop(vec2 px) {
     float breath = 0.5 + 0.5 * sin(cycle(12.0) * TAU);
     float sky = 1.0 - px.y / resolution.y;
     col *= 1.0 + (0.04 + 0.05 * sky * sky) * mix(vec3(-0.6, -0.8, 1.0), vec3(0.4, -0.7, 1.0), breath);
-    // Settled under the glass, shaded by the windows, a little vignetted.
+    // Behind the glass it settles into the night: its light kept, its hue
+    // drawn toward Storm indigo, so a pane over a sunset reads as Tokyo
+    // Night glass and never as muddy red. Shaded by the windows, a little
+    // vignetted.
+    float luma = dot(col, LUMA);
+    col = mix(col, NIGHT * luma / dot(NIGHT, LUMA), 0.55 * inside);
     vec2 v = px / resolution - 0.5;
-    col *= (1.0 - 0.55 * shadow) * mix(1.0, 0.8, inside) * (1.0 - 0.35 * dot(v, v));
+    col *= (1.0 - 0.55 * shadow) * mix(1.0, 0.86, inside) * (1.0 - 0.35 * dot(v, v));
 
-    light += bokeh(px) * (0.16 + 0.25 * voice) * (1.0 - inside);
+    // The city lights show against the dark of the sky and the street, as
+    // bokeh does, and fade over bright cloud where they would read as dust.
+    light += bokeh(px) * (0.16 + 0.25 * voice) * (1.0 - inside) * (1.0 - smoothstep(0.2, 0.6, luma));
     if (focusAlpha > 0.0) {
         float fd = rectDistance(px, focused, focusRounding);
         float flare = focusedIndex >= 0 ? windowFlare(focusedIndex, 0.6) : 0.0;
