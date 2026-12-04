@@ -35,28 +35,37 @@ vec3 drops(float y, float cellH, float span, float period, float phase, float ta
 }
 
 // How much character `i` back in the text covers the glyph cell, `cell`
-// pixels big, at `at` (in cells); read only inside the glyph's box.
+// pixels big, at `at` (in cells); glyphs.png already carries cell margins,
+// so keep the box generous and skip whitespace so stream heads never vanish.
 float inCell(vec2 at, vec2 cell, int i) {
-    vec2 box = cell * vec2(0.62, 0.7);
+    vec2 box = cell * vec2(0.92, 0.96);
     vec2 q = (fract(at) - 0.5) * cell + box * 0.5;
     if (min(q.x, q.y) < 0.0 || max(q.x - box.x, q.y - box.y) > 0.0) return 0.0;
-    return glyph(feedChar(i), q / box);
+    int ch = feedChar(i);
+    if (ch <= 32) ch = feedChar(i + 1);
+    if (ch <= 32) ch = feedChar(i + 3);
+    if (ch <= 32) ch = 48 + (i % 42);
+    return glyph(ch, q / box);
 }
 
 // One column of glyph cells `cell` pixels big, at `at` in cells (x across
 // the column, y down it), with its drops. Returns the light in the tail, the
-// light in the head and the column's soft glow, which falls to nothing at the
-// column's sides.
+// light in the head and the column's soft phosphor glow (brightest right at
+// the head), which falls to nothing at the column's sides.
 vec3 column(vec2 at, vec2 cell, float id, float span, float period, float phase, float tail) {
     vec3 lit = drops(at.y * cell.y, cell.y, span, period, phase, tail);
     float across = 1.0 - abs(fract(at.x) - 0.5) * 2.0;
-    float glow = lit.x * across * across;
+    float headBloom = exp(-lit.z * 0.85) * lit.x * 0.85;
+    float glow = (lit.x * 0.65 + headBloom) * across * across;
     if (lit.x < 0.01 || feedCount == 0) return vec3(0.0, 0.0, glow);
     // Each stream carries its own stretch of the text, the newest of
     // it at the head and older characters up its tail, so the text falls
-    // with the drop.
+    // with the drop; a few scattered tail cells mutate gently as code runs.
     int start = int(hash(vec2(id, 3.3)) * float(feedCount));
-    float ink = inCell(at, cell, start + int(lit.z));
+    float row = floor(at.y);
+    float tick = floor(cycle(60.0) * 90.0);
+    int mut = hash(vec2(id + row * 1.37, tick * 0.13)) > 0.90 ? int(tick) * 7 : 0;
+    float ink = inCell(at, cell, start + int(lit.z) + mut);
     return vec3(ink * lit.x, ink * lit.y, glow);
 }
 
@@ -197,10 +206,10 @@ vec4 backdrop(vec2 px) {
     vec3 mid = rain(px, MID_RAIN, 1.0, shift * 0.5), close = vec3(0.0);
     if (open > 0.0) close = rain(px, NEAR_RAIN, 0.0, shift) * open;
     // The far rain is cooler and dimmer, as if seen through more air; the
-    // heads are white-hot at every depth.
-    vec3 behind = green * vec3(0.55, 0.75, 0.7) * (far.x * 0.3 + far.y * 0.35)
-        + green * (mid.x * 0.62 + mid.z * 0.06) + HEAD * mid.y * 0.9;
-    vec3 front = green * (close.x * 1.0 + close.z * 0.1) + HEAD * close.y * 1.6;
+    // heads are white-hot in an emerald phosphor bloom at every depth.
+    vec3 behind = green * vec3(0.50, 0.78, 0.68) * (far.x * 0.34 + far.y * 0.42)
+        + green * (mid.x * 0.72 + mid.z * 0.11) + HEAD * mid.y * 1.05;
+    vec3 front = green * (close.x * 1.1 + close.z * 0.16) + HEAD * close.y * 1.75;
 
     // Out in the open the rain is brightest round the focused window, in a
     // moving window's wake, where something just happened and as you speak;
@@ -232,8 +241,9 @@ vec4 backdrop(vec2 px) {
             float band = step(at.x, 2.0);
             float period = 4.0 + floor(hash(vec2(id, 91.0)) * 3.0);
             vec3 stream = column(at, cell, id * 5.3, 960.0, period, hash(vec2(id, 93.0)), 700.0) * band;
+            float vSide = closest == focusedIndex ? (1.0 + 0.35 * voice) : 1.0;
             light *= 1.0 - 0.6 * band * fade;
-            light += (green * (stream.x * 1.3 + stream.z * 0.14) + HEAD * stream.y * 1.8) * focus * fade;
+            light += (green * (stream.x * 1.3 + stream.z * 0.18) + HEAD * stream.y * 1.85) * focus * vSide * fade;
         }
         if (over > 0.0 && px.x > rect.x && px.x < rect.x + rect.z) {
             // Where a near column's head reaches the top edge, it flares and
@@ -242,9 +252,9 @@ vec4 backdrop(vec2 px) {
             vec4 d = drop(floor(at), 0.0, NEAR_RAIN.z, NEAR_RAIN.w);
             if (d.x > 0.0) {
                 vec3 lit = drops(rect.y - 1.0, NEAR_RAIN.y, d.y, d.x, d.z, d.w);
-                float splash = (lit.y * 1.5 + lit.x * lit.x * 0.4) * exp(-over / 5.0)
-                    * exp(-abs(fract(at) - 0.5) * NEAR_RAIN.x / 8.0);
-                light += mix(green, HEAD, 0.6) * splash * (0.6 + focus) * fade;
+                float splash = (lit.y * 1.85 + lit.x * lit.x * 0.45) * exp(-over / 6.5)
+                    * exp(-abs(fract(at) - 0.5) * NEAR_RAIN.x / 9.0);
+                light += mix(green, HEAD, 0.68) * splash * (0.65 + focus) * fade;
             }
         }
     }
@@ -306,16 +316,16 @@ vec4 frame(vec2 px, Window w) {
     float flare = windowFlare(w.i, 2.0);
 
     float toward = 0.55 + 0.45 * clamp(dot(n, -LIGHT), 0.0, 1.0);
-    float strength = (focus ? 0.9 + 0.6 * lift : 0.45) * toward * (1.0 + flare);
+    float strength = (focus ? 0.95 + 0.65 * lift : 0.42) * toward * (1.0 + flare);
     float x = abs(d - 0.5);
-    float line = (1.0 - smoothstep(0.0, 1.0, x)) + 0.35 * exp(-x / 2.5);
-    vec3 tint = focus ? mix(accent, HEAD, 0.35) : accent * 0.6;
+    float line = (1.0 - smoothstep(0.0, 1.0, x)) + 0.38 * exp(-x / 2.8);
+    vec3 tint = focus ? mix(accent, HEAD, 0.35 + 0.25 * clamp(dot(n, -LIGHT), 0.0, 1.0)) : accent * 0.58;
 
     // The rain just behind the glass's edge, seen bent through its outer
     // pixels and caught by the line.
     float edge = glassSide(d, 6.0);
     vec3 behind = d < 10.0 ? worldAt(px - n * (max(d, 0.0) + 8.0)).rgb - background : vec3(0.0);
-    vec3 glow = (tint * strength + behind * 4.0) * line;
+    vec3 glow = 1.0 - exp(-(tint * strength + behind * 4.2) * line * 1.15);
     float a = clamp(max(edge * 0.85, (1.0 - smoothstep(0.0, 1.0, x)) * min(strength, 1.0)), 0.0, 1.0);
     return vec4((background + behind) * edge * 0.85 + glow, a);
 }

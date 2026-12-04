@@ -17,10 +17,25 @@ FilmOsd {
         const tau = Math.PI * 2;
         const core = thinking ? amber : accent;
 
-        // A dark lens behind the rings, so they read over any window.
+        // A dark lens behind the rings and a soft horizontal shadow behind the
+        // waveform wings, so everything reads crisply over any window border.
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(1, 0.24);
+        let wing = ctx.createRadialGradient(0, 0, 30, 0, 0, box.width * 0.49);
+        wing.addColorStop(0, tint(background, 0.62 * a));
+        wing.addColorStop(0.55, tint(background, 0.34 * a));
+        wing.addColorStop(0.85, tint(background, 0.1 * a));
+        wing.addColorStop(1, tint(background, 0));
+        ctx.fillStyle = wing;
+        ctx.beginPath();
+        ctx.arc(0, 0, box.width * 0.49, 0, tau);
+        ctx.fill();
+        ctx.restore();
+
         let lens = ctx.createRadialGradient(cx, cy, 0, cx, cy, 98);
-        lens.addColorStop(0, tint(background, 0.72 * a));
-        lens.addColorStop(0.7, tint(background, 0.5 * a));
+        lens.addColorStop(0, tint(background, 0.78 * a));
+        lens.addColorStop(0.7, tint(background, 0.52 * a));
         lens.addColorStop(1, tint(background, 0));
         ctx.fillStyle = lens;
         ctx.fillRect(0, 0, box.width, box.height);
@@ -29,7 +44,7 @@ FilmOsd {
         const rc = (14 + 12 * v) * grow;
         let glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, rc * 2.4);
         glow.addColorStop(0, tint("#ffffff", 0.95 * a));
-        glow.addColorStop(0.25, tint(core, 0.75 * a));
+        glow.addColorStop(0.25, tint(core, 0.78 * a));
         glow.addColorStop(1, tint(core, 0));
         ctx.globalCompositeOperation = "lighter";
         ctx.fillStyle = glow;
@@ -38,9 +53,20 @@ FilmOsd {
         ctx.fill();
         ctx.globalCompositeOperation = "source-over";
 
+        // Inner segmented arc-reactor coil turning gently inside the core ring.
+        const ri = 24 * grow;
+        const innerTurn = t * (thinking ? -1.8 : 0.35);
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const s0 = innerTurn + i * tau / 6 + 0.14;
+            ctx.moveTo(cx + Math.cos(s0) * ri, cy + Math.sin(s0) * ri);
+            ctx.arc(cx, cy, ri, s0, s0 + tau / 6 - 0.28);
+        }
+        light(ctx, thinking ? amber : accent, 1.5, 0.65 * a);
+
         ctx.beginPath();
         ctx.arc(cx, cy, 34 * grow, 0, tau);
-        light(ctx, accent, 1.2, 0.8 * a);
+        light(ctx, accent, 1.2, 0.85 * a);
 
         // The voice round the core: 72 ticks, the last 0.7 s mirrored left
         // and right, turning slowly. Thinking, they fall quiet and an amber
@@ -108,6 +134,12 @@ FilmOsd {
             ctx.lineWidth = 1;
             ctx.stroke();
 
+            // Subtle reticle bracket anchoring the waveform wing to the outer ring.
+            ctx.beginPath();
+            ctx.moveTo(cx + side * (inner - 4), cy - 5);
+            ctx.lineTo(cx + side * (inner - 4), cy + 5);
+            light(ctx, accent, 1.1, 0.55 * a);
+
             ctx.beginPath();
             for (let j = 0; j < n; j++) {
                 const i0 = samples - 1 - j * 3;
@@ -117,17 +149,25 @@ FilmOsd {
                 ctx.moveTo(x, cy - h);
                 ctx.lineTo(x, cy + h);
             }
-            light(ctx, accent, 1.6, (thinking ? 0.4 : 0.85) * a);
+            light(ctx, accent, 1.6, (thinking ? 0.28 : 0.88) * a);
 
             if (thinking) {
                 const run = n * step;
-                ctx.beginPath();
                 for (let k = 0; k < 3; k++) {
                     const d = run * (1 - ((t * 0.9 + k / 3) % 1));
-                    ctx.moveTo(cx + side * (inner + d + 18), cy);
-                    ctx.lineTo(cx + side * (inner + d), cy);
+                    const edgeFade = Math.min(1, (run - d) / 28) * Math.min(1, d / 16);
+                    if (edgeFade <= 0.02) continue;
+                    const xHead = cx + side * (inner + d);
+                    const xTail = cx + side * (inner + Math.min(d + 26, run));
+                    let pkt = ctx.createLinearGradient(xHead, 0, xTail, 0);
+                    pkt.addColorStop(0, tint("#fff4d6", a * edgeFade));
+                    pkt.addColorStop(0.3, tint(amber, 0.9 * a * edgeFade));
+                    pkt.addColorStop(1, tint(amber, 0));
+                    ctx.beginPath();
+                    ctx.moveTo(xTail, cy);
+                    ctx.lineTo(xHead, cy);
+                    light(ctx, pkt, 2.0, 1);
                 }
-                light(ctx, amber, 2, a);
             }
         }
     }

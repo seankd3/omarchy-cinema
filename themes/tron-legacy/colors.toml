@@ -8,7 +8,7 @@ muted = "#7fb9c4"
 
 background = "#020508"
 dark_background = "#010305"
-darker_background = "#06212b"
+darker_background = "#000204"
 lighter_background = "#0a141b"
 
 foreground = "#e9fdff"
@@ -18,7 +18,7 @@ bright_foreground = "#ffffff"
 
 active_border_color = "#9ff8ff"
 active_tab_background = "#00d9ff"
-hyprland_active_border = "rgba(00d9ffee) rgba(c8fbffee) 90deg"
+hyprland_active_border = "rgba(ff8a1fee) rgba(ffc857ee) 90deg"
 hyprland_inactive_border = "rgba(0b3a46aa)"
 
 red = "#ff5a3c"
