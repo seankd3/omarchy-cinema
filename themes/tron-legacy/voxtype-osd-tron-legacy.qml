@@ -8,7 +8,20 @@ FilmOsd {
     id: osd
     box: Qt.size(640, 170)
 
-    readonly property color orange: "#ff8519"
+    readonly property color orange: "#ff8a1f"
+    readonly property color hot: "#e9fdff"
+
+    // A white-hot hairline down the middle of the path just lit, as the
+    // Grid's light lines burn.
+    function core(ctx, color, alpha) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 0.9;
+        ctx.globalAlpha = alpha;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+    }
 
     draw: function (ctx) {
         const cx = box.width / 2, cy = box.height / 2;
@@ -56,12 +69,14 @@ FilmOsd {
             ctx.beginPath();
             ctx.arc(cx, cy, R, s0, s0 + tau / 4 - 0.18);
             light(ctx, accent, 2.6, (0.58 + 0.42 * v) * a);
+            core(ctx, hot, (0.25 + 0.6 * v) * a);
         }
         if (thinking) {
             const s0 = -t * 3;
             ctx.beginPath();
             ctx.arc(cx, cy, R + 5.5, s0, s0 + 1.15);
             light(ctx, orange, 2.4, a);
+            core(ctx, "#fff2d6", 0.7 * a);
         }
 
         // The inner ring in eight cells that light with the voice, wrapping

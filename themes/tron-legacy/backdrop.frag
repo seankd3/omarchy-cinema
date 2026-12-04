@@ -55,17 +55,63 @@ vec2 lightCycle(vec2 world, float unit, float lane, float period, float phase) {
     return vec2(ribbon, head);
 }
 
-// Distant Grid city skyline along the horizon: low, quiet dark-glass towers
-// silhouetted against the mist, with a hairline rim where they catch the haze.
-float skylineHeight(float x) {
-    float u = x / resolution.x;
-    float b1 = floor(u * 38.0);
-    float c1 = step(0.11, abs((b1 + 0.5) / 38.0 - 0.5));
-    float h1 = c1 * step(0.42, hash(vec2(b1, 3.1))) * (12.0 + 34.0 * hash(vec2(b1, 7.7)));
-    float b2 = floor(u * 19.0 + 0.3);
-    float c2 = step(0.13, abs((b2 + 0.2) / 19.0 - 0.5));
-    float h2 = c2 * step(0.55, hash(vec2(b2, 11.3))) * (18.0 + 46.0 * hash(vec2(b2, 19.1)));
-    return max(h1, h2);
+// A light cycle's wall: the ribbon of light it leaves standing on the floor
+// in lane `lane`, WALL floor units high, seen in perspective, and its mirror
+// in the glossy floor; vec2(wall, nose), the nose a hot flare at its head.
+// The cycle rides away from the viewer as lightCycle()'s does.
+const float WALL = 13.0;
+vec2 lightWall(vec2 px, float horizon, float lane, float period, float phase) {
+    float dx = px.x - resolution.x * 0.5;
+    float d = lane * CELL * resolution.y / dx;
+    if (d <= 0.0 || d > 5000.0) return vec2(0.0);
+    float scale = resolution.y / d;
+    float h = 140.0 - (px.y - horizon) / scale;
+    float behind = fract(cycle(period) + phase) * 1800.0 + 180.0 - d;
+    float back = behind * abs(dx) / d;
+    if (back < -24.0 || h * scale > WALL * scale + 12.0 || h * scale < -WALL * scale - 2.0) return vec2(0.0);
+    float run = exp(-max(behind, 0.0) / 420.0) * smoothstep(-1.5, 0.5, back) * exp(-d / 3200.0);
+    float rise = h * scale, top = (WALL - h) * scale;
+    float inWall = smoothstep(-0.7, 0.7, rise) * smoothstep(-0.7, 0.7, top);
+    float wall = inWall * (0.07 + 0.2 * clamp(h / WALL, 0.0, 1.0)) + glowLine(abs(top), 1.0, CRISP) * 0.9;
+    // The floor mirrors it, dimmer and fading down from the contact line.
+    float m = -h;
+    float mirror = smoothstep(0.0, 0.7, -rise) * smoothstep(-0.7, 0.7, (WALL - m) * scale) * 0.16 * exp(-m / (WALL * 0.6));
+    float nose = exp(-length(vec2(back, rise - WALL * 0.35 * scale)) / (2.5 + 0.25 * WALL * scale)) * exp(-d / 2400.0);
+    return vec2((wall + mirror) * run, nose);
+}
+
+// The distant city along the horizon: two rows of dark-glass towers, the
+// nearer taller, each outlined in a hairline of light where it catches the
+// haze, a few with a spire. `above` is px above the horizon; returns
+// vec2(how much of a tower is here, the light on its edges). The towers part
+// round the Portal.
+vec2 city(float x, float above) {
+    vec2 seen = vec2(0.0);
+    for (int row = 0; row < 2; row++) {
+        float n = row == 0 ? 150.0 : 76.0;
+        float wide = resolution.x / n;
+        float b = floor(x / wide);
+        float seed = float(row) * 31.7;
+        float u = (b + 0.5) / n;
+        float mid = abs(u - 0.5);
+        // Clustered in districts, thinning toward the screen's edges.
+        float district = (0.25 + 0.75 * noise(vec2(mid * 16.0 + seed, 2.0))) * smoothstep(0.08, 0.17, mid) * (1.0 - 0.55 * smoothstep(0.3, 0.5, mid));
+        float keep = step(1.0 - district * 1.4, hash(vec2(b, 3.1 + seed)));
+        float tall = keep * (row == 0 ? 8.0 + 30.0 * hash(vec2(b, 7.7 + seed)) : 22.0 + 70.0 * pow(hash(vec2(b, 19.1 + seed)), 1.8)) * (0.6 + 0.6 * district);
+        if (tall <= 0.0) continue;
+        float inset = wide * (0.14 + 0.24 * hash(vec2(b, 5.3 + seed)));
+        float side = min(x - b * wide, (b + 1.0) * wide - x) - inset;
+        float sd = max(-side, above - tall);
+        float body = 1.0 - smoothstep(-0.7, 0.7, sd);
+        float spire = step(0.78, hash(vec2(b, 41.0 + seed))) * (1.0 - smoothstep(0.0, 0.9, abs(x - (b + 0.5) * wide)))
+            * smoothstep(tall + 24.0, tall, above) * step(tall, above);
+        // A few lit floors, faint bands across the glass.
+        float floors = body * step(0.86, hash(vec2(b, floor(above / 6.0) + seed))) * step(1.5, side) * 0.05;
+        float lit = (row == 0 ? 0.1 : 0.2) * glowLine(abs(sd), 0.7, CRISP) * smoothstep(0.0, 4.0, above);
+        seen.x = max(seen.x, body * (row == 0 ? 0.6 : 0.9));
+        seen.y += lit + spire * 0.4 + floors;
+    }
+    return seen;
 }
 
 // A wave through the grid from an impulse at `at`, `age` seconds old: a ring
@@ -184,7 +230,7 @@ vec4 backdrop(vec2 px) {
         );
         // The floor fades into the distance by its depth on the screen, so
         // its glide never jumps when it comes round.
-        float fade = exp(-(world.y - cycle(16.0) * 8.0 * CELL + 4.0 * CELL) / 2800.0);
+        float fade = exp(-(world.y - cycle(16.0) * 8.0 * CELL + 4.0 * CELL) / 2000.0);
         float shade = 1.0 - 0.7 * shadow;
         vec2 lit = gridLit(px);
         float totalLit = lit.x + lit.y;
@@ -195,8 +241,12 @@ vec4 backdrop(vec2 px) {
         light += (cyan * lit.x + ORANGE * lit.y) * 0.06 * fade * shade;
         // Glossy black-glass floor reflection of the horizon mist and Portal beam.
         float belowH = px.y - horizon;
-        light += cyan * (0.19 * exp(-belowH / 68.0) + 0.055 * exp(-belowH / 220.0)) * (1.0 + 0.45 * voice) * shade;
+        light += cyan * (0.15 * exp(-belowH / 48.0) + 0.05 * exp(-belowH / 220.0)) * (1.0 + 0.45 * voice) * shade;
         light += mix(cyan, HOT_CYAN, 0.35) * centerBeam * 0.11 * exp(-belowH / 240.0) * shade;
+        // The Portal's shaft mirrored in the floor, a thin streak broken by the glide.
+        float dxc = abs(px.x - resolution.x * 0.5);
+        float glint = 0.6 + 0.4 * sin(world.y * 0.08);
+        light += HOT_CYAN * exp(-dxc / (1.5 + belowH * 0.03)) * exp(-belowH / 120.0) * 0.5 * glint * shade;
 
         // Four balanced light-cycle lanes with luminous ribbons and hot nose flares.
         vec2 c1 = lightCycle(world, unit.x, -5.0, 12.0, 0.18);
@@ -207,22 +257,38 @@ vec4 backdrop(vec2 px) {
         light += (mix(cyan, HOT_CYAN, 0.55) * c2.x * 1.05 + HOT_CYAN * c2.y * 1.8) * fade;
         light += (cyan * c3.x * 0.95 + HOT_CYAN * c3.y * 1.5) * fade;
         light += (ORANGE * c4.x * 1.2 + HOT_ORANGE * c4.y * 2.1) * fade;
+
+        // Their walls of light, standing on the floor behind them.
+        vec2 w1 = lightWall(px, horizon, -5.0, 12.0, 0.18);
+        vec2 w2 = lightWall(px, horizon, -2.0, 9.0, 0.52);
+        vec2 w3 = lightWall(px, horizon, 2.0, 10.0, 0.12);
+        vec2 w4 = lightWall(px, horizon, 5.0, 15.0, 0.72);
+        light += cyan * (w1.x + w3.x) + mix(cyan, HOT_CYAN, 0.4) * w2.x + ORANGE * w4.x * 1.15;
+        light += HOT_CYAN * (w1.y + w2.y + w3.y) * 1.6 + HOT_ORANGE * w4.y * 2.0;
     } else {
-        // Obsidian sky, smooth atmospheric band along the horizon, distant
-        // Grid skyline silhouette, and faint Portal light rising at center.
+        // Obsidian sky over a smooth band of haze along the horizon, thin
+        // cloud lit from below, the distant city, and the Portal: a hairline
+        // shaft of white light rising at the vanishing point.
         float above = horizon - px.y;
-        float skyGlow = 0.24 * exp(-above / (58.0 + 34.0 * voice)) * (1.0 + 0.75 * voice)
-            + 0.05 * exp(-above / 240.0);
-        float beam = centerBeam * 0.10 * exp(-above / 340.0) * (1.0 + 0.5 * voice);
-        float cloud = 0.032 * noise(px * 0.004 + orbit(120.0, 2.0)) * exp(-above / 380.0);
-        float sh = skylineHeight(px.x);
-        float inTower = 1.0 - smoothstep(sh - 1.2, sh + 1.2, above);
-        float roofRim = glowLine(abs(above - sh), 0.75, CRISP) * step(4.0, sh) * 0.12;
-        light += cyan * (skyGlow + cloud) * (1.0 - 0.62 * inTower) + mix(cyan, HOT_CYAN, 0.3) * (beam + roofRim);
+        float skyGlow = 0.3 * exp(-above / (44.0 + 34.0 * voice)) * (1.0 + 0.75 * voice)
+            + 0.045 * exp(-above / 260.0);
+        float beam = centerBeam * 0.07 * exp(-above / 300.0) * (1.0 + 0.5 * voice);
+        float cloud = 0.05 * smoothstep(0.35, 0.85, noise(vec2(px.x * 0.0018, px.y * 0.016) + orbit(120.0, 1.5)))
+            * exp(-above / 260.0) * smoothstep(0.0, 30.0, above);
+        vec2 towers = city(px.x, above);
+        float dxc = abs(px.x - resolution.x * 0.5);
+        float shaft = (exp(-dxc / 1.2) * 0.8 * exp(-above / (70.0 + 60.0 * voice)) + exp(-dxc / 14.0) * 0.16 * exp(-above / 160.0)) * (1.0 + 0.6 * voice);
+        light += cyan * (skyGlow + cloud) * (1.0 - towers.x) + mix(cyan, HOT_CYAN, 0.3) * (beam + towers.y);
+        light += HOT_CYAN * shaft;
     }
     // Crisp continuous horizon seam tying sky mist and glossy floor reflection together.
     float hLine = glowLine(abs(px.y - horizon), 1.0, vec2(0.28, 5.0));
     light += mix(cyan, HOT_CYAN, 0.35) * hLine * (0.34 + 0.28 * voice) * (0.7 + 0.5 * centerBeam);
+    // The Portal's anamorphic flare, a long streak along the horizon.
+    vec2 fromPortal = vec2(px.x - resolution.x * 0.5, px.y - horizon);
+    float flare = exp(-abs(fromPortal.y) / 2.2) * exp(-abs(fromPortal.x) / (resolution.x * 0.12)) * 0.7
+        + exp(-length(fromPortal * vec2(0.25, 1.0)) / 9.0) * 0.6;
+    light += HOT_CYAN * flare * (1.0 + 0.5 * voice);
 
     // A circuit line around every window, 10 px off its edge (cleanly outside
     // the 6 px glass slab), with two pulses chasing round it; Clu's orange
@@ -273,7 +339,8 @@ vec4 backdrop(vec2 px) {
     if (atBar(px, below)) {
         float edge = glowLine(abs(below), 1.2, HALO);
         float along = px.x / resolution.x;
-        float pulses = exp(-fract(cycle(6.0) - along) * 25.0) * 2.5 + exp(-fract(along - cycle(10.0)) * 25.0) * 1.5;
+        float a1 = fract(cycle(6.0) - along), a2 = fract(along + cycle(10.0));
+        float pulses = exp(-a1 * 25.0) * smoothstep(0.0, 0.004, a1) * 2.5 + exp(-a2 * 25.0) * smoothstep(0.0, 0.004, a2) * 1.5;
         light += cyan * edge * (0.5 + pulses);
         light += cyan * 0.06 * step(below, 0.0);
     }
@@ -305,10 +372,13 @@ vec4 frame(vec2 px, Window w) {
     // which catches its rim.
     vec3 behind = d < 12.0 ? worldAt(px - n * 10.0).rgb : background;
     float passing = smoothstep(0.15, 0.6, dot(behind, vec3(0.3, 0.5, 0.2)));
-    float rim = glowLine(abs(d - 0.5), 1.0, CRISP) * toward * (1.05 + 0.85 * lift + 1.5 * passing + 0.75 * flare);
+    float rim = glowLine(abs(d - 0.5), focus ? 1.25 : 1.0, CRISP) * toward * (1.05 + 0.85 * lift + 1.5 * passing + 0.75 * flare);
     vec3 rimCol = mix(tint, hot, clamp((toward - 0.6) * 0.85 + passing * 0.45, 0.0, 0.55)) * rim;
     rimCol = 1.0 - exp(-rimCol * 1.25);
-    float a = clamp(max(edge * 0.9, min(rim, 1.0)), 0.0, 1.0);
-    vec3 col = behind * 1.12 * edge * 0.9 + rimCol;
+    // Clu's orange burns round the focused window: a soft halo off its rim.
+    float halo = focus ? (0.2 + 0.1 * lift + 0.25 * flare) * exp(-max(d, 0.0) / 7.0) * step(0.0, d) : 0.0;
+    rimCol += ORANGE * halo;
+    float a = clamp(max(max(edge * 0.9, min(rim, 1.0)), halo), 0.0, 1.0);
+    vec3 col = behind * 1.12 * edge * 0.9 * (1.0 - halo) + rimCol;
     return vec4(col, a);
 }
