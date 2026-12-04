@@ -221,7 +221,17 @@ function build() {
 
 // ---- The desktop: windows as Hyprland moves them
 
-let size = [1, 1], scale = 1;
+let size = [1, 1], scale = 1, tiled = true;
+const layoutGap = (s = size) => Math.max(12, Math.round(Math.min(...s) * 64 / 1440));
+function clampRect([x, y, rw, rh], s = size, pad = 0) {
+  const maxW = Math.max(1, s[0] - 2 * pad);
+  const maxH = Math.max(1, s[1] - BAR - 2 * pad);
+  const w = Math.min(Math.max(1, Math.round(rw)), maxW);
+  const h = Math.min(Math.max(1, Math.round(rh)), maxH);
+  const nx = Math.min(Math.max(pad, Math.round(x)), Math.max(pad, s[0] - w - pad));
+  const ny = Math.min(Math.max(BAR + pad, Math.round(y)), Math.max(BAR + pad, s[1] - h - pad));
+  return [nx, ny, w, h];
+}
 let windows = [];     // { id, rect, alpha, rounding, lift, velocity, moving, at, opened, closed, title }
 let order = [];       // ids, bottom to top
 let focusedId = null, focus = { from: null, moved: -1e9, alphaFrom: 0, source: null };
@@ -248,6 +258,7 @@ function open(rect, title) {
 }
 function close(w) {
   if (w.closed) return;
+  tiled = false;
   w.closed = now();
   impulse(w, Scene.CLOSE, 1);
   const rest = order.filter(id => id !== w.id && !byId(id).closed);
@@ -264,18 +275,46 @@ const byId = id => windows.find(w => w.id === id);
 
 function arrange() {
   const rect = canvas.getBoundingClientRect();
-  const next = [Math.max(1, Math.round(rect.width)), Math.max(1, Math.round(rect.height))];
-  scale = Math.min(window.devicePixelRatio || 1, 2);
+  if (rect.width < 2 || rect.height < 2) return;
+  const next = [Math.round(rect.width), Math.round(rect.height)];
+  const nextScale = Math.min(window.devicePixelRatio || 1, 2);
+  const prev = size, first = !windows.length;
+  if (!first && next[0] === prev[0] && next[1] === prev[1] && nextScale === scale) return;
+  scale = nextScale;
   canvas.width = Math.round(next[0] * scale);
   canvas.height = Math.round(next[1] * scale);
-  const first = !windows.length;
   size = next;
+  const gap = layoutGap(next);
   if (first) {
-    const gap = Math.round(Math.min(...size) * 64 / 1440);
     Scene.layout(size, BAR, gap).forEach((r, i) => open(r, ["Terminal", "Files", "Editor"][i]));
     focusOn(windows[0]);
     impulses = [];
+    tiled = true;
+    return;
   }
+  if (tiled) {
+    const rects = Scene.layout(size, BAR, gap);
+    windows.forEach((w, i) => {
+      if (!rects[i]) return;
+      w.rect = rects[i];
+      w.at = rects[i].slice(0, 2);
+      w.velocity = [0, 0];
+      w.moving = false;
+    });
+  } else {
+    const sx = next[0] / Math.max(1, prev[0]);
+    const sy = Math.max(1, next[1] - BAR) / Math.max(1, prev[1] - BAR);
+    for (const w of windows) {
+      const r = clampRect([w.rect[0] * sx, BAR + (w.rect[1] - BAR) * sy, w.rect[2] * sx, w.rect[3] * sy], next, gap);
+      w.rect = r;
+      w.at = r.slice(0, 2);
+      w.velocity = [0, 0];
+      w.moving = false;
+    }
+  }
+  focus.drawn = null;
+  focus.from = null;
+  focus.source = null;
 }
 
 // One frame of motion: velocities ease toward the move, lift toward focus,
@@ -385,18 +424,24 @@ function app(w) {
   x.fillStyle = css("background");
   x.fillRect(0, 0, pw, ph);
   x.scale(scale, scale);
-  const side = Math.round(w.rect[2] / 4);
-  x.fillStyle = css(film.palette.dark_background ? "dark_background" : "background");
-  x.fillRect(0, 0, side, w.rect[3]);
+  const side = w.rect[2] >= 180 ? Math.round(w.rect[2] / 4) : 0;
+  if (side) {
+    x.fillStyle = css(film.palette.dark_background ? "dark_background" : "background");
+    x.fillRect(0, 0, side, w.rect[3]);
+  }
   x.fillStyle = css("foreground");
   x.font = "600 13px ui-monospace, monospace";
   x.fillText(w.title, side + 18, 26);
   x.fillText("×", w.rect[2] - 24, 26);
   for (let row = 0; row < 6; row++) {
-    x.fillStyle = css(row % 2 ? "muted" : "foreground");
-    x.fillRect(14, 48 + row * 30, side - 28 - 12 * (row % 3), 9);
+    const y = 48 + row * 30;
+    if (y + 18 > w.rect[3]) break;
+    if (side > 40) {
+      x.fillStyle = css(row % 2 ? "muted" : "foreground");
+      x.fillRect(14, y, Math.max(8, side - 28 - 12 * (row % 3)), 9);
+    }
     x.fillStyle = css(row % 3 === 2 ? "muted" : "foreground");
-    x.fillRect(side + 18, 48 + row * 30, (w.rect[2] - side) * (0.75 - 0.08 * (row % 3)) - 18, 9);
+    x.fillRect(side + 18, y, Math.max(16, (w.rect[2] - side) * (0.75 - 0.08 * (row % 3)) - 18), 9);
   }
   const t = texture(pw, ph, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c);
   apps.set(key, t);
@@ -536,29 +581,41 @@ function frame() {
 // ---- Hands on the desktop
 
 let drag = null;
+const capture = (el, id) => { try { el.setPointerCapture?.(id); } catch {} };
 const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const hit = ([x, y]) => order.map(byId).reverse().find(w => !w.closed && x >= w.rect[0] && x < w.rect[0] + w.rect[2] && y >= w.rect[1] && y < w.rect[1] + w.rect[3]);
 canvas.addEventListener("pointerdown", e => {
   const p = at(e), w = hit(p);
   if (!w) return;
-  if (p[0] > w.rect[0] + w.rect[2] - 30 && p[1] < w.rect[1] + 30) return close(w);
+  const closeHit = e.pointerType === "touch" ? 40 : 30;
+  if (p[0] > w.rect[0] + w.rect[2] - closeHit && p[1] < w.rect[1] + closeHit) return close(w);
   focusOn(w);
-  drag = { w, from: p, rect: w.rect.slice() };
-  canvas.setPointerCapture(e.pointerId);
+  drag = { w, from: p, rect: w.rect.slice(), moved: false };
+  capture(canvas, e.pointerId);
 });
 canvas.addEventListener("pointermove", e => {
   if (!drag) return;
-  const p = at(e);
-  drag.w.rect = [drag.rect[0] + p[0] - drag.from[0], drag.rect[1] + p[1] - drag.from[1], drag.rect[2], drag.rect[3]];
+  const p = at(e), dx = p[0] - drag.from[0], dy = p[1] - drag.from[1];
+  if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+  drag.moved = true;
+  tiled = false;
+  drag.w.rect = clampRect([drag.rect[0] + dx, drag.rect[1] + dy, drag.rect[2], drag.rect[3]], size, 0);
 });
-canvas.addEventListener("pointerup", () => { drag = null; });
+const endDrag = () => { drag = null; };
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
 $("open").onclick = () => {
-  const w = Math.round(size[0] * 0.36), h = Math.round(size[1] * 0.42), n = windows.length;
-  open([size[0] * 0.2 + (n * 37) % (size[0] * 0.4), BAR + 40 + (n * 29) % (size[1] * 0.3), w, h], "Window " + nextId);
+  tiled = false;
+  const gap = layoutGap(), narrow = Scene.isNarrow(size), n = windows.length;
+  const w = Math.round(size[0] * (narrow ? 0.82 : 0.36));
+  const h = Math.round(size[1] * (narrow ? 0.32 : 0.42));
+  const x = narrow ? gap + (n * 19) % Math.max(1, size[0] - w - 2 * gap) : size[0] * 0.2 + (n * 37) % Math.max(1, size[0] * 0.4);
+  const y = narrow ? BAR + gap + (n * 29) % Math.max(1, size[1] - BAR - h - 2 * gap) : BAR + 40 + (n * 29) % Math.max(1, size[1] * 0.3);
+  open(clampRect([x, y, w, h], size, gap), "Window " + nextId);
 };
 const hold = on => { speaking = on; };
-$("speak").onpointerdown = () => hold(true);
-$("speak").onpointerup = $("speak").onpointerleave = () => hold(false);
+$("speak").onpointerdown = e => { capture($("speak"), e.pointerId); hold(true); };
+$("speak").onpointerup = $("speak").onpointercancel = $("speak").onlostpointercapture = () => hold(false);
 addEventListener("keydown", e => {
   if (e.target === $("source") || e.target === $("url")) return;
   if (e.key === "v" && !e.repeat) hold(true);
@@ -637,7 +694,7 @@ async function lists() {
   const ours = [...readme.matchAll(/\]\(themes\/([\w-]+)\/preview\.png\)/g)].map(([, slug]) => ({ slug, repo: `${owner}/omarchy-${slug}-theme` }));
   const shown = ours.map(f => card({ base: `../themes/${f.slug}/`, href: `https://github.com/${f.repo}` }));
   try {
-    const seen = new Set(ours.map(f => f.repo));
+    const seen = new Set([REPO, ...ours.map(f => f.repo)]);
     for (const topic of ["omarchy-live-theme", "omarchy-cinema"]) {
       const r = await fetch(`https://api.github.com/search/repositories?q=topic:${topic}&sort=updated&per_page=30`);
       for (const repo of (await r.json()).items || [])
