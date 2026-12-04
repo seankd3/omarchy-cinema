@@ -2,8 +2,9 @@ mode = "light"
 
 # White: gallery porcelain and daylight architecture. Pure white and its
 # two paper greys are the glass, black ink the text, and the one accent is
-# White's graphite (#6e6e6e). Windows float as matte plates over layered
-# paper; focus is a crisp graphite hairline and a deeper lift, never colour.
+# White's graphite (#6e6e6e). Windows float as frosted crystal plates over
+# layered paper; focus is a crisp graphite hairline and a deeper lift, never
+# colour.
 accent = "#6e6e6e"
 selection = "#d6d6d6"
 muted = "#5c5c5c"
@@ -39,9 +40,10 @@ bright_cyan = "#3e3e3e"
 bright_blue = "#1a1a1a"
 bright_magenta = "#2e2e2e"
 
-# Matte-glass plates (film.lua): mostly solid, so the gallery light reads as
-# a soft glow and the black ink stays absolute.
-glass = "0.84"
+# Frosted crystal plates (film.lua): clear enough that the gallery's paper
+# and its shadows read through. The glass holds muted text at 4.5:1, so muted
+# and backdrop.frag's FLOOR set how clear.
+glass = "0.55"
 frost = "4"
 
 # Reaches furthest (contract.glsl, REACH): a lifted plate's long, soft paper

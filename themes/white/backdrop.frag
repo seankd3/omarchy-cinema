@@ -2,18 +2,30 @@
 // White: a gallery in daylight. The wallpaper Omarchy shows, its white
 // architectural paper kept pure, breathes a hair closer and back and leans
 // toward the focus, while a pool of skylight caustics sweeps slowly across
-// it. Windows are matte glass plates hung in front: a contact shadow and a
+// it. Windows are frosted crystal plates hung in front: a contact shadow and a
 // long soft paper drop shadow, deeper for the focused plate, lagging behind
 // a dragged plate as a held object's would. Opening sets a plate down onto
 // its shadow, closing leaves a soft fold of shade, a landing presses a
 // ripple through the wallpaper, and dictation opens the skylight. No colour
-// anywhere: focus is a graphite hairline and a deeper lift.
+// anywhere: focus is a graphite hairline and a deeper lift. The wallpaper
+// reads through the plates as Omarchy draws it; only what is darker than KNEE
+// lifts, smoothly toward FLOOR, so muted ink keeps 4.5:1 on all four glass
+// shades without the glass's hold (plugin/glass.glsl) stepping in.
 
 const vec3 WHITE = vec3(1.0);
 const vec3 HAIRLINE = vec3(0.80);
 const vec3 GRAPHITE = vec3(0.18);
-const vec3 SHADE = vec3(0.80, 0.80, 0.815);
+const vec3 SHADE = vec3(0.80);
 const vec2 LIGHT = vec2(-0.30, -0.95);
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// The darkest the wallpaper may be under glass: at glass 0.55 the hold on
+// muted (#5c5c5c) starts at 0.65 on lighter_background's shade, so FLOOR
+// leaves room for a shadow's edge and the dither. 94 to 99.5% of each stock
+// White paper is lighter than KNEE and untouched; only the deepest shadow
+// lines between its folds, and Omarchy's logo, lift.
+const float FLOOR = 0.68;
+const float KNEE = 0.78;
 
 // The wallpaper at q as the gallery hangs it: 2% closer than Omarchy draws
 // it, so it can lean, breathing 0.5% closer and back every 30 s; four taps
@@ -104,21 +116,20 @@ vec4 backdrop(vec2 px) {
 
     vec2 bend;
     vec2 a = answers(px, bend);
-    vec3 world = room(px - lean() - bend);
-    world = mix(world, WHITE, skylight(px));
-    vec3 col = world;
-
+    vec3 col = mix(room(px - lean() - bend), WHITE, skylight(px));
     float nearest = seen.nearest;
-    float inside = 1.0 - smoothstep(-1.0, 1.0, nearest);
+
+    // Under the glass, and a frost's width (sigma 11 px) round it, what is
+    // darker than KNEE lifts toward white, the darker the more, never below
+    // FLOOR.
+    float y = dot(col, LUMA), under = max(KNEE - y, 0.0);
+    float lifted = y + under - (KNEE - FLOOR) * (1.0 - exp(-under / (KNEE - FLOOR)));
+    col = mix(col, WHITE, (lifted - y) / max(1.0 - y, 1e-4) * (1.0 - smoothstep(-1.0, 12.0, nearest)));
+
     if (nearest > -1.0) {
         float shade = min(contact * 0.55 + cast_ * 0.40 + a.x, 0.9);
         col *= mix(vec3(1.0), SHADE, shade);
         col = mix(col, WHITE, min(a.y, 1.0) * 0.6);
-    }
-
-    // Matte glass: the wallpaper and the daylight read through as soft tone.
-    if (inside > 0.0) {
-        col = mix(col, mix(world, WHITE, 0.6), inside);
     }
 
     // The bar: white, a grey hairline under it and a breath of shadow.
