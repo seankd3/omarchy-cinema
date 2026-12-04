@@ -1,0 +1,44 @@
+# Every graph climbs one monochrome ramp, graphite at rest to silver to white
+# at full load, and the boxes are one quiet graphite frame. tools/theme-build.py
+# lays them on the glass and holds each to its contrast floor.
+theme[cpu_box]="#6a6a6a"
+theme[mem_box]="#6a6a6a"
+theme[net_box]="#6a6a6a"
+theme[proc_box]="#6a6a6a"
+theme[div_line]="#505050"
+
+theme[temp_start]="#6a6a6a"
+theme[temp_mid]="#a8a8a8"
+theme[temp_end]="#ffffff"
+
+theme[cpu_start]="#6a6a6a"
+theme[cpu_mid]="#a8a8a8"
+theme[cpu_end]="#ffffff"
+
+theme[free_start]="#6a6a6a"
+theme[free_mid]="#9a9a9a"
+theme[free_end]="#d0d0d0"
+
+theme[cached_start]="#6a6a6a"
+theme[cached_mid]="#9a9a9a"
+theme[cached_end]="#d0d0d0"
+
+theme[available_start]="#6a6a6a"
+theme[available_mid]="#a8a8a8"
+theme[available_end]="#e6e6e6"
+
+theme[used_start]="#6a6a6a"
+theme[used_mid]="#a8a8a8"
+theme[used_end]="#ffffff"
+
+theme[download_start]="#6a6a6a"
+theme[download_mid]="#a8a8a8"
+theme[download_end]="#e6e6e6"
+
+theme[upload_start]="#6a6a6a"
+theme[upload_mid]="#a8a8a8"
+theme[upload_end]="#ffffff"
+
+theme[process_start]="#6a6a6a"
+theme[process_mid]="#a8a8a8"
+theme[process_end]="#ffffff"
