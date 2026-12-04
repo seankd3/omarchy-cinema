@@ -3,11 +3,12 @@ mode = "dark"
 # Last Horizon: Omarchy's own rose-ash wallpapers at the last light, a
 # twilight rim of rose-ash and dusty bronze along each window's top, dust
 # and embers drifting up behind smoked glass.
-# Stock palette, with muted lifted to a rose-ash grey that reads 4.5:1 and
-# the raised shade a step off the background.
+# Stock palette, with muted lifted to a rose-ash grey the glass can hold at
+# 4.5:1 while the pictures read through it, and the raised shade a step off
+# the background.
 accent = "#b59790"
 selection = "#584e51"
-muted = "#978b88"
+muted = "#a59895"
 
 background = "#0c0b0c"
 dark_background = "#090809"
@@ -40,8 +41,9 @@ bright_cyan = "#a5a0b6"
 bright_blue = "#b59790"
 bright_magenta = "#c4d8e2"
 
-# Smoked glass: dark, but the picture and the embers glow through it.
-glass = "0.56"
+# Smoked glass: the picture and the embers glow through it. The glass holds
+# muted text at 4.5:1, so muted and backdrop.frag's CEILING set how clear.
+glass = "0.52"
 
 # A smoky frost (film.lua): embers behind the glass bloom into warmth.
 frost = "4"

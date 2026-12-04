@@ -1,5 +1,6 @@
 # Omarchy's hand-crafted last-horizon btop.theme. tools/theme-build.py lays it on the
-# glass and holds each color to its contrast floor.
+# glass and holds each color to its contrast floor. The CPU graph climbs one
+# dusk ramp as load rises: rose-ash, the rose accent, then the twilight's bronze.
 theme[main_fg]="#e2dddc"
 theme[title]="#b59790"
 theme[hi_fg]="#c4d8e2"
@@ -17,9 +18,9 @@ theme[div_line]="#6b5e73"
 theme[temp_start]="#87a9b0"
 theme[temp_mid]="#6b5e73"
 theme[temp_end]="#c38b7b"
-theme[cpu_start]="#b59790"
-theme[cpu_mid]="#a5a0b6"
-theme[cpu_end]="#c4d8e2"
+theme[cpu_start]="#a08a86"
+theme[cpu_mid]="#b59790"
+theme[cpu_end]="#db9e70"
 theme[free_start]="#c4d8e2"
 theme[free_mid]="#b59790"
 theme[free_end]="#6b5e73"
