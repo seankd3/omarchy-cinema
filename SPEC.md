@@ -1,11 +1,18 @@
 # Omarchy Live Themes: spec
 
-**Sentence:** seven live themes for Omarchy whose live background is drawn around
+**Sentence:** 31 live material themes for Omarchy (7 showcase themes and all 24
+stock Omarchy themes upgraded in place) whose live background is drawn around
 the open windows, in the same frame as the windows.
 
-Themes: Jarvis (Iron Man), Tron Legacy, Oblivion, Evangelion, The Matrix,
-Roadster (the 2026 Tesla Roadster's red-on-black fighter-jet UI, 80s retro),
-Wii (the Nintendo Wii System Menu's brushed silver-gray, porcelain tiles and cyan focus glow).
+Showcase themes: Jarvis (Iron Man), Tron Legacy, Oblivion, Evangelion, The
+Matrix, Roadster (the 2026 Tesla Roadster's red-on-black fighter-jet UI, 80s
+retro), and Wii (the Nintendo Wii System Menu's brushed silver-gray, porcelain
+tiles, and cyan focus glow).
+
+Upgraded stock Omarchy themes (24): Tokyo Night, Catppuccin, Nord, Gruvbox,
+Catppuccin Latte, Flexoki Light, Rosé Pine, Lupine, White, Everforest, Kanagawa,
+Jade Horse, Miasma, Ristretto, Lumon, Retro 82, Hackerman, Starship, Ethereal,
+Matte Black, Vantablack, Solitude, Last Horizon, and Anduril Bluechip.
 The brief: windows more transparent; the background reacts to the windows
 and fills in behind and around them; tied to these themes; no HUD, no screen
 shader that makes text harder to read; Files and its icons themed too; and

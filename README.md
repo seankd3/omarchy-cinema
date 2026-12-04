@@ -1,11 +1,11 @@
 # Omarchy Live Themes
 
-A live-theming toolkit and seven showcase themes for [Omarchy](https://omarchy.org)
-whose background is alive and drawn around your windows, in the same frame as
-the windows. Windows turn to glass with their text kept solid, and Files, its
-folders, btop, T3 Code, the shell bar, and the dictation popup take the theme's
-full material look. The world keeps moving while you can see it, and holds still
-with *No animations*.
+A live-theming toolkit, seven showcase themes, and live material upgrades for
+all 24 stock [Omarchy](https://omarchy.org) themes whose background is alive and
+drawn around your windows, in the same frame as the windows. Windows turn to
+glass with their text kept solid, and Files, its folders, btop, T3 Code, the
+shell bar, and the dictation popup take the theme's full material look. The
+world keeps moving while you can see it, and holds still with *No animations*.
 
 ## Live in motion
 
@@ -14,7 +14,7 @@ with *No animations*.
 | ![Tron Legacy live](assets/tron-legacy-live.gif) **Tron Legacy** in motion | ![Wii live](assets/wii-live.gif) **Wii** in motion |
 | ![Dictation OSD live](assets/dictation-osd-live.gif) **Themed dictation OSD** | |
 
-## Themes
+## Showcase themes
 
 | | |
 |---|---|
@@ -22,6 +22,20 @@ with *No animations*.
 | ![Oblivion](themes/oblivion/preview.png) **Oblivion** | ![Evangelion](themes/evangelion/preview.png) **Evangelion** |
 | ![The Matrix](themes/the-matrix/preview.png) **The Matrix** | ![Roadster](themes/roadster/preview.png) **Roadster** (the 2026 Tesla Roadster's UI) |
 | ![Wii](themes/wii/preview.png) **Wii** (Nintendo Wii System Menu) | |
+
+## Upgraded stock Omarchy themes (24)
+
+Every stock Omarchy theme gets its own live `backdrop.frag`, material tokens in
+`colors.toml`, custom folder silhouette, and themed dictation popup. `./install`
+overlays them through `~/.config/omarchy/themes/` (keeping each stock theme's
+editor themes and skipping hardware-gated themes on non-matching machines), and
+`./install --uninstall` restores pure stock Omarchy cleanly.
+
+- **Flagship dark:** `tokyo-night`, `catppuccin`, `nord`, `gruvbox`
+- **Light and paper:** `catppuccin-latte`, `flexoki-light`, `rose-pine`, `lupine`, `white`
+- **Botanical and warm dark:** `everforest`, `kanagawa`, `jade-horse`, `miasma`, `ristretto`
+- **Sci-fi, retro, and atmospheric:** `lumon`, `retro-82`, `hackerman`, `starship`, `ethereal`
+- **Monochrome, obsidian, and tactical:** `matte-black`, `vantablack`, `solitude`, `last-horizon`, `anduril-bluechip`
 
 ## Install
 
@@ -54,8 +68,9 @@ it off).
 
 Log out, and from the console (step 2):
 `~/omarchy-live-themes/install --uninstall`. It takes away what the install added
-and only that, keeps what you changed since, and puts back the Voxtype
-settings it changed; a film still applied gives way to Tokyo Night.
+and only that, keeps what you changed since, and puts back the Voxtype settings
+it changed. An overlaid stock theme refreshes back to its stock self; a
+standalone showcase theme gives way to stock Tokyo Night.
 
 ## Make your own theme or add app support
 
