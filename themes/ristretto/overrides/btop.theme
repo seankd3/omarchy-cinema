@@ -1,0 +1,15 @@
+# The CPU graph climbs Monokai Pro's heat: yellow, orange, then coral red at
+# full load. tools/theme-build.py lays it on the glass and holds each color to
+# its contrast floor.
+theme[cpu_start]="#f9cc6c"
+theme[cpu_mid]="#f38d70"
+theme[cpu_end]="#fd6883"
+# Load climbs Ristretto's own dimmed ladder, dimmed5 through dimmed1 to text.
+theme[gradient_color_0]="#403838"
+theme[gradient_color_1]="#5b5353"
+theme[gradient_color_2]="#72696a"
+theme[gradient_color_3]="#837a7b"
+theme[gradient_color_4]="#948a8b"
+theme[gradient_color_5]="#aca1a2"
+theme[gradient_color_6]="#c3b7b8"
+theme[gradient_color_7]="#e6d9db"
