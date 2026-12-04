@@ -1,0 +1,60 @@
+mode = "dark"
+# Year of the Horse: jade palette
+
+# Jade Horse: deep carved celadon jade. Translucent stone glass with mineral
+# veins and soft jade light glowing up from inside, pale celadon ink, and
+# jade green kept for focus. Muted jade-grey reads at 5:1 or better on every
+# background shade.
+accent = "#8bcbb1"
+selection = "#2b5147"
+muted = "#8fb0a2"
+
+background = "#142620"
+dark_background = "#0f1e19"
+darker_background = "#0a1713"
+lighter_background = "#203b31"
+
+foreground = "#dfede5"
+dark_foreground = "#91ad9f"
+light_foreground = "#bed6c9"
+bright_foreground = "#f0faf4"
+
+active_border_color = "#8bcbb1"
+active_tab_background = "#8bcbb1"
+hyprland_active_border = "rgba(a7dfc5ee) rgba(8bcbb1ee) 90deg"
+hyprland_inactive_border = "rgba(2e5246aa)"
+
+red = "#d88d91"
+yellow = "#c5cc91"
+orange = "#d2ab8d"
+green = "#8bcbb1"
+cyan = "#86c7c5"
+blue = "#96b7d0"
+magenta = "#b7a1c8"
+brown = "#9aa486"
+
+bright_red = "#e6a6aa"
+bright_yellow = "#dce1ac"
+bright_green = "#a7dfc5"
+bright_cyan = "#a2dcda"
+bright_blue = "#b0cde3"
+bright_magenta = "#cfbce0"
+
+# Translucent jade (film.lua): the stone's inner light shows through.
+glass = "0.56"
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the jade's inner glow, exp(-d / 120).
+reach = "620"
+
+# Material tokens (tools/theme-build.py)
+radius = "10"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "bevel"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.03"
+label_weight = "500"
+alert = "red"

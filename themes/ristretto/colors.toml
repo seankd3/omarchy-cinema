@@ -1,0 +1,59 @@
+mode = "dark"
+
+# Ristretto: a dark espresso and its crema in a warm cafe studio. Espresso
+# glass over swirling crema, warm milk ink, and roasted terracotta-peach kept
+# for focus. Muted cocoa-grey reads at 5:1 or better on every background
+# shade.
+accent = "#f38d70"
+selection = "#403e41"
+muted = "#b0a2a3"
+
+background = "#2c2525"
+dark_background = "#211b1b"
+darker_background = "#181414"
+lighter_background = "#3d2f2a"
+
+foreground = "#e6d9db"
+dark_foreground = "#9a8d8e"
+light_foreground = "#c3b7b8"
+bright_foreground = "#f4eaeb"
+
+active_border_color = "#f38d70"
+active_tab_background = "#f38d70"
+hyprland_active_border = "rgba(f8a788ee) rgba(f38d70ee) 90deg"
+hyprland_inactive_border = "rgba(5a4842aa)"
+
+red = "#fd6883"
+yellow = "#f9cc6c"
+orange = "#fb9a77"
+green = "#adda78"
+cyan = "#85dacc"
+blue = "#f38d70"
+magenta = "#a8a9eb"
+brown = "#7d4d3b"
+
+bright_red = "#ff8297"
+bright_yellow = "#fcd675"
+bright_green = "#c8e292"
+bright_cyan = "#9bf1e1"
+bright_blue = "#f8a788"
+bright_magenta = "#bebffd"
+
+# Espresso glass (film.lua): the crema and its steam read through, warm.
+glass = "0.6"
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the roasted glow, exp(-d / 120).
+reach = "600"
+
+# Material tokens (tools/theme-build.py)
+radius = "16"
+control_shape = "pill"
+line = "accent"
+line_width = "1"
+elevation = "glow"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.01"
+label_weight = "500"
+alert = "red"

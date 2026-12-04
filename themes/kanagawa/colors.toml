@@ -1,0 +1,59 @@
+mode = "dark"
+
+# Kanagawa: a sumi-ink woodblock print. Indigo lacquer glass over flowing ink
+# currents, washi paper-gold ink, and the same paper gold for focus, the one
+# warm line on a cool night sea. Muted ink-grey reads at 5:1 or better on
+# every background shade.
+accent = "#dcd7ba"
+selection = "#2d4f67"
+muted = "#a6a69c"
+
+background = "#1f1f28"
+dark_background = "#17171e"
+darker_background = "#111116"
+lighter_background = "#223249"
+
+foreground = "#dcd7ba"
+dark_foreground = "#9a988c"
+light_foreground = "#c8c093"
+bright_foreground = "#ece7cc"
+
+active_border_color = "#dcd7ba"
+active_tab_background = "#dcd7ba"
+hyprland_active_border = "rgba(dcd7baee) rgba(c0a36eee) 90deg"
+hyprland_inactive_border = "rgba(2d4f67aa)"
+
+red = "#e46876"
+yellow = "#e6c384"
+orange = "#ffa066"
+green = "#98bb6c"
+cyan = "#7aa89f"
+blue = "#7e9cd8"
+magenta = "#957fb8"
+brown = "#a07a5a"
+
+bright_red = "#ff7a87"
+bright_yellow = "#f0d39c"
+bright_green = "#a9c983"
+bright_cyan = "#8fbab2"
+bright_blue = "#93aee2"
+bright_magenta = "#a996c8"
+
+# Indigo lacquer glass (film.lua): the ink currents read through, softly.
+glass = "0.6"
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the paper-gold crest, exp(-d / 90).
+reach = "560"
+
+# Material tokens (tools/theme-build.py)
+radius = "6"
+control_shape = "match"
+line = "accent"
+line_width = "1"
+elevation = "flat"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.04"
+label_weight = "500"
+alert = "red"

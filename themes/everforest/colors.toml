@@ -1,0 +1,59 @@
+mode = "dark"
+
+# Everforest: a misty Pacific Northwest cedar forest. Slate-moss glass over a
+# canopy of cedar and fog, warm parchment ink, and sage green kept for focus
+# and the active selection. Muted sage-grey reads at 4.5:1 or better on every
+# background shade, so the glass stays clear.
+accent = "#a7c080"
+selection = "#3d484d"
+muted = "#a6b0a0"
+
+background = "#2d353b"
+dark_background = "#21272c"
+darker_background = "#181d20"
+lighter_background = "#343f44"
+
+foreground = "#d3c6aa"
+dark_foreground = "#859289"
+light_foreground = "#9da9a0"
+bright_foreground = "#e4dcc8"
+
+active_border_color = "#a7c080"
+active_tab_background = "#a7c080"
+hyprland_active_border = "rgba(a7c080ee) rgba(83c092ee) 90deg"
+hyprland_inactive_border = "rgba(4f5b58aa)"
+
+red = "#e67e80"
+yellow = "#dbbc7f"
+orange = "#e09d7f"
+green = "#a7c080"
+cyan = "#83c092"
+blue = "#7fbbb3"
+magenta = "#d699b6"
+brown = "#704e3f"
+
+bright_red = "#f08f90"
+bright_yellow = "#e5c992"
+bright_green = "#b8cf93"
+bright_cyan = "#97cfa5"
+bright_blue = "#93c9c1"
+bright_magenta = "#e0abc4"
+
+# Slate-moss glass (film.lua): the canopy and its light shafts read through.
+glass = "0.62"
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): the canopy's lift, exp(-d / 110).
+reach = "600"
+
+# Material tokens (tools/theme-build.py)
+radius = "12"
+control_shape = "pill"
+line = "foreground"
+line_width = "1"
+elevation = "bevel"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.01"
+label_weight = "500"
+alert = "red"
