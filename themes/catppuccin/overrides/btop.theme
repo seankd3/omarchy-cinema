@@ -1,0 +1,15 @@
+# The CPU graph climbs as Catppuccin's own btop theme does: teal, sapphire,
+# then lavender at full load. tools/theme-build.py lays it on the glass and
+# holds each color to its contrast floor.
+theme[cpu_start]="#94e2d5"
+theme[cpu_mid]="#74c7ec"
+theme[cpu_end]="#b4befe"
+# Load climbs Mocha's own ladder, Surface0 through Overlay to Subtext1.
+theme[gradient_color_0]="#313244"
+theme[gradient_color_1]="#45475a"
+theme[gradient_color_2]="#585b70"
+theme[gradient_color_3]="#6c7086"
+theme[gradient_color_4]="#7f849c"
+theme[gradient_color_5]="#9399b2"
+theme[gradient_color_6]="#a6adc8"
+theme[gradient_color_7]="#bac2de"
