@@ -1,0 +1,63 @@
+mode = "light"
+
+# Catppuccin Latte: warm sunlit café-cream glass over a soft pastel daylight
+# wash of peach, pink, lavender and sky, porcelain bevels and rounded cozy
+# controls. Latte's own base, mantle and crust are the glass; Latte text and
+# subtext ink stay above 4.5:1 on every pane, and Latte blue is reserved for
+# focus and the active selection.
+accent = "#1e66f5"
+selection = "#ccd0da"
+muted = "#5c5f77"
+
+background = "#eff1f5"
+dark_background = "#e6e9ef"
+darker_background = "#dce0e8"
+lighter_background = "#f5f6f9"
+
+foreground = "#4c4f69"
+dark_foreground = "#6c6f85"
+light_foreground = "#5c5f77"
+bright_foreground = "#363a4f"
+
+active_border_color = "#1e66f5"
+active_tab_background = "#1e66f5"
+hyprland_active_border = "rgba(7287fdee) rgba(1e66f5ee) 90deg"
+hyprland_inactive_border = "rgba(9ca0b0cc)"
+
+# Latte hues, the normal row deepened in hue to 4.5:1 on base; the bright
+# row is Latte as published.
+red = "#d20f39"
+yellow = "#996114"
+orange = "#c04526"
+green = "#327d22"
+cyan = "#137a80"
+blue = "#1d63ef"
+magenta = "#8839ef"
+brown = "#6c2715"
+
+bright_red = "#e64553"
+bright_yellow = "#df8e1d"
+bright_green = "#40a02b"
+bright_cyan = "#179299"
+bright_blue = "#7287fd"
+bright_magenta = "#ea76cb"
+
+# Café-cream glass (film.lua): the daylight wash glows through, the ink holds.
+glass = "0.78"
+frost = "3"
+
+# Reaches furthest (contract.glsl, REACH): a lifted window's porcelain light,
+# exp(-d / 110), and a dragged window's pull on the foam, exp(-d / 150).
+reach = "560"
+
+# Material tokens (tools/theme-build.py)
+radius = "14"
+control_shape = "pill"
+line = "foreground"
+line_width = "1"
+elevation = "bevel"
+label_font = "sans"
+label_case = "none"
+label_tracking = "0.01"
+label_weight = "600"
+alert = "red"
