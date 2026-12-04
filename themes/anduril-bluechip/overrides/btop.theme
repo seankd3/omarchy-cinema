@@ -1,0 +1,15 @@
+# The CPU graph climbs one cobalt ramp, slate at idle to ice-white at full
+# load, as an afterburner's light climbs. tools/theme-build.py lays it on
+# the glass and holds each color to its contrast floor.
+theme[cpu_start]="#4d6fb3"
+theme[cpu_mid]="#3d7bff"
+theme[cpu_end]="#b3c9ff"
+# Load climbs the bezel's slate greys to tungsten.
+theme[gradient_color_0]="#24262a"
+theme[gradient_color_1]="#33363a"
+theme[gradient_color_2]="#46494e"
+theme[gradient_color_3]="#5e6166"
+theme[gradient_color_4]="#7a7c80"
+theme[gradient_color_5]="#9a9b9d"
+theme[gradient_color_6]="#bab9b4"
+theme[gradient_color_7]="#d6d4cd"
