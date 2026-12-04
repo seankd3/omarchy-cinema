@@ -37,8 +37,10 @@ bright_cyan = "#d2fcff"
 bright_blue = "#66d4ff"
 bright_magenta = "#dcbcff"
 
-# Clearer glass than the others, so the Grid reads through (film.lua).
+# Clearer glass than the others, and the lightest frost, so the Grid's lines
+# read through every window (film.lua).
 glass = "0.4"
+frost = "1"
 
 # Reaches furthest (contract.glsl, REACH): its pooled light, exp(-d / 90).
 reach = "800"
