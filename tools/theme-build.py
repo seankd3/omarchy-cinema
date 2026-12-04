@@ -121,6 +121,11 @@ def glass_gap(h, glasses):
     return min(max_channel_diff(h, g) for g in glasses)
 
 
+def ramp_gap(a, b, glasses, steps=32):
+    # The nearest a gradient from a to b comes to any glass shade, at every step.
+    return min(glass_gap(blend(a, b, i / steps), glasses) for i in range(steps + 1))
+
+
 def step_until(start, toward, predicate, steps=120):
     for i in range(steps + 1):
         c = blend(start, toward, i / steps)
@@ -282,7 +287,9 @@ def resolve_material(raw, slug):
         lambda c: contrast(c, glass_sunken) >= 4.5 and contrast(c, glass_base) >= 4.5,
     )
 
-    line_anchor = accent_raw if line_source == "accent" else text_base
+    # A foreground line still carries the accent's hue, so a neutral ink never
+    # leaves the edges dead grey.
+    line_anchor = accent_raw if line_source == "accent" else blend(text_base, accent_raw, 0.4)
     line_base = step_until(
         blend(surface_base, line_anchor, 0.18 if is_light else 0.22),
         text_base,
@@ -344,12 +351,49 @@ def resolve_material(raw, slug):
         text_base,
     ]
 
-    # Elevation tokens (strictly inset or zero-blur rings so glass never gets outer halos)
+    line_selected = step_until(
+        blend(surface_selected, accent_raw, 0.45),
+        text_base,
+        lambda c: glass_gap(c, glasses) >= 10 and contrast(c, surface_selected) >= 1.6,
+    )
+
+    # A bevelled fill is lit from above: its top leans toward white and its
+    # bottom deepens toward the accent where the accent is darker, else toward
+    # black, so a tinted fill never greys. Each end goes as far as its row's
+    # reach while the ink on it keeps 4.5:1 and every step of the ramp stays
+    # 10/255 off glass. Any other elevation paints the plain fill.
+    def lean(base, pole, reach, inks):
+        for i in range(24):
+            c = blend(base, pole, reach * (1 - i / 24))
+            if ramp_gap(base, c, glasses) >= 10 and all(contrast(ink, c) >= 4.5 for ink in inks):
+                return c
+        return base
+
+    def sheen(base, lit, inks):
+        deep = accent_raw if luminance(accent_raw) < luminance(base) else "#000000"
+        top, bottom = lean(base, "#ffffff", lit, inks), lean(base, deep, 0.18, inks)
+        if elevation != "bevel" or top == bottom:
+            return base
+        return f"linear-gradient(to bottom, {top}, {base}, {bottom})"
+
+    lit = 1.0 if is_light else 0.09
+    fills = {
+        "fill_raised": sheen(surface_base, lit, (text_base, text_muted)),
+        "fill_selected": sheen(surface_selected, lit * 0.6, (text_base, text_muted)),
+        "fill_soft": sheen(accent_soft, lit * 0.6, (text_base,)),
+        "fill_accent": sheen(accent_fill, 0.25, (text_on_accent,)),
+    }
+
+    # Elevation tokens: inset edges, zero-blur rings, and hard one-pixel ledges,
+    # so glass never gets an outer halo.
+    elev_accent = "none"
     if elevation == "bevel":
         hi = "#ffffff" if is_light else blend(surface_base, "#ffffff", 0.22)
         lo = line_base
-        elev_raised = f"inset 0 1px 0 {hi}, inset 0 -1px 0 {lo}"
+        elev_raised = f"inset 0 1px 0 {hi}, inset 0 -1px 0 {lo}, 0 1px 0 {lo}"
         elev_overlay = f"inset 0 1px 0 {hi}, 0 0 0 {line_width}px {line_control}"
+        rim = step_until(blend(accent_fill, "#ffffff", 0.4), accent_fill, lambda c: glass_gap(c, glasses) >= 10)
+        elev_accent = f"inset 0 1px 0 {rim}, 0 1px 0 {lo}"
     elif elevation == "glow":
         elev_raised = f"inset 0 0 0 {line_width}px {line_base}"
         elev_overlay = f"0 0 0 {line_width}px {focus}"
@@ -426,6 +470,7 @@ def resolve_material(raw, slug):
         "line": {
             "base": line_base,
             "control": line_control,
+            "selected": line_selected,
             "width": line_width,
         },
         "status": {
@@ -446,6 +491,7 @@ def resolve_material(raw, slug):
             "style": elevation,
             "raised": elev_raised,
             "overlay": elev_overlay,
+            "fill": fills["fill_raised"],
         },
         "label": {
             "font": label_font,
@@ -493,6 +539,7 @@ def resolve_material(raw, slug):
         "focus": focus,
         "line_base": line_base,
         "line_control": line_control,
+        "line_selected": line_selected,
         "line_width": str(line_width),
         "status_error": status_error["color"],
         "status_error_surface": status_error["surface"],
@@ -511,6 +558,8 @@ def resolve_material(raw, slug):
         "elev_style": elevation,
         "elev_raised": elev_raised,
         "elev_overlay": elev_overlay,
+        "elev_accent": elev_accent,
+        **fills,
         "label_font": '"JetBrainsMono Nerd Font", monospace' if label_font == "mono" else '"Adwaita Sans", sans-serif',
         "label_case": "uppercase" if label_case == "upper" else "none",
         "label_tracking": f"{label_tracking:g}em",
@@ -717,6 +766,11 @@ def check_css_against_contract(css_text, contract, label, allow_window_bg_props=
                 nums = re.findall(r"(-?\d+(?:\.\d+)?)px", p)
                 if len(nums) >= 3 and float(nums[2]) > 0:
                     problems.append(f"{label}:{lineno}: blurred outer box-shadow over glass ({p})")
+        for grad in re.findall(r"linear-gradient\(([^)]*)\)", line):
+            stops = [h.lower() for h in HEX_RE.findall(grad)]
+            for a, b in zip(stops, stops[1:]):
+                if ramp_gap(a, b, glasses) < 10:
+                    problems.append(f"{label}:{lineno}: gradient {a} -> {b} passes {ramp_gap(a, b, glasses)}/255 from a glass shade")
         if prop.startswith("--omarchy-glass"):
             continue
         for m in HEX_RE.finditer(line):
@@ -754,7 +808,7 @@ def verify_theme(theme_dir):
     for k, v in contract["surface"].items():
         if glass_gap(v, glasses) < 10:
             problems.append(f"{theme_dir.name}: surface.{k} ({v}) gap {glass_gap(v, glasses)} < 10")
-    for k in ("base", "control"):
+    for k in ("base", "control", "selected"):
         v = contract["line"][k]
         if glass_gap(v, glasses) < 10:
             problems.append(f"{theme_dir.name}: line.{k} ({v}) gap {glass_gap(v, glasses)} < 10")

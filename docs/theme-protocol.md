@@ -44,8 +44,9 @@ CSS custom property names follow the JSON path (`--omarchy-<section>-<key>`).
 | `accent.fill` | `--omarchy-accent-fill` | Primary action button fill |
 | `accent.soft` | `--omarchy-accent-soft` | Tinted callout / message bubble fill |
 | `focus` | `--omarchy-focus` | Focus ring and active selection outline |
-| `line.base` | `--omarchy-line-base` | Subtle hairline dividers |
-| `line.control` | `--omarchy-line-control` | Interactive control and overlay borders |
+| `line.base` | `--omarchy-line-base` | Subtle hairline dividers, tinted toward the accent |
+| `line.control` | `--omarchy-line-control` | Interactive control and overlay borders, tinted toward the accent |
+| `line.selected` | `--omarchy-line-selected` | Accent ring around a selected row on `surface.selected` |
 | `line.width` | `--omarchy-line-width` | Border stroke width (`1px` or `2px`) |
 | `status.{error,warning,success}` | `--omarchy-status-{error,warning,success}` | Semantic status text/icons (plus `*-surface`) |
 | `syntax.{red,orange,yellow,green,cyan,blue,magenta}` | `--omarchy-syntax-{red,orange,…}` | Code and heading inks, each the palette hue moved only as far toward `text.base` as 4.5:1 needs |
@@ -54,6 +55,7 @@ CSS custom property names follow the JSON path (`--omarchy-<section>-<key>`).
 | `shape.control` | `--omarchy-radius-control` | Control radius (`9999px` for pill, else matched) |
 | `elevation.raised` | `--omarchy-elev-raised` | Inset/zero-blur card edge highlight |
 | `elevation.overlay` | `--omarchy-elev-overlay` | Inset/zero-blur overlay ring |
+| `elevation.fill` | `--omarchy-elev-fill` | Raised card and control paint: `surface.base`, or for `bevel` a top-lit gradient through it |
 | `label.{font,case,tracking,weight}` | `--omarchy-label-{font,transform,tracking,weight}` | Pathbar, header, and UI label style |
 | `motion.style` | `--omarchy-motion-style` | Kinetic preset (`glide`, `snap`, `spring`, `step`) |
 | `motion.{fast,normal,slow}` | `--omarchy-motion-{fast,normal,slow}` | Durations in ms (auto-zeroed when *No animations* is on) |
@@ -87,8 +89,9 @@ Every theme passing `tools/theme-build.py --check` guarantees:
    `text.onAccent` meets 4.5:1 on `accent.fill`.
 3. **Control visibility:** `line.control` and `focus` meet 3:1 on `glass.base`
    and `surface.base`.
-4. **Clean elevation:** every `elevation.*` value is strictly inset or a
-   zero-blur ring.
+4. **Clean elevation:** every `elevation.*` value is strictly inset, a
+   zero-blur ring, or a hard one-pixel ledge, and every step of every
+   gradient an app file paints stays `10/255` off all four `glass.*` shades.
 
 ## 5. Ten-line integration recipes
 
