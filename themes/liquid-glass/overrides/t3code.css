@@ -1,0 +1,7 @@
+/* Liquid Glass: a field is a well cut into the glass, its sapphire-tinted
+   upper lip in shadow and its lower lip catching the light. Inset only, so
+   the compositor's glass round it stays clean. line.base is #b8cde2. */
+[data-slot="input"],
+[data-slot="select-trigger"] {
+  box-shadow: inset 0 1px 0 #b8cde2, inset 0 -1px 0 #ffffff !important;
+}
