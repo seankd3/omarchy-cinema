@@ -2,10 +2,11 @@
 // Anduril Bluechip: Omarchy's own Anduril Bluechip photographs (the Fury in
 // its hangar, Old Glory, the Mojave) kept as they are, brought alive. The
 // picture breathes a percent nearer and back every 60 s and leans toward
-// the window in hand. Windows are disciplined stealth glass, edge-lit: each
-// casts a crisp shadow away from the light, warm tungsten-titanium runs
-// along the edges facing it, and the window in hand is tactical cobalt, its
-// corners cut at 45 degrees in light. Moving a window, opening one, landing
+// the window in hand. Windows are disciplined smoked glass, the picture
+// reading through them in its own colours, and edge-lit: each casts a crisp
+// shadow away from the light, warm tungsten-titanium runs along the edges
+// facing it, and the window in hand is tactical cobalt, its corners cut at
+// 45 degrees in light. Moving a window, opening one, landing
 // one or taking focus brackets it for a moment in cobalt precision ticks at
 // its four corners, and a square front runs out from it. No text, no
 // readouts: the windows are the only instruments.
@@ -13,6 +14,12 @@
 const vec3 TUNGSTEN = vec3(0.84, 0.83, 0.80); // #d6d4cd, the stock foreground
 const vec3 COBALT = vec3(0.24, 0.48, 1.0);    // #3d7bff, the stock accent
 const vec2 TO_LIGHT = vec2(-0.3714, -0.9285); // up, a little to the left
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+// The most light (linear) the picture keeps under the glass, at white.
+// glass.glsl holds muted text (#9a9b9d) at 4.5:1 where a pane (glass 0.54)
+// shows more than 0.034; through the frost's blur this keeps every pane
+// under that on all three stock photographs.
+const float CEILING = 0.09;
 
 // The wallpaper, alive: drawn 0.5% to 1.5% nearer, breathing every 60 s, and
 // leaning toward the focused window within the margin that leaves, so its
@@ -22,6 +29,17 @@ vec3 wall(vec2 px) {
     vec2 mid = resolution * 0.5;
     vec2 toward = (focused.xy + focused.zw * 0.5 - mid) / mid * focusAlpha;
     return wallpaperAt(mid + (px - mid) / zoom + toward * mid * (1.0 - 1.0 / zoom) * 0.8);
+}
+
+// The picture through the smoked glass: its light, in linear terms, taken
+// down by a square root that keeps its shapes (a white stripe ten times its
+// red neighbour's light stays three times as bright) to CEILING at white, in
+// each pixel's own hue. Near black passes as it is.
+vec3 smoked(vec3 c) {
+    vec3 l = pow(c, vec3(2.2));
+    float y = max(dot(l, LUMA), 1e-6);
+    float held = pow(pow(y, -3.0) + pow(CEILING * sqrt(y), -3.0), -1.0 / 3.0);
+    return pow(l * (held / y), vec3(1.0 / 2.2));
 }
 
 // Chebyshev distance from px to a rect's edge, negative inside: a square
@@ -127,15 +145,19 @@ vec4 backdrop(vec2 px) {
         float line = 1.0 - smoothstep(0.3, 1.1, abs(below));
         light += mix(TUNGSTEN * 0.5, COBALT, voice) * line * (0.6 + 0.5 * voice);
     }
-    return vec4(1.0 - (1.0 - col) * exp(-light * 1.3), 1.0);
+    col = 1.0 - (1.0 - col) * exp(-light * 1.3);
+    // Under the glass, and nearly two frost widths (sigma 9 px) round it, the
+    // picture shows smoked, so the glass never has to hold it.
+    if (seen.nearest < 16.0) col = mix(col, smoked(col), 1.0 - smoothstep(-1.0, 16.0, seen.nearest));
+    return vec4(col, 1.0);
 }
 
 // Each window's edge (specs/depth.md, part 2): edge-lit hardware. Its outer
 // three pixels show the picture bent through it; one hairline traces it in
 // warm tungsten-titanium, brightest on the edges facing the light. On the
-// window in hand the hairline is tactical cobalt, and each corner is cut at
-// 45 degrees in light, 6 px off the corner. A front passing behind the edge
-// brightens it.
+// window in hand the hairline is tactical cobalt, white-hot where it meets
+// the light, and each corner is cut at 45 degrees in light, 6 px off the
+// corner. A front passing behind the edge brightens it.
 vec4 frame(vec2 px, Window w) {
     float d = edgeDistance(w);
     if (d < -2.0 || d > 20.0) return vec4(0.0);
@@ -145,7 +167,10 @@ vec4 frame(vec2 px, Window w) {
     vec3 behind = worldAt(px + n * 8.0).rgb;
     float passing = smoothstep(0.06, 0.3, behind.b - 0.4 * behind.r);
     float facing = 0.5 + 0.5 * dot(n, TO_LIGHT);
-    vec3 tint = focus ? COBALT : TUNGSTEN * (0.30 + 0.45 * facing);
+    // On the window in hand, the light catches the cobalt where its top and
+    // left edges meet and runs off along them.
+    float sheen = exp(-(px.x - r.x + px.y - r.y) / 220.0);
+    vec3 tint = focus ? mix(COBALT, vec3(0.86, 0.92, 1.0), 0.65 * sheen) : TUNGSTEN * (0.30 + 0.45 * facing);
     float hair = 1.0 - smoothstep(0.35, 1.2, abs(d - 0.5));
     float rim = min(hair * (focus ? 1.0 : 0.75 + 0.2 * w.lift) * (1.0 + 0.6 * passing), 1.0);
     // The cut corners: a 12 px stroke across each corner at 45 degrees.

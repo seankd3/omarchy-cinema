@@ -1,12 +1,12 @@
 mode = "dark"
 
 # Anduril Bluechip: precision defense hardware over Omarchy's own Anduril
-# photographs. Stealth glass, warm tungsten-titanium edge light, and
-# tactical cobalt for what is in hand. Stock palette, with
-# muted lifted so secondary text reads 4.5:1 on every shade.
+# photographs. Smoked glass, warm tungsten-titanium edge light, and
+# tactical cobalt for what is in hand. Stock palette, with muted lifted so
+# secondary text reads 4.5:1 on every shade and the glass can be clear.
 accent = "#3d7bff"
 selection = "#12254d"
-muted = "#8a8b8d"
+muted = "#9a9b9d"
 
 background = "#0a0b0c"
 dark_background = "#060707"
@@ -39,8 +39,10 @@ bright_cyan = "#6fc6ec"
 bright_blue = "#7aa5ff"
 bright_magenta = "#ababde"
 
-# Stealth glass: the photograph reads through it, calm behind text.
-glass = "0.6"
+# Smoked glass (film.lua): the photograph reads through it in its own
+# colours, taken down under the glass's 4.5:1 hold for muted
+# (backdrop.frag, CEILING), so it can be clear.
+glass = "0.54"
 
 # Hyprland's own blur size (film.lua): enough that the photograph behind
 # the glass is an even wash.
