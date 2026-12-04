@@ -6,8 +6,9 @@
 // lavender and sky caustic. Windows cast soft lavender-grey shadows, a
 // dragged window draws the wallpaper with it like a spoon through foam, a
 // landing ripples it, and dictation pools warm light at the foot of the
-// screen. Every window is café-cream glass with a porcelain bevel; focus is
-// a soft lavender bloom ringed in Latte blue.
+// screen. Every window is clear latte glass with a porcelain bevel, the
+// pastel fade showing through it in its own colours; focus is a soft
+// lavender bloom ringed in Latte blue.
 
 const vec3 CREAM = vec3(0.973, 0.965, 0.957);
 const vec3 PORCELAIN = vec3(0.996, 0.996, 1.0);
@@ -19,6 +20,7 @@ const vec3 PEACH = vec3(0.996, 0.392, 0.043);
 const vec3 SKY = vec3(0.016, 0.647, 0.898);
 const vec3 SHADE = vec3(0.84, 0.84, 0.92);
 const vec2 SUN = vec2(-0.35, -0.94);
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 // The wallpaper at q as the room holds it: 2% closer than Omarchy draws it,
 // so it can lean, breathing 0.6% closer and back every 20 s; four taps a
@@ -57,6 +59,16 @@ float caustic(vec2 px, float d) {
     p += 0.6 * vec2(sin(p.y * 1.2 + cycle(12.0) * TAU), cos(p.x * 0.9 - cycle(20.0) * TAU));
     float lines = pow(1.0 - abs(sin(p.x) * sin(p.y)), 7.0);
     return (0.35 + 0.65 * lines) * exp(-max(d, 0.0) / 9.0) * smoothstep(0.0, 2.0, d);
+}
+
+// The world as a window's glass shows it: a colour darker than a light
+// floor goes toward white just far enough to reach it, so its hue holds. The
+// pastel fade sits on the floor and passes through as it is; the Omarchy
+// logo's blue turns a pale Latte blue. Over the floor, every glass shade
+// holds muted text at 4.5:1 without the glass greying it (colors.toml).
+vec3 steamed(vec3 c) {
+    float l = dot(c, LUMA);
+    return mix(c, vec3(1.0), max(0.86 - l, 0.0) / (1.0 - min(l, 0.86)));
 }
 
 // Brief answers: x cream light, y lavender ink, w peach ink; `bend` is how
@@ -158,10 +170,10 @@ vec4 backdrop(vec2 px) {
         col = mix(col, PORCELAIN, min(a.x, 1.0) * 0.7);
     }
 
-    // Café-cream glass: the wallpaper glows through, milky and calm, with a
-    // porcelain sheen along the top and the morning streak across it.
+    // Clear latte glass: the wallpaper shows through in its own colours,
+    // with a porcelain sheen along the top and the morning streak across it.
     if (inside > 0.0) {
-        col = mix(col, mix(world, CREAM, 0.34), inside);
+        col = mix(col, steamed(world), inside);
         int over = seen.over;
         if (over >= 0) {
             Window o = window(px, over);
