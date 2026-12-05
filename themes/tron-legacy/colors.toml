@@ -8,7 +8,7 @@ muted = "#7fb9c4"
 
 background = "#020508"
 dark_background = "#010305"
-darker_background = "#000204"
+darker_background = "#06212b"
 lighter_background = "#0a141b"
 
 foreground = "#e9fdff"
@@ -18,7 +18,7 @@ bright_foreground = "#ffffff"
 
 active_border_color = "#9ff8ff"
 active_tab_background = "#00d9ff"
-hyprland_active_border = "rgba(ff8a1fee) rgba(ffc857ee) 90deg"
+hyprland_active_border = "rgba(00d9ffee) rgba(c8fbffee) 90deg"
 hyprland_inactive_border = "rgba(0b3a46aa)"
 
 red = "#ff5a3c"
@@ -37,12 +37,8 @@ bright_cyan = "#d2fcff"
 bright_blue = "#66d4ff"
 bright_magenta = "#dcbcff"
 
-# Clearer glass than the others, and the lightest frost, so the Grid's lines
-# read through every window (film.lua). The world drawn for the frost folds
-# its light under the ceiling that holds muted text at 4.5:1, so the glass
-# never greys it.
+# Clearer glass than the others, so the Grid reads through (film.lua).
 glass = "0.4"
-frost = "1"
 
 # Reaches furthest (contract.glsl, REACH): its pooled light, exp(-d / 90).
 reach = "800"

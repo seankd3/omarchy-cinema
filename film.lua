@@ -70,9 +70,11 @@ end
 -- shader at the theme's glass, in the version Hyprland uses for windows it
 -- blurs, which is the one use_shader_blur_blend selects. Hyprland blurs only
 -- behind windows it can see through, so glass windows are 0.999 opaque: no
--- visible fade, but blurred behind. Browsers stay solid, as anything at 1
--- does. Terminals keep their text crisp the same
--- way; Glassy mode clears their background.
+-- visible fade, but blurred behind. Browsers and Chromium web apps stay solid
+-- with blur off: on Wayland their ARGB buffers would otherwise still enter the
+-- blur shader at opacity 1 and turn dark webpage and image pixels into glass.
+-- Terminals keep their text crisp the same way; Glassy mode clears their
+-- background.
 local opaque = toggle_on("window-opaque")
 local no_anim = toggle_on("no-animations")
 local corners_set = toggle_on("corners-rounded") or toggle_on("corners-sharp")
@@ -85,8 +87,12 @@ if not opaque and not no_anim then
   require("default.hypr.glass")()
   o.transparent_window(".*", "0.999 0.999")
   o.transparent_window({ tag = "terminal" }, "0.999 0.999")
-  o.window({ tag = "chromium-based-browser" }, { opacity = "1 1" })
-  o.window({ tag = "firefox-based-browser" }, { opacity = "1 1" })
+  local function solid_browser(match)
+    o.window(match, { opacity = "1 1", no_blur = true, tag = "-transparent-window" })
+  end
+  solid_browser({ tag = "chromium-based-browser" })
+  solid_browser({ tag = "firefox-based-browser" })
+  solid_browser("^(chrome|chromium|brave|msedge|vivaldi)-.*")
 end
 
 -- Room around and between the windows for the backdrop's light to play in,
